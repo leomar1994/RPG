@@ -10352,6 +10352,7 @@ function restaurarBackup(b, respeitar) {
     const r = regOk(r0);
     if (!r || !CLASSES[r.ficha.classe]) continue;
     if (excl?.has(String(r.id))) continue;               // excluído no jogo: não volta da pasta
+    if (respeitar && lerCemiterio().some(m => String(m.id) === String(r.id))) { marcarExcluido(r.id, true); continue; }   // morreu: não volta da nuvem nem da pasta
     if (!respeitar) marcarExcluido(r.id, false);          // importação manual traz de volta
     const reg = { ...r, id: String(r.id).slice(0, 20), ficha: completarFicha({ ...r.ficha, id: String(r.id).slice(0, 20) }), atualizadoEm: Number(r.atualizadoEm) || Date.now() };
     const i = saves.findIndex(x => x.id === reg.id);
@@ -10894,9 +10895,9 @@ function cartaoPersonagem(reg) {
 }
 
 // Se houver personagens salvos, mostra a lista; senão vai direto para a criação
-function excluirMorto(id) { try { gravarSaves(lerSaves().filter(r => r.id !== id)); } catch (e) {} try { apagarDaPasta(id)?.catch?.(() => {}); } catch (e) {} }
+function excluirMorto(id) { marcarExcluido(id, true); try { gravarSaves(lerSaves().filter(r => r.id !== id)); } catch (e) {} try { apagarDaPasta(id)?.catch?.(() => {}); } catch (e) {} try { NUVEM.enviar(true); } catch (e) {} }   // marcado como excluído: a nuvem e a pasta não o trazem de volta
 function mostrarLista() {
-  try { const todos = lerSaves(), mortos = todos.filter(r => r.ficha?.morto); if (mortos.length) { gravarSaves(todos.filter(r => !r.ficha?.morto)); mortos.forEach(r => { try { apagarDaPasta(r.id)?.catch?.(() => {}); } catch (e) {} }); } } catch (e) {}
+  try { const cem = new Set(lerCemiterio().map(m => String(m.id))), morto = r => r.ficha?.morto || cem.has(String(r.id)), todos = lerSaves(), mortos = todos.filter(morto); if (mortos.length) { mortos.forEach(r => marcarExcluido(r.id, true)); gravarSaves(todos.filter(r => !morto(r))); mortos.forEach(r => { try { apagarDaPasta(r.id)?.catch?.(() => {}); } catch (e) {} }); } } catch (e) {}   // quem está no cemitério nunca volta à lista (só o cadáver fica no mundo)
   let saves = lerSaves().sort((a, b) => b.atualizadoEm - a.atualizadoEm);
   if (aventuraPendente) saves = saves.filter(r => !r.mestreHumano && (r.aventura ? mesmaAventura(r.aventura, aventuraPendente) : !(r.campanha?.length)));   // outra campanha: não aparece (não sobrescreve)
   $("personagens").hidden = saves.length === 0;
