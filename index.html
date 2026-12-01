@@ -3619,7 +3619,15 @@ const FALAS_NPC = (() => {
     DIAG.economizou(); travarChat(false); try { salvarPersonagem(); } catch (e) {}
     return true;
   }
-  return { antesDaIA, capturar, repetir, novaJogada: () => { pend = null; },
+  function esquecer(nomes) {                               // NPC derrotado em combate: as falas antigas dele não podem mais ser repetidas
+    let mudou = false;
+    for (const nome of [].concat(nomes || [])) {
+      const a = norm(String(nome || "").replace(/\s+\d+$/, "")), a1 = a.split(" ")[0]; if (a.length < 3) continue;
+      for (const k of Object.keys(db)) { const k1 = k.split(" ")[0]; if (k === a || k.includes(a) || a.includes(k) || (a1.length >= 4 && k1 === a1)) { delete db[k]; mudou = true; } }
+    }
+    if (mudou) grava(); pend = null;
+  }
+  return { antesDaIA, capturar, repetir, esquecer, novaJogada: () => { pend = null; },
     exportar: () => db, juntar: o => { for (const [k, v] of Object.entries(o || {})) { const l = db[k] ||= []; for (const x of v || []) if (!l.some(y => y.txt === x.txt)) l.push(x); db[k] = l.slice(-25); } grava(); } };
 })();
 
@@ -7169,7 +7177,10 @@ function encerrarCb(resultado) {
   if (cb.chao?.length) { if (resultado === "vitoria") recolherChaoCb(); else { logCb(`🗡 Você deixou para trás: ${cb.chao.map(c => c.item.nome).join(", ")}.`); cb.chao = []; } }
   if (cb.mina && resultado === "vitoria") return voltarMina();
   if (resultado === "vitoria" && !cb.saque && SAQUE_CB.iniciar()) return;   // fica no tabuleiro para pegar os itens do chão
-  cb.ativo = false; $("combate").hidden = true; fecharPainel(); SKILL.cancelar(); SKILL.render(); const perdaXp = resultado === "fuga" ? penalidadeFuga() : 0;
+  cb.ativo = false; $("combate").hidden = true; fecharPainel(); SKILL.cancelar(); SKILL.render();
+  try { FALAS_NPC.esquecer(cb.ents.slice(1).filter(e => e.hp <= 0).flatMap(e => [e.rotulo, e.nome])); } catch (e) {}
+  obsCache = null;                                       // a descrição de antes da luta não vale mais
+  const perdaXp = resultado === "fuga" ? penalidadeFuga() : 0;
   const inimigos = cb.ents.slice(1).map(e => ({ nome: e.nome, estado: e.hp > 0 ? `vivo (${e.hp}/${e.max} PV)` : "derrotado" }));
   addMsg(`⚔ Combate encerrado: ${{ vitoria: "vitória", derrota: "derrota", fuga: "fuga" }[resultado]} em ${cb.rodada} rodada(s).`, "sistema");
   cb.resolve({ resultado, rodadas: cb.rodada, ...(perdaXp ? { penalidade_xp: `O jogador fugiu e perdeu ${perdaXp} XP (50% do XP acumulado no nível).` } : {}), inimigos, vida_do_jogador: `${ficha.vidaAtual}/${ficha.vidaMaxima}`,
@@ -7541,7 +7552,7 @@ const COMBATE_AUTO = (() => {
   const HOSTIL = /\b(ataca\w*|avan[cç]a\w*|investe\w*|salta\w*|pula\w* sobre|emboscad\w*|golpeia\w*|morde\w*|mordem|rosna\w*|ruge\w*|partem? (?:para cima|pra cima|contra)|sacam?|desembainha\w*|dispara\w*|lan[cç]a\w*|cerca\w*|surgem?|saltam|atiram?|arremessa\w*|ataque)\b/;
   const NAO = /\b(ferid[oa]s?|mort[oa]s?|derrotad\w*|inconscient\w*|amarrad\w*|prisioneir\w*|rendid\w*|capturad\w*|gemi\w*|gemend\w*|cadaver\w*|corpos?|estatua\w*|lenda|conta(m|va|ram)?|dizem|boatos?|rumores?|mencion\w*|lembra\w*|ataques? a|nao ataca\w*|nao avanca\w*|nao investe\w*|sem atacar|recua\w*|foge\w*|fugiu|fugiram|pergunt\w*)\b/;
   const ALVO = /\b(voce|voces|seu|sua|seus|suas|te|o grupo|aventureir\w*|emboscad\w*)\b|\b(surgem?|avan[cç]am?|investem?|partem|cercam|saltam)\b/;
-  let fim = 0, ultimo = "", jogadorAtacou = false, armado = null, furtivo = false, furtN = 0, cenaAntes = "", textoJog = "";
+  let fim = 0, posCombate = false, ultimo = "", jogadorAtacou = false, armado = null, furtivo = false, furtN = 0, cenaAntes = "", textoJog = "";
   const DESATENTO = /\b(dorm\w+|adormecid\w*|cochil\w+|ronca\w*|distra[ií]d\w*|desatent\w*|de costas|sem (?:te |lhe )?(?:ver|notar|perceber)|n[aã]o (?:te |lhe )?(?:viu|viram|notou|notaram|percebeu|perceberam|v[eê]|v[eê]em))\b/;
   const GUARDA = /\b(guarda\w*|soldad\w*|sentinela\w*|vigia\w*)\b/;
   const padrao = nome => new RegExp("\\b" + norm(nome).split(/[\s-]+/).map(w => w + "(?:s|es|is)?").join("[\\s-]+") + "\\b");
@@ -7607,7 +7618,7 @@ const COMBATE_AUTO = (() => {
       iniciar(nomes, "inimigo"); return true;
     }
     armado = null;
-    if (Date.now() - fim < 45000 || texto === ultimo) return false;       // logo após um combate a narração é do desfecho
+    if (posCombate || Date.now() - fim < 45000 || texto === ultimo) return false;       // logo após um combate a narração é do desfecho
     let lista = achar(texto, relaxado), humano = null;
     if (!lista.length && relaxado) {                                      // atacou alguém que não é do bestiário (um NPC): usa a ficha de Bandido/Guarda com o nome dele
       const m = norm(textoJog).match(/\b(?:atac\w+|golpe\w+|invist\w+|ataco)\s+(?:o |a |os |as |um |uma )?([a-z][a-z' -]{2,30})/), alvo = m ? m[1].trim().replace(/\s+(com|usando|na|no|pelas?|pelos?|e)\b.*$/, "") : "";
@@ -7634,9 +7645,20 @@ const COMBATE_AUTO = (() => {
     let nota = `[APLICATIVO: combate contra ${resumo} resolvido pelo app: ${r?.resultado || "encerrado"} em ${r?.rodadas ?? "?"} rodada(s); vida ${ficha.vidaAtual}/${ficha.vidaMaxima}.`;
     if (r?.resultado === "vitoria") { try { await executarConcessaoXp({ quantidade: xp || xp0, motivo: `vitória contra ${resumo}`, tipo_resolucao: "combate" }); } catch (e) {} nota += " O XP já foi concedido pelo app: NÃO chame conceder_xp para esse combate."; }
     if (r?.saque_do_chao) nota += " O saque já foi resolvido pelo app: não invente outro.";
-    nota += " Não chame iniciar_combate; narre o desfecho só se o jogador pedir ou na próxima cena.]";
-    notasParaIA.push(nota);
-    travarChat(false);
+    if (ficha.morto || ficha.vidaAtual <= 0 || MESTRE_HUMANO) {
+      nota += " Não chame iniciar_combate; narre o desfecho só se o jogador pedir ou na próxima cena.]";
+      notasParaIA.push(nota); travarChat(false); return;
+    }
+    const caidos = (r?.inimigos || []).filter(i => i.estado === "derrotado").map(i => i.nome), vivos = (r?.inimigos || []).filter(i => i.estado !== "derrotado").map(i => i.nome);
+    nota += ` Não chame iniciar_combate.${caidos.length ? ` Derrotados (caídos, mortos ou inconscientes, NÃO falam mais nem continuam a conversa de antes): ${caidos.join(", ")}.` : ""}${vivos.length ? ` Ainda de pé: ${vivos.join(", ")}.` : ""}`
+      + " CONTINUE A NARRATIVA AGORA: em até 2 parágrafos, narre o momento logo após a luta (o silêncio, os corpos, o que o personagem vê e ouve) e o que muda na cena. Não repita falas nem a descrição de antes do combate. Termine com OPÇÕES novas que façam sentido depois da luta.]";
+    document.querySelectorAll("#chat .opcoes, .reenviar").forEach(e => e.remove());   // opções de antes da luta (falar com quem caiu…) não valem mais
+    const notas = notasParaIA.splice(0);
+    historico.push({ role: "user", parts: [{ text: [...notas, nota].join("\n") }] });
+    profCont = 0; try { DIAG.novaJogada("(depois do combate)"); } catch (e) {}
+    travarChat(true);
+    posCombate = true;                                     // a narração do desfecho cita os inimigos caídos: não reabre o combate
+    try { await chamarIA(); } catch (e) { console.warn(e); travarChat(false); } finally { posCombate = false; fim = Date.now(); }
   }
   return { verificar, achar, presentes, comAtacar, armar, aposTeste, jogada, DESATENTO, set cenaAntes(v) { cenaAntes = v || ""; }, set textoJog(v) { textoJog = v || ""; }, get furtivo() { return furtivo; }, get jogadorAtacou() { return jogadorAtacou; }, set jogadorAtacou(v) { jogadorAtacou = v; }, fim: () => { fim = Date.now(); } };
 })();
