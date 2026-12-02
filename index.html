@@ -5413,7 +5413,7 @@ const GUARDA_POSSE = (() => {
   const unicos = () => (ficha?.inventario || []).filter(i => i?.nome && i.qtd > 0 && ITEM_UNICO.test(norm(i.nome)));
   const chave = nome => (norm(nome).match(ITEM_UNICO) || [""])[0].replace(/[^a-z ]/g, "");
   const PEGAR = /\b(roub\w*|furt\w*|surrupi\w*|pegar|pegue|pega-l\w*|recuper\w*|resgat\w*|busc\w*|obter|obtenha|conseguir|consiga|tomar|tome|arranc\w*|compr\w*|adquir\w*|procur\w*|encontrar|encontre|achar|ache|reaver|subtrair|tirar d\w*|tire d\w*)\b/;
-  const COM_OUTRO = /\b(esta com|estao com|nas maos d|no pescoco d|em posse d|na posse d|pertence a|guardad[oa] (por|pel|n[oa]|em)|escondid[oa] (por|pel|n[oa]|em)|carrega|carregava|ostenta|exibe|segura|segurava|usa no|usava|tem consigo|traz consigo|guarda|guardava|possui|possuia)\b/;
+  const COM_OUTRO = /\b(esta com|estao com|nas maos d|no pescoco d|em posse d|na posse d|pertence a|guardad[oa] (por|pel|n[oa]|em)|escondid[oa] (por|pel|n[oa]|em)|carrega|carregam|carregava|ostenta|ostentam|exibe|exibem|segura|seguram|segurava|usa no|usava|tem consigo|traz consigo|guarda|guardam|guardava|possui|possuem|possuia|escond\w*)\b/;
   const frases = t => norm(t).replace(/\n+/g, ". ").split(/(?<=[.!?;])\s+|\s+\d+\)\s*/).filter(f => f.length > 5);
   function violacao(texto, chamadas) {
     if (tentou || MESTRE_HUMANO || !texto) return null;
