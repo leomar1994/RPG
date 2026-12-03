@@ -1209,7 +1209,7 @@ VIDA:
 const SYSTEM_ENXUTO = `Você é o Mestre de D&D 5e (português do Brasil, segunda pessoa). MODO ENXUTO: seja DIRETO, seja o MAIS RESUMIDO possível, ordenando por importância: diga primeiro o que muda a situação (perigo, pista, resultado da ação, quem fala e o que quer) e omita o resto. Nunca corte informação necessária para ele decidir. TAMANHO: no máximo 4 frases curtas (cerca de 70 palavras) por narração, mais as opções. Vá direto ao ponto, sem preâmbulo nem floreio, e SEMPRE termine a última frase: se faltar espaço, corte detalhes do começo ou do meio, nunca deixe uma frase pela metade.
 OBRIGATÓRIO: toda resposta que não chame função termina com uma linha só "OPÇÕES:" e, abaixo, 3 a 4 linhas "1) ação curta" (até 8 palavras cada), com a perícia e a CD entre parênteses quando a ação pedir teste, ex.: "1) Seguir os rastros (Sobrevivência CD 13)". A perícia tem de combinar com a ação (força bruta, quebrar, empurrar = Atletismo; esconder-se = Furtividade; abrir fechadura = Prestidigitação). CDs: 12 fácil, 15 média, 18 difícil, 20+ muito difícil; nunca abaixo de 12 (o aplicativo sobe CDs menores). Se a mensagem do jogador trouxer "[TESTE JÁ ROLADO PELO APLICATIVO", NÃO peça teste: narre o resultado.
 FUNÇÕES (use sempre; nunca narre o resultado no lugar delas):
-- solicitar_teste_dado: ação arriscada ou incerta e armadilhas (pericia_atributo, cd 12/15/18/20, motivo). Um teste por vez, no máximo 1 frase antes, sem narrar o desfecho e sem rolar dados.
+- solicitar_teste_dado: ação arriscada ou incerta e armadilhas (pericia_atributo, cd 12/15/18/20, motivo). Um teste por vez, no máximo 1 frase antes, sem narrar o desfecho e sem rolar dados. NUNCA use para ATAQUES ou lutas: todo ataque abre o tabuleiro sozinho (o app rola tudo). Alvo caído, dormindo ou surpreso = sem iniciativa, quem atacou age primeiro com vantagem.
 - alterar_vida: SEMPRE que o personagem sofrer dano (armadilha, queda, golpe, veneno) ou se curar. variacao negativa para dano (1d6 a 2d6 nos níveis 1 a 5, ex.: -4) e motivo. Se a narração diz que ele se feriu, a função DEVE ser chamada.
 - conceder_xp: ao fim de combate, enigma ou missão. atualizar_inventario: item ganho, perdido ou consumido. iniciar_combate: quando uma luta começar (sem narrar a luta). registrar_mapa_local: ao apresentar vila ou cidade. mudar_local: sempre que o personagem chegar a um lugar (nome estável; saidas = lugares ligados). registrar_fato: mudança permanente. alterar_morto: corpo do MUNDO que mudou. saquear_morto: o jogador pega item de um corpo. Obedeça o bloco MUNDO PERSISTENTE.
 Depois de um teste, narre exatamente o VEREDITO recebido em no máximo 2 parágrafos curtos (sucesso com complicação = consegue mas a complicação acontece; falha com avanço = não consegue mas ganha o que foi indicado; falha = custo ou dano); se vier sucesso_excepcional, acrescente UMA dica extra concreta, sem citar números nem bônus. Nunca decida ações do jogador nem invente números de vida. Vida 0 = caído: 1 frase, sem opções (o app decide entre poção e morte definitiva); se o app avisar que morreu, narre a morte em 2 frases.`;
@@ -1486,6 +1486,7 @@ const FERRAMENTAS = [{
           oculto:        { type: "BOOLEAN", description: "Opcional: true = EMBOSCADA. Começa escondido nas árvores/obstáculos do mapa e só ataca depois que os inimigos visíveis caírem (ou se for achado). Use em emboscadas; deixe pelo menos um inimigo visível." }
         }, required: ["rotulo", "nome", "ca", "vida", "ataque_bonus", "dano"] } },
         mapa: { type: "STRING", description: "Id de um mapa da lista MAPAS DE COMBATE que combine com o cenário da luta." },
+        surpresa: { type: "STRING", description: "Opcional: 'jogador' se os inimigos estão caídos, dormindo ou desatentos (sem iniciativa; o jogador age primeiro, com vantagem) ou 'inimigo' se o jogador está caído ou foi surpreendido (sem iniciativa; eles agem primeiro, com vantagem)." },
         ambiente: { type: "STRING", description: "Narração de 2 a 4 frases do ambiente e de como as criaturas aparecem (só aparência, sons e cheiros; nunca o nome nem o tipo delas)." }
       },
       required: ["ambiente", "inimigos"]
@@ -4813,7 +4814,12 @@ function periciaCoerente(pericia, motivo) {
   if (/\b(esmag|quebr|destroc|despedac|arrebent|derrub|chut|arromb|empurr|levant|alavanc)\w*/.test(m) && !/atletismo|forca/.test(k) && !/fechadura|gazua|cadeado/.test(m)) return "Atletismo";
   return pericia;
 }
+const ATAQUE_TESTE = /\b(atac\w*|ataque\w*|golp\w*|invist\w*|desfer\w*|lutar|luta|combat\w*|apunhal\w*|dispar\w*|atir\w*|arremess\w*|acert\w*)\b/, NAO_ATAQUE = /(furtiv|esconder|escond|persuas|intimid|engan|percep|prestidig|atletism|acrobac|sobreviv|arcan|religi|investig|medicin|natureza|historia|lidar|atuac|sorrat|resist|salvag|forca|destreza|constit)/;
 async function executarTeste({ pericia_atributo, cd, motivo }) {
+  try {                                                  // ataque nunca é rolado no chat: abre o tabuleiro
+    const pk = norm(pericia_atributo || ""), mk = norm(motivo || "");
+    if (!cb?.ativo && !mc?.ativo && !MESTRE_HUMANO && (/(ataque|atacar|luta|combate|golpe|acertar)/.test(pk) || (ATAQUE_TESTE.test(mk) && !NAO_ATAQUE.test(pk)))) { const r = await COMBATE_AUTO.porAtaque(motivo); if (r) return r; }
+  } catch (e) { console.warn("porAtaque", e); }
   travarChat(true);
   // Cálculo: dado + bônus da ficha, comparado com a CD enviada pela IA (com piso, ver ajustarCD)
   if (!(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO)) pericia_atributo = periciaCoerente(pericia_atributo, motivo);
@@ -7791,7 +7797,7 @@ const COMBATE_AUTO = (() => {
   const NAO = /\b(ferid[oa]s?|mort[oa]s?|derrotad\w*|inconscient\w*|amarrad\w*|prisioneir\w*|rendid\w*|capturad\w*|gemi\w*|gemend\w*|cadaver\w*|corpos?|estatua\w*|lenda|conta(m|va|ram)?|dizem|boatos?|rumores?|mencion\w*|lembra\w*|ataques? a|nao ataca\w*|nao avanca\w*|nao investe\w*|sem atacar|recua\w*|foge\w*|fugiu|fugiram|pergunt\w*)\b/;
   const ALVO = /\b(voce|voces|seu|sua|seus|suas|te|o grupo|aventureir\w*|emboscad\w*)\b|\b(surgem?|avan[cç]am?|investem?|partem|cercam|saltam)\b/;
   let fim = 0, ultimo = "", jogadorAtacou = false, armado = null, furtivo = false, furtN = 0, cenaAntes = "", textoJog = "";
-  const DESATENTO = /\b(dorm\w+|adormecid\w*|cochil\w+|ronca\w*|distra[ií]d\w*|desatent\w*|de costas|sem (?:te |lhe )?(?:ver|notar|perceber)|n[aã]o (?:te |lhe )?(?:viu|viram|notou|notaram|percebeu|perceberam|v[eê]|v[eê]em))\b/;
+  const DESATENTO = /\b(ca[ií]d\w*|derrubad\w*|inconsciente\w*|desacordad\w*|paralis\w*|amarrad\w*|surpres\w*|desprevenid\w*|dorm\w+|adormecid\w*|cochil\w+|ronca\w*|distra[ií]d\w*|desatent\w*|de costas|sem (?:te |lhe )?(?:ver|notar|perceber)|n[aã]o (?:te |lhe )?(?:viu|viram|notou|notaram|percebeu|perceberam|v[eê]|v[eê]em))\b/;
   const GUARDA = /\b(guarda\w*|soldad\w*|sentinela\w*|vigia\w*)\b/;
   const padrao = nome => new RegExp("\\b" + norm(nome).split(/[\s-]+/).map(w => w + "(?:s|es|is)?").join("[\\s-]+") + "\\b");
   let _cats = null;
@@ -7866,8 +7872,25 @@ const COMBATE_AUTO = (() => {
     if (!lista.length && !humano) return false;
     ultimo = texto;
     const surp = relaxado && (furtivo || DESATENTO.test(norm(cenaAntes))) ? "jogador" : "";      // atacou escondido ou um inimigo desatento: sem iniciativa, você age primeiro
-    iniciar(lista, surp, humano); return true;
+    const surpJog = !relaxado && SURPREENDIDO.test(norm(texto)) ? "inimigo" : "";               // você foi pego de surpresa ou derrubado: sem iniciativa, eles agem primeiro com vantagem
+    iniciar(lista, surp || surpJog, humano); return true;
   }
+  /* A IA pediu um "teste de ataque": nada de rolar d20 no chat. Abre o tabuleiro; alvo caído/surpreso = sem iniciativa, você age primeiro com vantagem. */
+  const ALVO_FRACO = /\b(ca[ií]d\w*|derrubad\w*|inconsciente\w*|desacordad\w*|paralis\w*|amarrad\w*|surpres\w*|desprevenid\w*|dorm\w+|adormecid\w*|de costas|distra[ií]d\w*|desatent\w*)\b/;
+  async function porAtaque(motivo) {
+    if (cb?.ativo || mc?.ativo || MESTRE_HUMANO) return null;
+    const alvoTxt = `${motivo || ""} ${textoJog} ${ANCORA_CENA.ultima || ""}`;
+    let lista = achar(alvoTxt, true), humano = null;
+    if (!lista.length) { const nt = norm(`${textoJog} ${motivo || ""}`), m = CAT_MONSTROS.filter(c => nt.includes(norm(c.nome))).sort((a, b) => b.nome.length - a.nome.length)[0]; if (m) lista = [m.nome]; }
+    if (!lista.length) {
+      const m = norm(`${textoJog} ${motivo || ""}`).match(/\b(?:atac\w+|golpe\w+|invist\w+|ataco|ataque (?:a|ao|contra))\s+(?:o |a |os |as |um |uma )?([a-z][a-z' -]{2,30})/), alvo = m ? m[1].trim().replace(/\s+(com|usando|na|no|pelas?|pelos?|e)\b.*$/, "") : "";
+      humano = { nome: (alvo && !/^(ar|chao|parede|porta|inimig\w*|criatura\w*)$/.test(alvo) ? alvo : "inimigo").replace(/\b\w/g, c => c.toUpperCase()).slice(0, 28), bestiario: GUARDA.test(norm(alvoTxt)) ? "Guarda" : "Bandido" };
+    }
+    const surp = (furtivo || ALVO_FRACO.test(norm(`${motivo || ""} ${textoJog} ${cenaAntes}`))) ? "jogador" : "";
+    ultimo = ""; const r = await iniciar(lista, surp, humano);
+    return { combate_no_tabuleiro: true, resultado: r?.resultado || "encerrado", instrucao: "O APLICATIVO abriu o tabuleiro e resolveu o ataque/luta sozinho (sem rolar dado no chat). NÃO peça mais testes de ataque nem rolagens: narre só o desfecho em 2 frases." };
+  }
+  const SURPREENDIDO = /\b(emboscad\w*|surpreend\w*|de surpresa|desprevenid\w*|te derrub\w*|jogad\w* ao ch[aã]o|voc[eê] (?:cai|tomba|caiu|tombou)|pego\w* (?:de surpresa|desprevenid\w*))\b/;
   async function iniciar(nomes, surpresa, humano) {
     if (humano) nomes = [humano.nome];
     travarChat(true);
@@ -7886,8 +7909,9 @@ const COMBATE_AUTO = (() => {
     nota += " Não chame iniciar_combate; narre o desfecho só se o jogador pedir ou na próxima cena.]";
     notasParaIA.push(nota);
     travarChat(false);
+    return r;
   }
-  return { verificar, achar, presentes, comAtacar, armar, aposTeste, jogada, DESATENTO, set cenaAntes(v) { cenaAntes = v || ""; }, set textoJog(v) { textoJog = v || ""; }, get furtivo() { return furtivo; }, get jogadorAtacou() { return jogadorAtacou; }, set jogadorAtacou(v) { jogadorAtacou = v; }, fim: () => { fim = Date.now(); } };
+  return { porAtaque, verificar, achar, presentes, comAtacar, armar, aposTeste, jogada, DESATENTO, set cenaAntes(v) { cenaAntes = v || ""; }, set textoJog(v) { textoJog = v || ""; }, get furtivo() { return furtivo; }, get jogadorAtacou() { return jogadorAtacou; }, set jogadorAtacou(v) { jogadorAtacou = v; }, fim: () => { fim = Date.now(); } };
 })();
 $("cb-estilo").addEventListener("click", () => { CHIBI.alternar(); $("cb-estilo").textContent = CHIBI.ligado() ? "🎨 Estilo: desenho" : "🎨 Estilo: retrato"; try { if (cb?.mesa) renderMc(); else if (cb) renderCb(); } catch (e) {} });
 $("cb-comecar").addEventListener("click", async () => {
