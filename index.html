@@ -4814,11 +4814,11 @@ function periciaCoerente(pericia, motivo) {
   if (/\b(esmag|quebr|destroc|despedac|arrebent|derrub|chut|arromb|empurr|levant|alavanc)\w*/.test(m) && !/atletismo|forca/.test(k) && !/fechadura|gazua|cadeado/.test(m)) return "Atletismo";
   return pericia;
 }
-const ATAQUE_TESTE = /\b(atac\w*|ataque\w*|golp\w*|invist\w*|desfer\w*|lutar|luta|combat\w*|apunhal\w*|dispar\w*|atir\w*|arremess\w*|acert\w*)\b/, NAO_ATAQUE = /(furtiv|esconder|escond|persuas|intimid|engan|percep|prestidig|atletism|acrobac|sobreviv|arcan|religi|investig|medicin|natureza|historia|lidar|atuac|sorrat|resist|salvag|forca|destreza|constit)/;
+const ATAQUE_TESTE = /\b(atac\w*|ataque\w*|golpe\w*|golpear|invist\w*|apunhal\w*|dispar\w*)\b/, NAO_ATAQUE = /(intuic|sabedor|carism|inteligen|iniciativ|furtiv|esconder|escond|persuas|intimid|engan|percep|prestidig|atletism|acrobac|sobreviv|arcan|religi|investig|medicin|natureza|historia|lidar|atuac|sorrat|resist|salvag|forca|destreza|constit)/;
 async function executarTeste({ pericia_atributo, cd, motivo }) {
   try {                                                  // ataque nunca é rolado no chat: abre o tabuleiro
     const pk = norm(pericia_atributo || ""), mk = norm(motivo || "");
-    if (!cb?.ativo && !mc?.ativo && !MESTRE_HUMANO && (/(ataque|atacar|luta|combate|golpe|acertar)/.test(pk) || (ATAQUE_TESTE.test(mk) && !NAO_ATAQUE.test(pk)))) { const r = await COMBATE_AUTO.porAtaque(motivo); if (r) return r; }
+    if (!cb?.ativo && !mc?.ativo && !MESTRE_HUMANO && (/^(ataque|atacar|golpe)/.test(pk) || (ATAQUE_TESTE.test(mk) && !NAO_ATAQUE.test(pk)))) { const r = await COMBATE_AUTO.porAtaque(motivo); if (r) return r; }
   } catch (e) { console.warn("porAtaque", e); }
   travarChat(true);
   // Cálculo: dado + bônus da ficha, comparado com a CD enviada pela IA (com piso, ver ajustarCD)
@@ -7882,6 +7882,7 @@ const COMBATE_AUTO = (() => {
     const alvoTxt = `${motivo || ""} ${textoJog} ${ANCORA_CENA.ultima || ""}`;
     let lista = achar(alvoTxt, true), humano = null;
     if (!lista.length) { const nt = norm(`${textoJog} ${motivo || ""}`), m = CAT_MONSTROS.filter(c => nt.includes(norm(c.nome))).sort((a, b) => b.nome.length - a.nome.length)[0]; if (m) lista = [m.nome]; }
+    if (!lista.length && !/\b(ataco|atacar|atiro|atirar|disparo|golpeio|investo|apunhalo|parto (?:pra|para) cima|saco (?:a|o|minha|meu)? ?(?:espada|arma|machado|arco|adaga))\b/i.test(textoJog)) return null;   // sem alvo e sem ataque declarado: não é combate
     if (!lista.length) {
       const m = norm(`${textoJog} ${motivo || ""}`).match(/\b(?:atac\w+|golpe\w+|invist\w+|ataco|ataque (?:a|ao|contra))\s+(?:o |a |os |as |um |uma )?([a-z][a-z' -]{2,30})/), alvo = m ? m[1].trim().replace(/\s+(com|usando|na|no|pelas?|pelos?|e)\b.*$/, "") : "";
       humano = { nome: (alvo && !/^(ar|chao|parede|porta|inimig\w*|criatura\w*)$/.test(alvo) ? alvo : "inimigo").replace(/\b\w/g, c => c.toUpperCase()).slice(0, 28), bestiario: GUARDA.test(norm(alvoTxt)) ? "Guarda" : "Bandido" };
