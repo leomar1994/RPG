@@ -3558,6 +3558,10 @@ async function enviarJogador(texto, nota = null) {
   if (!nota?.jaMostrado) addMsg(texto, "jogador");
   const ataca = /\b(ataco|atacar|atiro|atirar|disparo|disparar|arremes{1,2}o|arremessar|lan[cç]o (?:o|a|um|uma|meu|minha)|golpeio|acerto|investo|parto pra cima|parto para cima|saco (?:a|o|minha|meu)? ?(?:espada|arma|machado|arco|adaga))\b/i.test(texto) && !cb?.ativo;
   COMBATE_AUTO.jogadorAtacou = ataca; COMBATE_AUTO.cenaAntes = ANCORA_CENA.ultima; COMBATE_AUTO.textoJog = texto; try { COMBATE_AUTO.jogada(); } catch (e) {}
+  if (ataca && !MESTRE_HUMANO && !mc?.ativo) try {         // o jogador declarou o ataque e há criatura à vista: abre o tabuleiro direto, sem passar pela IA nem rolar dado no chat
+    const nt = norm(texto);
+    if (COMBATE_AUTO.achar(`${texto} ${ANCORA_CENA.ultima || ""}`, true).length || CAT_MONSTROS.some(c => nt.includes(norm(c.nome)))) { const r = await COMBATE_AUTO.porAtaque(texto); if (r) { travarChat(false); return; } }
+  } catch (e) { console.warn("ataque direto", e); }
   try { FOME.passo(); } catch (e) { console.warn("fome", e); }
   const notas = notasParaIA.splice(0);                     // o que o app resolveu sozinho (poção, descanso…) desde a última jogada
   if (nota?.ia) notas.push(nota.ia);
@@ -4814,7 +4818,7 @@ function periciaCoerente(pericia, motivo) {
   if (/\b(esmag|quebr|destroc|despedac|arrebent|derrub|chut|arromb|empurr|levant|alavanc)\w*/.test(m) && !/atletismo|forca/.test(k) && !/fechadura|gazua|cadeado/.test(m)) return "Atletismo";
   return pericia;
 }
-const ATAQUE_TESTE = /\b(atac\w*|ataque\w*|golpe\w*|golpear|invist\w*|apunhal\w*|dispar\w*)\b/, NAO_ATAQUE = /(intuic|sabedor|carism|inteligen|iniciativ|furtiv|esconder|escond|persuas|intimid|engan|percep|prestidig|atletism|acrobac|sobreviv|arcan|religi|investig|medicin|natureza|historia|lidar|atuac|sorrat|resist|salvag|forca|destreza|constit)/;
+const ATAQUE_TESTE = /\b(atac\w*|ataque\w*|golpe\w*|golpear|invist\w*|apunhal\w*|dispar\w*)\b/, NAO_ATAQUE = /(intuic|sabedor|carism|inteligen|iniciativ|furtiv|esconder|escond|persuas|intimid|engan|percep|prestidig|sobreviv|arcan|religi|investig|medicin|natureza|historia|lidar|atuac|sorrat|resist|salvag)/;
 async function executarTeste({ pericia_atributo, cd, motivo }) {
   try {                                                  // ataque nunca é rolado no chat: abre o tabuleiro
     const pk = norm(pericia_atributo || ""), mk = norm(motivo || "");
