@@ -511,7 +511,7 @@
   <img id="av-topo" class="av-topo" alt="Avatar (abre a ficha)" hidden>
   <h1 id="nome-personagem"></h1>
   <div id="resumo-ficha"></div>
-  <button id="voltar-menu" type="button" title="Salva e volta ao menu inicial">🏠 Menu</button> <button id="abrir-ficha" type="button">📜 Ficha</button> <button id="abrir-codex" type="button">📖 Codex</button> <button id="abrir-cena" type="button" title="Estado da cena e conversa entre NPCs">🎬 Cena</button> <button id="abrir-habil" type="button" title="Habilidades da sua classe (D&D 5e)">⚔ Habilidades</button> <button id="abrir-corpos" type="button" hidden title="Corpos de aventureiros mortos por aqui">☠ Corpos</button> <button id="abrir-bolsa" type="button">🎒 Bolsa</button> <button id="abrir-pergaminho" type="button" title="Pergaminho de Viagem: leva a tavernas conhecidas, ao local da missão ou de volta ao ponto onde você estava">🧭 Pergaminho</button> <button id="abrir-salvar" type="button" title="O jogo salva sozinho a cada jogada. Toque para ver onde está salvo.">💾 Salvo automático</button> <button id="abrir-resumo" type="button" title="Salva o resumo da campanha em arquivo .txt">📄 Resumo</button> <button id="abrir-equip" type="button">⚔ Equip.</button> <button id="abrir-loja" type="button" hidden>🛒 Loja</button> <button id="abrir-magias" type="button" hidden>✨ Magias</button> <button id="abrir-oficio" type="button" hidden>⚒ Ofício</button> <button id="abrir-taverna" hidden type="button" title="Ir à taverna: comer, beber, descansar e pegar missões">🍺 Taverna</button> <button id="abrir-mundomapa" hidden type="button">🌍 Mapa</button>
+  <button id="voltar-menu" type="button" title="Salva e volta ao menu inicial">🏠 Menu</button> <button id="abrir-ficha" type="button">📜 Ficha</button> <button id="abrir-codex" type="button">📖 Codex</button> <button id="abrir-masmorra" type="button" title="Missões em fases com mapas novos e um chefe no fim">🏰 Masmorras</button> <button id="abrir-cena" type="button" title="Estado da cena e conversa entre NPCs">🎬 Cena</button> <button id="abrir-habil" type="button" title="Habilidades da sua classe (D&D 5e)">⚔ Habilidades</button> <button id="abrir-corpos" type="button" hidden title="Corpos de aventureiros mortos por aqui">☠ Corpos</button> <button id="abrir-bolsa" type="button">🎒 Bolsa</button> <button id="abrir-pergaminho" type="button" title="Pergaminho de Viagem: leva a tavernas conhecidas, ao local da missão ou de volta ao ponto onde você estava">🧭 Pergaminho</button> <button id="abrir-salvar" type="button" title="O jogo salva sozinho a cada jogada. Toque para ver onde está salvo.">💾 Salvo automático</button> <button id="abrir-resumo" type="button" title="Salva o resumo da campanha em arquivo .txt">📄 Resumo</button> <button id="abrir-equip" type="button">⚔ Equip.</button> <button id="abrir-loja" type="button" hidden>🛒 Loja</button> <button id="abrir-magias" type="button" hidden>✨ Magias</button> <button id="abrir-oficio" type="button" hidden>⚒ Ofício</button> <button id="abrir-taverna" hidden type="button" title="Ir à taverna: comer, beber, descansar e pegar missões">🍺 Taverna</button> <button id="abrir-mundomapa" hidden type="button">🌍 Mapa</button>
   <div id="xp-barra"><div id="xp-preenchimento"></div></div>
   <div id="barras">
     <div class="barra"><span>Vida</span><div class="trilho"><div id="b-vida" class="fill vida"></div></div><b id="n-vida"></b></div>
@@ -7089,7 +7089,7 @@ const MAPAS_BASE = JSON.parse($("mapas-base").textContent), MAPAS = MAPAS_BASE.m
 const MAPAS_CHAVE = "rpg-mapas";
 const lerMapasUsuario = () => { try { return (JSON.parse(localStorage.getItem(MAPAS_CHAVE)) || []).filter(m => m?.nome && /^data:image\//.test(m.img || "")); } catch { return []; } };
 const slugMapa = t => norm(t).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-const todosMapas = () => [...MAPAS, ...lerMapasUsuario().map(m => ({ ...m, id: "u_" + slugMapa(m.nome), usuario: true }))];
+const todosMapas = () => [...MAPAS, ...lerMapasUsuario().map(m => ({ ...m, id: "u_" + slugMapa(m.nome), usuario: true })), ...(typeof MAPAS_MEMORIA !== "undefined" ? MAPAS_MEMORIA : [])].map(m => { if (m.usuario && m.cena) CENAS["u_" + slugMapa(m.nome)] = m.cena; return m; });
 const achaMapa = ref => { const r = norm(ref || ""); return r ? todosMapas().find(m => norm(m.id) === r || norm(m.nome) === r) : null; };
 const CENAS = (() => { try { return JSON.parse(document.getElementById("cenas-mapas").textContent); } catch { return {}; } })();
 const cenaDe = ref => { const m = achaMapa(ref); return m ? CENAS[m.id] || null : null; };
@@ -7415,6 +7415,246 @@ $("cb-excluir-mapa").addEventListener("click", () => {
   listarMapas(""); aplicarMapa("");
 });
 
+// ----- GERADOR DE MAPAS DE COMBATE: cada luta sem mapa ganha um cenário novo (desenhado aqui, com terreno, cobertura e pontos de partida) e ele fica salvo no navegador -----
+const GERMAP = (() => {
+  const GW = 20, GH = 14, CEL = 48;                                   // 20x14 quadrados de 48px = 960x672 (igual ao tabuleiro "Médio")
+  const sem = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const TEMAS = {
+    masmorra: { rot: "Masmorra de pedra", base: ["#4a4650", "#43404b"], parede: "#1c1824", ab: "Salões de pedra fria, pilares rachados e tochas que mal vencem a escuridão. Os cantos sombrios escondem quem souber se esgueirar." },
+    trono: { rot: "Salão do chefe", base: ["#4d3f45", "#463a40"], parede: "#1a1220", ab: "Um salão imenso, com tapete rasgado até um estrado de pedra. Braseiros ardem ao longo das paredes e algo grande espera sobre o trono." },
+    caverna: { rot: "Caverna escura", base: ["#3d3a3a", "#363333"], parede: "#161414", ab: "Túneis úmidos de rocha, estalactites pingando e o eco de passos que não são seus." },
+    floresta: { rot: "Floresta fechada", base: ["#3f6a34", "#3a6030"], parede: "#1f3d1c", ab: "Mata fechada com clareiras. Os arbustos escuros dão cobertura a quem quiser se esconder." },
+    ruinas: { rot: "Ruínas antigas", base: ["#7d7a68", "#75725f"], parede: "#4a4a42", ab: "Muralhas quebradas, colunas caídas e mato crescendo entre as lajes." },
+    pantano: { rot: "Pântano sombrio", base: ["#4c5a3a", "#465236"], parede: "#223320", ab: "Lama, água parada e juncos altos; o ar cheira a podre e algo se move sob a superfície." },
+    deserto: { rot: "Deserto de pedras", base: ["#d2b36c", "#c8a95f"], parede: "#7a5a30", ab: "Dunas, rochas escaldantes e cactos espalhados sob um sol impiedoso." },
+    neve: { rot: "Campo de neve", base: ["#e4eef2", "#d8e6ec"], parede: "#3d5a48", ab: "Neve funda, placas de gelo traiçoeiras e pinheiros carregados de branco." },
+    vulcao: { rot: "Terras vulcânicas", base: ["#4a3a3a", "#413333"], parede: "#e2571e", ab: "Rocha negra cortada por rios de lava; o calor distorce o ar." },
+    estrada: { rot: "Estrada na mata", base: ["#4a8f3c", "#448836"], parede: "#2b5a27", ab: "Uma estrada de terra cortando a mata, com carroças tombadas e arbustos nas margens." }
+  };
+  // códigos: 0 chão · 1 bloqueado · 2 cobertura (dá para entrar e se esconder) · 3 terreno difícil
+  const vazio = () => Array.from({ length: GH }, () => new Array(GW).fill(0));
+  const alc = (g, a, b) => { const v = new Set(), f = [a]; v.add(a.join()); while (f.length) { const [x, y] = f.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || g[ny][nx] === 1 || v.has(nx + "," + ny)) continue; v.add(nx + "," + ny); f.push([nx, ny]); } } return v; };
+  function gerar(tema, seed, chefe) {
+    const R = sem(seed), g = vazio(), esp = () => R(), T = TEMAS[tema] || TEMAS.masmorra;
+    const rect = (x0, y0, x1, y1, v) => { for (let y = Math.max(0, y0); y <= Math.min(GH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(GW - 1, x1); x++) g[y][x] = v; };
+    const manchas = (n, v, rmin, rmax, so) => { for (let i = 0; i < n; i++) { const cx = Math.floor(R() * GW), cy = Math.floor(R() * GH), r = rmin + R() * (rmax - rmin); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (Math.hypot(x - cx, y - cy) < r && (!so || g[y][x] === 0)) g[y][x] = v; } };
+    const pontos = (n, v, ok) => { for (let i = 0, t = 0; i < n && t < 400; t++) { const x = 1 + Math.floor(R() * (GW - 2)), y = 1 + Math.floor(R() * (GH - 2)); if (g[y][x] === 0 && (!ok || ok(x, y))) { g[y][x] = v; i++; } } };
+    const livreZona = x => x > 4 && x < GW - 5;                        // deixa os cantos de partida limpos
+    if (tema === "masmorra" || tema === "trono") {
+      rect(0, 0, GW - 1, GH - 1, 1); rect(2, 2, GW - 3, GH - 3, 0);
+      for (let k = 0; k < 3; k++) { const x = 5 + Math.floor(R() * (GW - 10)); if (R() < .6) rect(x, 2, x, 5 + Math.floor(R() * 3), 1); else rect(x, GH - 3 - Math.floor(R() * 3) - 3, x, GH - 3, 1); }
+      for (let x = 6; x < GW - 6; x += 4) for (const y of [5, GH - 6]) { g[y][x] = 1; }
+      rect(2, 2, 3, 3, 2); rect(GW - 4, GH - 4, GW - 3, GH - 3, 2); rect(GW - 4, 2, GW - 3, 3, 2); rect(2, GH - 4, 3, GH - 3, 2);
+      manchas(3, 3, 1.2, 2.2, true); pontos(5, 2, (x) => livreZona(x));
+      if (tema === "trono") { rect(GW - 6, 6, GW - 3, GH - 7, 0); g[Math.floor(GH / 2)][GW - 3] = 1; }
+    } else if (tema === "caverna") {
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) g[y][x] = (x < 1 || y < 1 || x >= GW - 1 || y >= GH - 1 || R() < .43) ? 1 : 0;
+      for (let it = 0; it < 4; it++) { const c = g.map(l => l.slice()); for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (c[y + dy][x + dx] === 1) n++; g[y][x] = n >= 5 ? 1 : 0; } }
+      rect(1, Math.floor(GH / 2) - 1, 5, Math.floor(GH / 2) + 1, 0); rect(GW - 6, Math.floor(GH / 2) - 1, GW - 2, Math.floor(GH / 2) + 1, 0);
+      manchas(3, 3, 1, 2, true); pontos(8, 2, livreZona);
+    } else if (tema === "floresta" || tema === "estrada") {
+      pontos(Math.round(GW * GH * .11), 1, livreZona); pontos(Math.round(GW * GH * .08), 2); manchas(3, 3, 1, 2.2, true);
+      if (tema === "estrada") { const ym = Math.floor(GH / 2); rect(0, ym - 1, GW - 1, ym + 1, 0); for (let x = 0; x < GW; x++) for (const y of [ym - 1, ym, ym + 1]) if (g[y][x] === 1 || g[y][x] === 2) g[y][x] = 0; rect(12, ym - 2, 13, ym - 2, 1); }
+    } else if (tema === "ruinas") {
+      for (let k = 0; k < 6; k++) { const x = 4 + Math.floor(R() * (GW - 8)), y = 2 + Math.floor(R() * (GH - 4)), h = R() < .5; for (let i = 0; i < 2 + Math.floor(R() * 4); i++) { const xx = h ? x + i : x, yy = h ? y : y + i; if (xx > 3 && xx < GW - 4 && yy > 0 && yy < GH - 1) g[yy][xx] = 1; } }
+      manchas(4, 3, 1, 2.2, true); pontos(8, 2, livreZona);
+    } else if (tema === "pantano") {
+      manchas(6, 3, 1.5, 3.2, false); pontos(Math.round(GW * GH * .05), 1, livreZona); pontos(Math.round(GW * GH * .09), 2);
+    } else if (tema === "deserto") {
+      pontos(Math.round(GW * GH * .06), 1, livreZona); manchas(4, 3, 1.2, 2.6, true); pontos(Math.round(GW * GH * .04), 2);
+    } else if (tema === "neve") {
+      manchas(4, 3, 1.4, 2.8, false); pontos(Math.round(GW * GH * .08), 1, livreZona); pontos(Math.round(GW * GH * .05), 2);
+    } else if (tema === "vulcao") {
+      for (let k = 0; k < 3; k++) { let x = 6 + Math.floor(R() * (GW - 12)); for (let y = 0; y < GH; y++) { x = Math.max(5, Math.min(GW - 6, x + Math.floor(R() * 3) - 1)); g[y][x] = 1; if (R() < .4) g[y][x + 1] = 1; } }
+      pontos(Math.round(GW * GH * .06), 2, livreZona); manchas(3, 3, 1, 2, true);
+    }
+    // pontos de partida: jogador à esquerda, inimigos à direita (no chefe: perto do trono)
+    const jog = [], ini = [];
+    for (let y = 1; y < GH - 1; y++) { for (let x = 1; x < 5; x++) if (g[y][x] !== 1) jog.push([x, y]); for (let x = GW - 6; x < GW - 1; x++) if (g[y][x] !== 1) ini.push([x, y]); }
+    if (jog.length < 4) { rect(1, 7, 4, 10, 0); jog.length = 0; for (let y = 7; y <= 10; y++) for (let x = 1; x <= 4; x++) jog.push([x, y]); }
+    if (ini.length < 8) { rect(GW - 6, 6, GW - 2, 11, 0); ini.length = 0; for (let y = 6; y <= 11; y++) for (let x = GW - 6; x < GW - 1; x++) ini.push([x, y]); }
+    // garante que o jogador alcança o lado dos inimigos: abre um corredor reto se preciso
+    const a = jog[0], b = ini[0], v = alc(g, a, b);
+    if (!v.has(b.join())) { const ym = Math.floor(GH / 2); for (let x = 1; x < GW - 1; x++) if (g[ym][x] === 1) g[ym][x] = 0; }
+    const v2 = alc(g, a, b);
+    for (const [x, y] of [...ini]) if (!v2.has(x + "," + y)) { const i = ini.findIndex(p => p[0] === x && p[1] === y); if (i >= 0) ini.splice(i, 1); }
+    return { g, jog, ini, T, tema, seed, chefe: !!chefe };
+  }
+  function desenhar(m) {
+    const { g, T, tema, seed } = m, R = sem(seed * 7 + 3), cv = document.createElement("canvas"); cv.width = GW * CEL; cv.height = GH * CEL; const c = cv.getContext("2d");
+    const alv = tema === "masmorra" || tema === "trono" || tema === "ruinas";
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+      const px = x * CEL, py = y * CEL; c.fillStyle = T.base[(x + y) & 1]; c.fillRect(px, py, CEL, CEL);
+      for (let i = 0; i < 7; i++) { c.fillStyle = `rgba(${R() < .5 ? "0,0,0" : "255,255,255"},${(R() * .07).toFixed(3)})`; c.fillRect(px + R() * CEL, py + R() * CEL, 2 + R() * 7, 2 + R() * 7); }
+      if (alv && g[y][x] !== 1) { c.strokeStyle = "rgba(0,0,0,.18)"; c.strokeRect(px + .5, py + .5, CEL - 1, CEL - 1); }
+    }
+    if (tema === "estrada") { const ym = Math.floor(GH / 2); c.fillStyle = "#8a6a42"; c.fillRect(0, (ym - 1) * CEL, GW * CEL, 3 * CEL); for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(60,40,20,${R() * .25})`; c.fillRect(R() * GW * CEL, (ym - 1) * CEL + R() * 3 * CEL, 3 + R() * 6, 2 + R() * 3); } }
+    if (tema === "trono") { c.fillStyle = "#6e1f2b"; c.fillRect(2 * CEL, (GH / 2 - 1) * CEL, (GW - 6) * CEL, 2 * CEL); c.fillStyle = "#7a6a50"; c.fillRect((GW - 6) * CEL, 6 * CEL, 4 * CEL, (GH - 12) * CEL); }
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+      const v = g[y][x], px = x * CEL, py = y * CEL, cx = px + CEL / 2, cy = py + CEL / 2;
+      if (v === 3) {
+        if (tema === "pantano" || tema === "neve") { c.fillStyle = tema === "neve" ? "rgba(150,200,235,.75)" : "rgba(40,70,60,.8)"; c.fillRect(px, py, CEL, CEL); c.strokeStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.moveTo(px + 6, cy); c.quadraticCurveTo(cx, cy - 6, px + CEL - 6, cy); c.stroke(); }
+        else { for (let i = 0; i < 9; i++) { c.fillStyle = `rgba(${tema === "vulcao" ? "90,50,40" : "70,60,50"},.7)`; c.beginPath(); c.arc(px + R() * CEL, py + R() * CEL, 2 + R() * 4, 0, 6.3); c.fill(); } }
+      } else if (v === 1) {
+        if (alv || tema === "caverna") { c.fillStyle = T.parede; c.fillRect(px, py, CEL, CEL); c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(px, py, CEL, 4); c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(px, py + CEL - 5, CEL, 5); c.fillRect(px + CEL - 4, py, 4, CEL); }
+        else if (tema === "vulcao") { const gr = c.createRadialGradient(cx, cy, 2, cx, cy, CEL); gr.addColorStop(0, "#ffd166"); gr.addColorStop(.5, "#e2571e"); gr.addColorStop(1, "#7a1e0a"); c.fillStyle = gr; c.fillRect(px, py, CEL, CEL); }
+        else if (tema === "deserto") { c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(cx + 3, cy + 9, 13, 5, 0, 0, 6.3); c.fill(); c.fillStyle = "#8a7a62"; c.beginPath(); c.ellipse(cx, cy + 2, 12, 10, 0, 0, 6.3); c.fill(); c.fillStyle = "#a89880"; c.beginPath(); c.ellipse(cx - 3, cy - 2, 7, 5, 0, 0, 6.3); c.fill(); }
+        else { c.fillStyle = "rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(cx + 4, cy + 12, 14, 5, 0, 0, 6.3); c.fill(); c.fillStyle = "#4a2f1a"; c.fillRect(cx - 3, cy + 2, 6, 14); const cor = tema === "neve" ? ["#2f5a48", "#e8f1f5"] : tema === "pantano" ? ["#2b4a2a", "#3d5f3a"] : ["#2d5a27", "#3b7a32"]; c.fillStyle = cor[0]; c.beginPath(); c.arc(cx, cy - 2, 15, 0, 6.3); c.fill(); c.fillStyle = cor[1]; c.beginPath(); c.arc(cx - 3, cy - 6, 9, 0, 6.3); c.fill(); }
+      } else if (v === 2) {
+        if (alv) { c.fillStyle = "rgba(0,0,0,.5)"; c.fillRect(px, py, CEL, CEL); c.fillStyle = "rgba(255,200,120,.12)"; c.fillRect(px + 4, py + 4, 6, 6); }
+        else if (tema === "caverna") { c.fillStyle = "rgba(0,0,0,.45)"; c.beginPath(); c.arc(cx, cy, 14, 0, 6.3); c.fill(); }
+        else if (tema === "vulcao") { c.fillStyle = "#2a2020"; c.beginPath(); c.moveTo(px + 4, py + CEL - 4); c.lineTo(cx, py + 4); c.lineTo(px + CEL - 4, py + CEL - 4); c.fill(); }
+        else { c.fillStyle = tema === "neve" ? "rgba(255,255,255,.9)" : tema === "deserto" ? "#5a8a3a" : "rgba(20,60,25,.85)"; c.beginPath(); c.arc(cx - 5, cy + 2, 9, 0, 6.3); c.arc(cx + 6, cy, 8, 0, 6.3); c.arc(cx, cy - 6, 8, 0, 6.3); c.fill(); }
+      }
+    }
+    if (alv) for (let i = 0; i < 6; i++) { const x = Math.floor(R() * GW), y = Math.floor(R() * GH); if (g[y][x] === 1) { const gr = c.createRadialGradient(x * CEL + 18, y * CEL + 18, 1, x * CEL + 18, y * CEL + 18, 90); gr.addColorStop(0, "rgba(255,170,70,.28)"); gr.addColorStop(1, "rgba(255,170,70,0)"); c.fillStyle = gr; c.fillRect(x * CEL - 72, y * CEL - 72, 180, 180); } }
+    const vg = c.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .35, cv.width / 2, cv.height / 2, cv.width * .62); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, tema === "neve" || tema === "deserto" ? "rgba(0,0,0,.18)" : "rgba(0,0,0,.5)"); c.fillStyle = vg; c.fillRect(0, 0, cv.width, cv.height);
+    return cv;
+  }
+  const faixas = (g, cod) => { const out = []; for (let y = 0; y < GH; y++) { let x = 0; while (x < GW) { if (g[y][x] !== cod) { x++; continue; } let x1 = x; while (x1 + 1 < GW && g[y][x1 + 1] === cod) x1++; out.push([+(x / GW).toFixed(4), +(y / GH).toFixed(4), +((x1 + 1) / GW).toFixed(4), +((y + 1) / GH).toFixed(4)]); x = x1 + 1; } } return out; };
+  const celulas = l => l.map(([x, y]) => [+(x / GW).toFixed(4), +(y / GH).toFixed(4), +((x + 1) / GW).toFixed(4), +((y + 1) / GH).toFixed(4)]);
+  // devolve { img (jpeg), w, h, cena } pronto para guardar como mapa do jogador
+  function criar(tema, seed, chefe) {
+    const m = gerar(tema, seed, chefe), cv = desenhar(m);
+    return { w: cv.width, h: cv.height, img: cv.toDataURL("image/jpeg", .6), tema, rot: m.T.rot,
+      cena: { abertura: m.T.ab, a: faixas(m.g, 1), b: faixas(m.g, 2), d: faixas(m.g, 3), jog: celulas(m.jog), ini: celulas(m.ini), gerado: true } };
+  }
+  const inferir = txt => { const t = norm(txt || ""); const r = [["caverna", /caverna|gruta|tunel|mina\b|toca|ninho/], ["trono", /trono|chefe|covil do|salao do/], ["ruinas", /ruina|torre|muralha|ponte/], ["masmorra", /masmorra|cripta|catacumba|calabouco|sepultura|tumba|templo|fortaleza|forte\b|castelo|cela|subterraneo|porao/], ["pantano", /pantano|brejo|lodo|charco/], ["deserto", /deserto|areia|duna|oasis/], ["neve", /neve|gelo|geleira|tundra|nevasca/], ["vulcao", /vulcao|lava|magma|cinza/], ["floresta", /floresta|mata\b|bosque|selva|clareira|arvore|trilha/], ["estrada", /estrada|caminho|carroca|caravana/]]; for (const [k, re] of r) if (re.test(t)) return k; return ["floresta", "estrada", "ruinas", "caverna"][Math.floor(Math.random() * 4)]; };
+  return { criar, inferir, TEMAS };
+})();
+const MAPAS_MEMORIA = [];                                  // plano B quando o navegador não tem mais espaço para guardar
+function guardarMapaGerado(nome, desc, gm) {
+  const rec = { nome, desc, w: gm.w, h: gm.h, img: gm.img, gerado: true, tema: gm.tema, cena: gm.cena };
+  let mapas = lerMapasUsuario().filter(x => x.nome !== nome);
+  const gerados = mapas.filter(x => x.gerado); while (gerados.length >= 10) { const velho = gerados.shift(); mapas = mapas.filter(x => x !== velho); }
+  mapas.push(rec);
+  for (let t = 0; t < 8; t++) {
+    try { localStorage.setItem(MAPAS_CHAVE, JSON.stringify(mapas)); return "u_" + slugMapa(nome); }
+    catch { const v = mapas.find(x => x.gerado && x !== rec); if (!v) break; mapas = mapas.filter(x => x !== v); }
+  }
+  MAPAS_MEMORIA.push({ ...rec, id: "u_" + slugMapa(nome), usuario: true }); CENAS["u_" + slugMapa(nome)] = rec.cena; return "u_" + slugMapa(nome);
+}
+// luta sem mapa: escolhe o tema pelo texto do ambiente e dos inimigos, desenha o cenário e guarda
+function mapaAuto(ambiente, inimigos, forcarTema) {
+  try {
+    const tema = forcarTema || GERMAP.inferir(`${ambiente || ""} ${(inimigos || []).map(i => `${i.nome} ${i.rotulo}`).join(" ")}`), seed = Math.floor(Math.random() * 1e9);
+    const gm = GERMAP.criar(tema, seed, tema === "trono"), n = lerMapasUsuario().filter(x => x.gerado).length + 1;
+    const nome = `${gm.rot} nº ${n}-${(seed % 900) + 100}`, id = guardarMapaGerado(nome, `${gm.rot} (gerado)`, gm);
+    return achaMapa(id);
+  } catch (e) { console.warn("mapa gerado", e); return null; }
+}
+
+/* =====================================================================
+   MASMORRAS: missões em fases. Cada fase é uma luta em tabuleiro com um mapa novo (gerado e salvo);
+   a última é a do chefe. O progresso fica na ficha (ficha.masmorra) e continua depois de fechar o jogo.
+   ===================================================================== */
+const MASMORRA = (() => {
+  const nd = m => { const s = String(m.encontros || "").replace("ND", "").trim(); if (s.includes("/")) { const [a, b] = s.split("/"); return Number(a) / Number(b); } return Number(s) || 0; };
+  const TEMAS = [
+    { id: "cripta", nomes: ["Cripta dos Sussurros", "Catacumbas do Rei Pálido", "Cripta da Dama Cinzenta", "Sepulcro Esquecido"], tipos: /Morto-vivo/, extra: /Cultista/, fases: [["Átrio dos Ossos", "masmorra"], ["Galeria dos Sarcófagos", "masmorra"], ["Ossuário Profundo", "caverna"], ["Câmara do Guardião", "trono"]], intro: "Os portões de pedra rangem e o ar frio cheira a terra velha e incenso rançoso." },
+    { id: "covil", nomes: ["Covil da Presa Sangrenta", "Toca do Rei Ogro", "Fortim dos Goblinoides", "Ninho da Horda Negra"], filtro: /^(Goblin|Kobold|Hobgoblin|Bugbear|Orc|Ogro|Gnoll)$/, fases: [["Entrada Fedorenta", "caverna"], ["Túneis de Guerra", "caverna"], ["Armazém Saqueado", "masmorra"], ["Salão do Chefe da Horda", "trono"]], intro: "Ossos roídos e restos de fogueiras marcam a entrada; grunhidos ecoam lá dentro." },
+    { id: "ninho", nomes: ["Ninho das Tecelãs", "Gruta das Mil Patas", "Toca da Rainha Venenosa"], filtro: /^(Aranha Gigante|Rato Gigante|Cobra Venenosa Gigante|Lobo|Lobo Atroz|Urso-coruja)$/, fases: [["Boca da Gruta", "caverna"], ["Teias Profundas", "caverna"], ["Ninho da Rainha", "trono"]], intro: "Fios pegajosos cobrem as paredes e o silêncio é cheio de pequenos movimentos." },
+    { id: "fortaleza", nomes: ["Fortaleza dos Corvos Negros", "Torre do Bandoleiro", "Forte do Barão Renegado"], filtro: /^(Bandido|Capanga|Guarda|Cultista|Hobgoblin|Mago)$/, fases: [["Portão e Muralhas", "ruinas"], ["Pátio das Armas", "ruinas"], ["Calabouços", "masmorra"], ["Salão do Líder", "trono"]], intro: "Estandartes rasgados batem ao vento sobre uma fortaleza tomada por fora da lei." },
+    { id: "vulcao", nomes: ["Forja do Rei Flamejante", "Cratera dos Ecos Ardentes"], filtro: /^(Elemental do Fogo|Diabrete|Jovem Dragão Vermelho|Gigante das Colinas|Golem de Pedra|Troll)$/, fases: [["Galerias Quentes", "vulcao"], ["Rio de Lava", "vulcao"], ["Coração da Forja", "trono"]], intro: "O chão vibra e o ar queima os pulmões; há luz vermelha no fundo do túnel." },
+    { id: "brejo", nomes: ["Covil do Brejo Podre", "Charco da Bruxa", "Ilha dos Afogados"], filtro: /^(Zumbi|Cobra Venenosa Gigante|Carniçal|Troll|Hidra|Medusa|Lagarto|Sombra)$/, fases: [["Margem Lodosa", "pantano"], ["Passagem Alagada", "pantano"], ["Ilha do Chefe", "trono"]], intro: "A névoa baixa engole os sons e a água escura reflete olhos que não piscam." }
+  ];
+  const sorte = a => a[Math.floor(Math.random() * a.length)];
+  function pool(tema, teto) {
+    let l = CAT_MONSTROS.filter(m => (tema.tipos && tema.tipos.test(m.tipo)) || (tema.extra && tema.extra.test(m.nome)) || (tema.filtro && tema.filtro.test(m.nome)));
+    l = l.filter(m => nd(m) <= teto); if (l.length < 2) l = CAT_MONSTROS.filter(m => nd(m) <= teto);
+    return l.sort((a, b) => nd(a) - nd(b));
+  }
+  function monstro(m, extra = {}) {
+    return { rotulo: extra.rotulo || m.nome, nome: m.nome, bestiario: m.nome, ca: Number(m.ca) || 12, vida: 10, ataque_bonus: 3, dano: "1d6", ...extra };
+  }
+  // monta as fases: XP do encontro pela tabela de D&D (médio nas primeiras fases, difícil no chefe)
+  function montar(nivel, tema) {
+    const n = Math.min(20, Math.max(1, nivel || 1)), tabela = XP_ENCONTRO[n - 1] || XP_ENCONTRO[0], capNd = Math.max(.5, n * .6), capChefe = Math.max(1, n * .9);
+    const total = Math.min(tema.fases.length, n < 3 ? 3 : 4), fases = [];
+    for (let k = 0; k < total; k++) {
+      const chefe = k === total - 1, orc = chefe ? tabela[2] : tabela[k === 0 ? 0 : 1], defFase = chefe ? tema.fases[tema.fases.length - 1] : tema.fases[k], pl = pool(tema, chefe ? capChefe : capNd), inim = [];
+      let soma = 0;
+      if (chefe) {
+        const fortes = pl.filter(m => Number(m.xp) <= orc * .9), boss = fortes.length ? fortes[fortes.length - 1] : pl[pl.length - 1];
+        inim.push(monstro(boss, { rotulo: ("Chefe: " + boss.nome).slice(0, 30), mult_vida: 1.6, mais_ca: 1, ataque_bonus_extra: 1 })); soma += Number(boss.xp) * 1.6;
+      }
+      for (let t = 0; t < 40 && inim.length < (chefe ? 4 : 5) && soma < orc * .9; t++) {
+        const cand = pl.filter(m => Number(m.xp) <= Math.max(25, (orc - soma) * .8)); if (!cand.length) break;
+        const m = sorte(cand.slice(Math.max(0, cand.length - 4))); inim.push(monstro(m)); soma += Number(m.xp);
+      }
+      if (!inim.length) inim.push(monstro(pl[0] || CAT_MONSTROS[0]));
+      fases.push({ nome: chefe ? defFase[0] : defFase[0], tema: chefe ? "trono" : defFase[1], chefe, inimigos: inim, xp: Math.round(Math.max(25, soma)), seed: Math.floor(Math.random() * 1e9) });
+    }
+    return fases;
+  }
+  function oferta(nivel) {
+    const tema = sorte(TEMAS), fases = montar(nivel, tema), xp = fases.reduce((s, f) => s + f.xp, 0);
+    return { tid: tema.id, titulo: sorte(tema.nomes), intro: tema.intro, nivel, fases, fase: 0, xpTotal: xp, ouro: Math.round(Math.max(1, nivel) * 25 * fases.length * (.8 + Math.random() * .4)), descansos: 1 };
+  }
+  let ofertas = [];
+  const html = (aviso = "") => {
+    const m = ficha.masmorra;
+    let corpo;
+    if (m) {
+      corpo = `<h3>🏰 ${esc(m.titulo)}</h3><div class="fx-tracos">${esc(m.intro || "")}</div><div class="fx-itens">` +
+        m.fases.map((f, i) => `<div class="fx-item"><div>${i < m.fase ? "✔" : i === m.fase ? "▶" : "🔒"} <b>Fase ${i + 1}${f.chefe ? " · CHEFE" : ""}: ${esc(f.nome)}</b><br><small>${i <= m.fase ? f.inimigos.map(q => esc(q.rotulo)).join(", ") : "Ainda desconhecida."}</small></div></div>`).join("") +
+        `</div><div class="fx-tracos">Fase ${Math.min(m.fase + 1, m.fases.length)} de ${m.fases.length} · recompensa final: <b>${m.xpTotal} XP</b> e <b>${po(m.ouro)}</b> + tesouro do chefe.</div>` +
+        `<button class="acao" data-mas="lutar">⚔ Lutar na fase ${m.fase + 1}${m.fases[m.fase]?.chefe ? " (chefe!)" : ""}</button> ` +
+        `<button class="acao" data-mas="descansar"${m.descansos > 0 ? "" : " disabled"}>🛏 Descanso curto (${m.descansos})</button> <button class="acao secundario" data-mas="abandonar">Abandonar masmorra</button>`;
+    } else {
+      if (!ofertas.length) ofertas = [oferta(ficha.nivel), oferta(ficha.nivel), oferta(ficha.nivel)];
+      corpo = `<h3>Expedições disponíveis (nível ${ficha.nivel})</h3><div class="fx-tracos">Cada masmorra tem várias fases, cada uma num mapa novo, e termina com um chefe. O progresso fica salvo no seu personagem.</div><div class="fx-itens">` +
+        ofertas.map((o, i) => `<div class="fx-item"><div><b>🏰 ${esc(o.titulo)}</b> <small>(${o.fases.length} fases)</small><br><small>${esc(o.intro)}<br>Recompensa: <b>${o.xpTotal} XP</b> e <b>${po(o.ouro)}</b> + tesouro do chefe.</small></div><div class="fx-itbtn"><button data-mas="aceitar:${i}">Entrar</button></div></div>`).join("") +
+        `</div><button class="acao secundario" data-mas="outras">🔄 Outras expedições</button>`;
+    }
+    return `<div class="caixa-rg"><h2>🏰 Masmorras</h2>${aviso ? `<div class="fx-tracos"><b>${aviso}</b></div>` : ""}${corpo}<button class="acao" data-mas="sair">Fechar</button></div>`;
+  };
+  const bloqueado = () => (GRUPO.jogadores > 1 || MESTRE_HUMANO) ? "As masmorras em fases são só para o jogo solo com o Mestre IA." : cb?.ativo ? "Termine a luta atual primeiro." : "";
+  function abrir(aviso) { const b = bloqueado(); abrirRegras(html(b || aviso || "")); }
+  async function lutar() {
+    const m = ficha.masmorra, b = bloqueado(); if (!m || b) return abrirRegras(html(b));
+    if (ficha.vidaAtual <= 0) return abrirRegras(html("Você está caído. Recupere-se antes de lutar."));
+    const f = m.fases[m.fase]; fecharRegras();
+    let mp = f.mapaId && achaMapa(f.mapaId);                                  // o mapa da fase é gerado uma vez e fica salvo
+    if (!mp) { const gm = GERMAP.criar(f.tema, f.seed, f.chefe), nome = `${m.titulo} · Fase ${m.fase + 1}: ${f.nome}`; f.mapaId = guardarMapaGerado(nome, `${gm.rot} (masmorra)`, gm); mp = achaMapa(f.mapaId); try { salvarPersonagem(); } catch (e) {} }
+    const aberto = `${m.fase === 0 ? m.intro + " " : ""}Fase ${m.fase + 1} de ${m.fases.length}: ${f.nome}.${f.chefe ? " O chefe da masmorra está aqui!" : ""}`;
+    addMsg(`🏰 ${m.titulo} — ${aberto}`, "sistema");
+    const r = await executarCombate({ inimigos: f.inimigos, mapa: mp?.id || f.mapaId, ambiente: aberto });
+    if (r?.resultado === "vitoria") return venceu(f);
+    if (ficha.masmorra !== m) return;
+    addMsg(r?.resultado === "fuga" ? "🏃 Você fugiu da fase. O progresso da masmorra foi guardado." : "☠ Você caiu na masmorra. O progresso foi guardado: quando se recuperar, volte para tentar a fase de novo.", "sistema");
+    try { salvarPersonagem(); } catch (e) {}
+    abrir(r?.resultado === "fuga" ? "Você fugiu." : "Você foi derrotado nesta fase.");
+  }
+  async function venceu(f) {
+    const m = ficha.masmorra; if (!m) return;
+    m.fase++; try { salvarPersonagem(); } catch (e) {}
+    try { await executarConcessaoXp({ quantidade: f.xp, motivo: `vencer a fase ${m.fase} de ${m.titulo}`, tipo_resolucao: "combate" }); } catch (e) { console.warn(e); }
+    if (m.fase < m.fases.length) { addMsg(`✅ Fase ${m.fase} cumprida! Próxima: ${m.fases[m.fase].nome}.`, "sistema"); return abrir(`Fase ${m.fase} vencida!`); }
+    // fim: chefe derrotado
+    const bonus = Math.round(m.xpTotal * .25), item = sorte(["Relíquia da Cripta", "Presa do Chefe", "Gema Rubra", "Amuleto Antigo", "Sinete do Chefe"]);
+    try { ECO.darOuro(m.ouro); } catch (e) {}
+    try { aplicarInventario({ nome: "Poção de Cura", quantidade: 2, peso_kg: .5, descricao: "Tesouro da masmorra." }); aplicarInventario({ nome: `${item} de ${m.titulo}`, quantidade: 1, peso_kg: 1, descricao: "Troféu do chefe da masmorra." }); } catch (e) {}
+    addMsg(`🏆 Masmorra concluída: ${m.titulo}! Recompensa: ${bonus} XP extra, ${po(m.ouro)}, 2 Poções de Cura e o troféu ${item}.`, "sistema");
+    ficha.masmorra = null; ofertas = []; try { salvarPersonagem(); } catch (e) {}
+    try { await executarConcessaoXp({ quantidade: bonus, motivo: `concluir ${m.titulo}`, tipo_resolucao: "missao" }); } catch (e) { console.warn(e); }
+    try { notasParaIA.push(`[APLICATIVO: o personagem concluiu a masmorra "${m.titulo}" e derrotou o chefe. Pode comentar o desfecho na próxima cena.]`); } catch (e) {}
+    abrir(`Masmorra concluída! Troféu: ${item}.`);
+  }
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest?.("[data-mas]"); if (!el || el.disabled) return;
+    const a = el.dataset.mas;
+    if (a === "sair") return fecharRegras();
+    if (a === "outras") { ofertas = []; return abrir(); }
+    if (a.startsWith("aceitar:")) { const o = ofertas[Number(a.slice(8))]; if (!o || bloqueado()) return abrir(); ficha.masmorra = JSON.parse(JSON.stringify(o)); ofertas = []; try { salvarPersonagem(); } catch (e) {} addMsg(`🏰 Você aceitou a expedição: ${o.titulo} (${o.fases.length} fases).`, "sistema"); return abrir(); }
+    if (a === "lutar") return lutar();
+    if (a === "abandonar") { if (confirm("Abandonar a masmorra? O progresso será perdido.")) { ficha.masmorra = null; try { salvarPersonagem(); } catch (e) {} } return abrir(); }
+    if (a === "descansar") { const m = ficha.masmorra; if (!m || m.descansos < 1) return; m.descansos--; const cura = Math.max(1, Math.floor((ficha.vidaMaxima - ficha.vidaAtual) / 2)); if (cura > 0 && ficha.vidaAtual < ficha.vidaMaxima) aplicarVida({ variacao: cura, motivo: "descanso curto na masmorra" }); try { salvarPersonagem(); mostrarFicha(); } catch (e) {} return abrir(`Você descansou e recuperou ${cura} PV.`); }
+  });
+  return { abrir, oferta, montar, TEMAS };
+})();
+$("abrir-masmorra").addEventListener("click", () => MASMORRA.abrir());
+
 // ----- ZOOM do tabuleiro (botões, Ctrl + roda do mouse, pinça no celular e arrastar para mover) -----
 let ZOOM_CB = 1;
 try { ZOOM_CB = Math.min(3, Math.max(0.6, Number(localStorage.getItem("rpg-zoom-cb")) || 1)); } catch {}
@@ -7515,9 +7755,10 @@ async function executarCombate({ inimigos, mapa, ambiente, surpresa }) {
       alc: Math.min(36, Math.max(1.5, Number(q.alcance_m) || 1.5)), mov: Math.round(Math.min(18, Math.max(0, Number(q.deslocamento_m ?? 9))) / 1.5),
       oculto: q0.oculto === true || q0.oculto === "true", cat: cat || null, dex: modAttr(cat?.attr_destreza) ?? 2, per: (modAttr(cat?.attr_sabedoria) ?? 0) + 2, mult: cat?.mult || 1, matilha: !!cat?.matilha, regen: cat?.regen || 0 });
   }
+  lista.forEach((q0, k) => { const e = ents[k + 1], mv = Number(q0.mult_vida) || 1; if (e && mv > 1) { e.max = e.hp = Math.round(e.max * mv); } if (e && q0.mais_ca) e.ca += Math.round(Number(q0.mais_ca)) || 0; if (e && q0.ataque_bonus_extra) e.atq += Math.round(Number(q0.ataque_bonus_extra)) || 0; });   // chefes de masmorra
   cb = { fx: new Map(), prev: new Map(), ents, ordem: [...ents], i: -1, rodada: 0, ativo: true, comecou: false, log: [], mov: 0, acao: false };
   Object.defineProperty(ents[0], "hp", { get: () => ficha.vidaAtual, set: () => {}, enumerable: true });
-  const mpa = achaMapa(mapa) || achaMapa(Mundo.mapaAtual()), fc = mpa ? CENAS[mpa.id] : null;
+  const mpa = achaMapa(mapa) || achaMapa(Mundo.mapaAtual()) || mapaAuto(ambiente, lista), fc = mpa ? CENAS[mpa.id] : null;
   const cena = [String(ambiente || "").trim().slice(0, 700), fc?.abertura || ""].filter(Boolean).join("\n\n"), chefe = ents.find(e => e.retrato);
   $("cb-cena-txt").textContent = cena; $("cb-cena").hidden = !cena && !chefe; if ($("cb-saque")) $("cb-saque").hidden = true;
   $("cb-retr").hidden = !chefe; if (chefe) { $("cb-retr").src = chefe.retrato.img; $("cb-retr").alt = chefe.rotulo; }
