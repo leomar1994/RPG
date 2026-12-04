@@ -60,6 +60,27 @@
   #conta-painel button:disabled,#habil-painel button:disabled,#editor-camp button:disabled,#cena-painel button:disabled,#trama-painel button:disabled,#trama-pergunta button:disabled { opacity: .5; cursor: not-allowed; }
   .npc-fala .npc-nome { display: block; font: 700 .85rem "Alegreya Sans", sans-serif; color: var(--latao); letter-spacing: .03em; }
   .opcoes.conversa-npc button[type=submit] { background: var(--latao); color: #2a2010; }
+  /* ---- fundo do chat e balões de fala dos NPCs ---- */
+  #chat { background:
+      radial-gradient(ellipse 70% 45% at 18% 8%, rgba(255,170,70,.16), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 90% 95%, rgba(255,140,50,.10), transparent 70%),
+      radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 100%),
+      repeating-linear-gradient(92deg, rgba(0,0,0,.10) 0 2px, transparent 2px 9px, rgba(255,255,255,.025) 9px 10px, transparent 10px 23px),
+      linear-gradient(180deg, #2a1d17 0%, #1d1513 55%, #151012 100%);
+    background-attachment: local, local, scroll, scroll, scroll; }
+  body.chat-fundo-off #chat { background: none; }
+  #chat .mestre { background: rgba(28,22,36,.72); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  #chat .mestre.com-falas { background: transparent; border-left: 0; padding: 0; max-width: 100%; align-self: stretch; backdrop-filter: none; -webkit-backdrop-filter: none; display: flex; flex-direction: column; gap: 10px; white-space: normal; }
+  .com-falas .narr { white-space: pre-wrap; text-shadow: 0 1px 2px rgba(0,0,0,.8); padding: 0 2px; }
+  .fala { display: flex; gap: 10px; align-items: flex-start; max-width: 96%; animation: fala-in .25s ease-out; }
+  .fala .fala-av { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--latao); background: #2a2238 center / cover no-repeat; object-fit: cover; display: flex; align-items: center; justify-content: center; font: 700 1.3rem "Cormorant Garamond", Georgia, serif; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  .fala .fala-corpo { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .fala .fala-nome { font: 700 .95rem "Cormorant Garamond", Georgia, serif; color: var(--latao); letter-spacing: .02em; text-shadow: 0 1px 2px #000; }
+  .fala .balao { position: relative; background: rgba(46,40,44,.92); border: 1px solid rgba(208,168,78,.45); border-radius: 4px 14px 14px 14px; padding: 9px 13px; white-space: pre-wrap; box-shadow: 0 3px 8px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05); font: 500 1.12rem/1.45 "Cormorant Garamond", Georgia, serif; }
+  .fala .balao::before { content: ""; position: absolute; left: -7px; top: 10px; border: 6px solid transparent; border-right-color: rgba(208,168,78,.45); border-left: 0; }
+  .fala.eu { align-self: flex-end; flex-direction: row-reverse; } .fala.eu .fala-corpo { align-items: flex-end; }
+  .fala.eu .balao { border-radius: 14px 4px 14px 14px; background: rgba(58,49,88,.92); } .fala.eu .balao::before { left: auto; right: -7px; border-right: 0; border-left: 6px solid rgba(208,168,78,.45); }
+  @keyframes fala-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .sistema { align-self: center; color: var(--suave); font-style: italic; font-size: .9rem; }
   body.sem-chat #entrada, body.sem-chat #enviar { display: none; }
   #aguarda-mestre { margin: 6px 12px 0; padding: 8px 12px; border: 1px dashed var(--latao); border-radius: 8px; color: var(--latao); font-size: .92rem; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
@@ -1163,6 +1184,7 @@ REGRAS ABSOLUTAS SOBRE DADOS:
 
 CONDUÇÃO:
 - Termine cada narração com uma situação aberta que convide o jogador a agir. Nunca decida ações, falas ou pensamentos do personagem do jogador.
+- FALAS DE NPC: escreva cada fala de NPC numa linha própria, no formato Nome: "fala" (ex.: Talsir: "Pois digo. Reservei."), com a narração em linhas separadas; o aplicativo mostra essas linhas em balões com o retrato do NPC. Sem nome conhecido, use o ofício (Ferreiro: "...").
 - Mantenha o mundo coerente: lembre locais, NPCs e consequências anteriores.
 - Dano e cura devem ser narrados de forma proporcional, sem inventar números de vida do jogador.
 - Se o jogador pedir algo impossível ou fora do tom do jogo, recuse em personagem, de forma gentil, e ofereça alternativas.
@@ -1214,7 +1236,8 @@ FUNÇÕES (use sempre; nunca narre o resultado no lugar delas):
 - solicitar_teste_dado: ação arriscada ou incerta e armadilhas (pericia_atributo, cd 12/15/18/20, motivo). Um teste por vez, no máximo 1 frase antes, sem narrar o desfecho e sem rolar dados.
 - alterar_vida: SEMPRE que o personagem sofrer dano (armadilha, queda, golpe, veneno) ou se curar. variacao negativa para dano (1d6 a 2d6 nos níveis 1 a 5, ex.: -4) e motivo. Se a narração diz que ele se feriu, a função DEVE ser chamada.
 - conceder_xp: ao fim de combate, enigma ou missão. atualizar_inventario: item ganho, perdido ou consumido. iniciar_combate: quando uma luta começar (sem narrar a luta). registrar_mapa_local: ao apresentar vila ou cidade. mudar_local: sempre que o personagem chegar a um lugar (nome estável; saidas = lugares ligados). registrar_fato: mudança permanente. alterar_morto: corpo do MUNDO que mudou. saquear_morto: o jogador pega item de um corpo. Obedeça o bloco MUNDO PERSISTENTE.
-Depois de um teste, narre exatamente o VEREDITO recebido em no máximo 2 parágrafos curtos (sucesso com complicação = consegue mas a complicação acontece; falha com avanço = não consegue mas ganha o que foi indicado; falha = custo ou dano); se vier sucesso_excepcional, acrescente UMA dica extra concreta, sem citar números nem bônus. Nunca decida ações do jogador nem invente números de vida. Vida 0 = caído: 1 frase, sem opções (o app decide entre poção e morte definitiva); se o app avisar que morreu, narre a morte em 2 frases.`;
+Depois de um teste, narre exatamente o VEREDITO recebido em no máximo 2 parágrafos curtos (sucesso com complicação = consegue mas a complicação acontece; falha com avanço = não consegue mas ganha o que foi indicado; falha = custo ou dano); se vier sucesso_excepcional, acrescente UMA dica extra concreta, sem citar números nem bônus. Nunca decida ações do jogador nem invente números de vida. Vida 0 = caído: 1 frase, sem opções (o app decide entre poção e morte definitiva); se o app avisar que morreu, narre a morte em 2 frases.
+FALAS DE NPC: cada fala numa linha própria no formato Nome: "fala"; narração em linhas separadas.`;
 function enxugar(c) {
   const t = c.systemInstruction?.parts?.[0]?.text || "";
   if (!t.startsWith(SYSTEM_PROMPT)) return c;            // só o Mestre IA do modo solo/grupo usa a versão curta
@@ -2309,6 +2332,99 @@ function extrairOpcoes(texto) {
   if (!antes || opcoes.length < 1) return null;
   return { texto: antes, opcoes };
 }
+/* ---------- Balões de fala: separa as falas dos NPCs da narração e mostra cada uma com nome e retrato ---------- */
+const BALAO = (() => {
+  const VERBO = "diz|disse|responde|respondeu|pergunta|perguntou|fala|falou|murmura|murmurou|sussurra|sussurrou|grita|gritou|rosna|rosnou|resmunga|resmungou|exclama|exclamou|completa|completou|continua|continuou|explica|explicou|retruca|retrucou|avisa|avisou|ri|riu|suspira|suspirou|insiste|insistiu|acrescenta|acrescentou|declara|declarou|ordena|ordenou|interrompe|interrompeu|solta|soltou";
+  const NOME = "[A-ZÀ-Ý][\\wÀ-ÿ'’-]*(?:\\s+(?:d[aeo]s?\\s+)?[A-ZÀ-Ý][\\wÀ-ÿ'’-]*){0,2}";
+  const LINHA = new RegExp("^\\s*[*_]*(" + NOME + "|[Oo] [a-zà-ÿ]+|[Aa] [a-zà-ÿ]+)[*_]*(?:\\s*\\([^)]{1,40}\\))?\\s*[:—–][*_]*\\s*[*_]*[\"“«”]([\\s\\S]+?)[\"”»“]?[*_]*\\s*$");
+  const ASPAS = /["“«]([^"“”«»\n]{2,}?)["”»]/g;
+  const NAO_NOME = /^(você|voce|ele|ela|eles|elas|alguém|alguem|uma voz|a voz|o|a|um|uma|e|mas|então|entao|depois|quando|enquanto|aqui|ali|lá|la|nota|dica|atenção|atencao|cuidado|opções|opcoes|local|missão|missao|resultado)$/i;
+  function conhecidos() {
+    const l = [];
+    try { for (const e of Object.values(ficha?.codex?.e || {})) if (e.tipo === "npc" && e.nome) l.push(e.nome); } catch (e) {}
+    try { for (const e of Mundo.todos?.() || []) if (e.tipo === "npc" && e.nome) l.push(e.nome); } catch (e) {}
+    return [...new Set(l.filter(n => String(n).length >= 3))].sort((a, b) => b.length - a.length);
+  }
+  const ehFala = q => /[.!?…,]/.test(q) || q.trim().split(/\s+/).length >= 5;
+  const OFICIO = /\b(?:o|a)\s+(ferreir[oa]|taverneir[oa]|estalajadeir[oa]|guarda|mercador[a]?|comerciante|alquimista|sacerdot(?:e|isa)|velh[oa]|anci[ãa]o?|mulher|homem|menin[oa]|garot[oa]|an[ãa]o?|elf[oa]|capit[ãa]o?|soldado|escriba|bardo|barda|cavaleiro|monge|bruxa|mago|maga|druida|ca[çc]ador[a]?|pescador[a]?|fazendeir[oa]|carroceir[oa]|mendigo|ladr[ãa]o|bandido|prisioneir[oa]|sentinela|vendedor[a]?|boticári[oa]|prefeit[oa]|xerife|lorde|lady|rainha|rei|princes[ae]|príncipe|criança|estranh[oa]|encapuzad[oa])\b/i;
+  const atrib = t => new RegExp("^[,;:\\s]*(?:(?:" + VERBO + ")\\s+(?:" + NOME + "|ele|ela)|(?:" + NOME + "|[Ee]le|[Ee]la)\\s+(?:" + VERBO + "))[.!…]?$").test(t.trim());
+  function quemNaFrase(trecho, posAspas, nomes) {          // NPC citado perto das aspas (antes de preferência)
+    let melhor = null;
+    const t = norm(trecho);
+    for (const n of nomes) {
+      const nn = norm(n), first = nn.split(" ")[0], alvos = [nn]; if (first.length >= 4 && first !== nn) alvos.push(first);
+      for (const a of alvos) { let i = -1; while ((i = t.indexOf(a, i + 1)) >= 0) { const ok = !/[a-z0-9]/.test(t[i - 1] || "") && !/[a-z0-9]/.test(t[i + a.length] || ""); if (!ok) continue; const d = i < posAspas ? posAspas - i : (i - posAspas) * 1.5 + 20; if (!melhor || d < melhor.d) melhor = { n, d }; } }
+    }
+    if (melhor) return melhor.n;
+    const m = new RegExp("(" + NOME + ")\\s+(?:" + VERBO + ")\\b").exec(trecho) || new RegExp("(?:" + VERBO + ")\\s+(" + NOME + ")").exec(trecho);
+    if (m && !NAO_NOME.test(m[1].split(/\s+/)[0])) return m[1];
+    if (/\bvoc[eê]\s+(?:diz|fala|responde|pergunta|grita|sussurra)/i.test(trecho)) return "@eu";
+    const o = OFICIO.exec(trecho); if (o) return o[1].replace(/^./, c => c.toUpperCase());
+    return "";
+  }
+  function separar(texto) {
+    const nomes = conhecidos(), seg = [], narr = [];
+    let ultimo = "";
+    const solta = () => { if (narr.length) { const t = narr.join("\n").replace(/^\n+|\n+$/g, ""); if (t.trim()) seg.push({ t: "narr", txt: t }); narr.length = 0; } };
+    const fala = (nome, txt) => { solta(); txt = txt.trim().replace(/^[*_"“«]+|[*_"”»]+$/g, "").trim(); if (!txt) return; if (nome && nome !== "@eu") ultimo = nome; seg.push({ t: "fala", nome, txt }); };
+    for (const linha of String(texto).split("\n")) {
+      const m = LINHA.exec(linha);
+      if (m && !NAO_NOME.test(m[1].trim())) { let n = m[1].trim(); if (/^[oa] /i.test(n)) n = n.replace(/^./, c => c.toUpperCase()); fala(n, m[2]); continue; }
+      const trav = /^\s*[—–]\s*(.+)$/.exec(linha);       // "— Fala." (travessão)
+      if (trav) {
+        const corte = trav[1].split(/\s+[—–]\s*/), nome = quemNaFrase(corte.filter((x, i) => i % 2).join(" "), 0, nomes) || ultimo;
+        corte.forEach((x, i) => { if (!x.trim()) return; if (i % 2 === 0) fala(nome, x); else if (!atrib(x)) narr.push(x.trim()); });
+        continue;
+      }
+      ASPAS.lastIndex = 0; let pos = 0, a, achou = false;
+      const partes = [];
+      while ((a = ASPAS.exec(linha))) { if (!ehFala(a[1])) continue; partes.push({ i: a.index, f: a.index + a[0].length, q: a[1] }); }
+      if (!partes.length) { narr.push(linha); continue; }
+      for (const p of partes) {
+        const antes = linha.slice(pos, p.i).replace(/[:,]\s*$/, ".").trim();
+        const ctx = linha.slice(Math.max(0, pos), Math.min(linha.length, p.f + 80));
+        const nome = quemNaFrase(ctx, p.i - Math.max(0, pos), nomes) || (/^\s*(?:ele|ela)\b/i.test(antes) ? ultimo : "") || ultimo;
+        if (antes && antes !== ".") narr.push(antes);
+        fala(nome, p.q); pos = p.f; achou = true;
+      }
+      const depois = linha.slice(pos).replace(/^[\s,.;:—–-]+/, "").trim();
+      if (depois && !atrib(depois)) narr.push(depois.replace(/^./, c => c.toUpperCase()));
+    }
+    solta();
+    return seg.some(x => x.t === "fala") ? seg : null;
+  }
+  function cor(n) { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 35% 32%)`; }
+  function avatar(nome, txt) {
+    const eu = nome === "@eu";
+    const el = document.createElement("div"); el.className = "fala-av";
+    const ini = (eu ? (ficha?.nome || "Você") : (nome || "?")).trim().charAt(0).toUpperCase() || "?";
+    el.textContent = nome ? ini : "💬"; el.style.backgroundColor = cor(nome || "x");
+    let url = "";
+    try { url = eu ? (ficha?.avatar || "") : (nome ? RETRATO_NPC.urlDe(nome, txt) : ""); } catch (e) {}
+    if (url) { const im = new Image(); im.onload = () => { el.textContent = ""; el.style.backgroundImage = `url("${url}")`; }; im.src = url; }
+    return el;
+  }
+  function montar(d, texto) {                              // preenche a mensagem do Mestre; devolve false se não houver falas
+    let seg = null; try { seg = separar(texto); } catch (e) { seg = null; }
+    if (!seg) return false;
+    d.classList.add("com-falas"); d.textContent = "";
+    for (const s of seg) {
+      if (s.t === "narr") { const p = document.createElement("div"); p.className = "narr"; p.textContent = s.txt; d.appendChild(p); continue; }
+      d.appendChild(bolha(s.nome, s.txt));
+    }
+    return true;
+  }
+  function bolha(nome, txt) {
+    const eu = nome === "@eu";
+    const f = document.createElement("div"); f.className = "fala" + (eu ? " eu" : "");
+    const c = document.createElement("div"); c.className = "fala-corpo";
+    const b = document.createElement("div"); b.className = "balao"; b.textContent = txt;
+    if (nome) { const n = document.createElement("div"); n.className = "fala-nome"; n.textContent = eu ? (ficha?.nome || "Você") : nome; c.appendChild(n); }
+    c.appendChild(b); f.append(avatar(nome, txt), c);
+    return f;
+  }
+  return { separar, montar, bolha };
+})();
 function addMsg(texto, tipo) {
   let opcoes = [];                                       // opções de ação sugeridas pela IA (até 6), viram botões
   let padrao = false;
@@ -2323,6 +2439,7 @@ function addMsg(texto, tipo) {
   const d = document.createElement("div");
   d.className = "msg " + tipo;
   d.textContent = texto;
+  if (tipo === "mestre") try { BALAO.montar(d, texto); } catch (e) {}   // falas de NPC viram balões com retrato
   const caixaAtual = tipo === "sistema" ? $("chat").querySelector(".opcoes:last-child") : null;   // avisos do app (vida, XP, itens) não apagam as opções
   if (!caixaAtual) document.querySelectorAll(".opcoes").forEach(e => e.remove());   // só as opções da última narração ficam ativas
   if (caixaAtual) $("chat").insertBefore(d, caixaAtual); else $("chat").appendChild(d);
@@ -3799,8 +3916,8 @@ Regras: os objetivos devem ser CONFLITANTES entre si (gera tensão, não acordo)
 
   // ---------- UI: mensagens, opções e painel ----------
   function msgNpc(nome, txt) {
-    const d = document.createElement("div"); d.className = "msg mestre npc-fala";
-    d.innerHTML = `<b class="npc-nome">${esc(nome)}</b> ${esc(txt)}`;
+    const d = document.createElement("div"); d.className = "msg mestre npc-fala com-falas";
+    try { d.appendChild(BALAO.bolha(nome, String(txt).replace(/^["“«]+|["”»]+$/g, ""))); } catch (e) { d.innerHTML = `<b class="npc-nome">${esc(nome)}</b> ${esc(txt)}`; }
     document.querySelectorAll("#chat .opcoes").forEach(e => e.remove());
     $("chat").appendChild(d); $("chat").scrollTop = $("chat").scrollHeight;
   }
@@ -7671,7 +7788,17 @@ const RETRATO_NPC = (() => {
     const n = norm(papel || ""), r = indice.find(x => x.re.test(n)); if (!r) return "";
     return `<img class="rg-npc" src="${base()}${encodeURIComponent(r.id)}/${expr}.png" alt="" onerror="this.remove()">`;
   }
-  return { tag, aposNarracao, achar, expressao, carregar, _setIndice: v => { indice = v; } };
+  function urlDe(nome, texto) {                                  // retrato do NPC pelo nome (ou ofício) para o balão de fala
+    if (!indice) { carregar(); return ""; }
+    const nn = norm(nome || ""); if (!nn) return "";
+    let papel = "";
+    try { const e = Mundo.listaVis("npc").find(e => norm(e.nome || "") === nn); if (e) papel = (e.papel || "") + " " + (e.subtipo || ""); } catch (e) {}
+    if (!papel.trim()) try { const e = Object.values(ficha?.codex?.e || {}).find(e => e.tipo === "npc" && norm(e.nome || "") === nn); if (e) papel = (e.papel || "") + " " + (e.desc || ""); } catch (e) {}
+    const r = indice.find(x => x.re.test(norm(papel))) || indice.find(x => x.re.test(nn)); if (!r) return "";
+    let ex = "Calm"; const t = norm(texto || ""); for (const [n, re] of EXPR) if (n !== "Talk" && re.test(t)) { ex = n; break; }
+    return `${base()}${encodeURIComponent(r.id)}/${ex}.png`;
+  }
+  return { tag, aposNarracao, achar, expressao, carregar, urlDe, _setIndice: v => { indice = v; } };
 })();
 setTimeout(() => { try { RETRATO_NPC.carregar(); } catch (e) {} }, 2500);   // índice pronto antes de abrir loja ou taverna
 /* ---------- Combate automático: o APP percebe na narração que criaturas atacam e abre o tabuleiro (a IA só narra) ---------- */
