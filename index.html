@@ -398,6 +398,23 @@
   #papel h2, #mesa-mestre h2 { margin: 0; font: 700 2rem "Cormorant Garamond", Georgia, serif; color: var(--latao); }
   #papel button, #mesa-mestre button { padding: 12px 20px; border: 0; border-radius: 8px; background: var(--latao); color: #2a2010; font: 700 1.05rem "Alegreya Sans", sans-serif; cursor: pointer; }
   #papel button { min-width: 230px; }
+  #papel-topo { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+  #papel-topo > * { pointer-events: auto; }
+  .pt-conta { display: grid; justify-items: start; gap: 4px; max-width: 60%; }
+  #papel #nuvem-btn, #papel #cfg-btn { min-width: 0; padding: 6px 14px; font-size: .9rem; background: #000a; color: var(--latao); border: 1px solid var(--latao); border-radius: 999px; }
+  #papel #cfg-btn { font-size: 1.2rem; line-height: 1; padding: 6px 10px; }
+  #nuvem-status { margin: 0; font-size: .8rem; text-align: left; }
+  .pt-cfg { position: relative; }
+  #cfg-menu { position: absolute; right: 0; top: calc(100% + 6px); display: grid; gap: 4px; padding: 6px; background: var(--painel); border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 8px 24px #000a; z-index: 5; }
+  #papel #cfg-menu button { min-width: 220px; text-align: left; background: transparent; color: var(--texto); padding: 8px 12px; font-size: .95rem; }
+  #papel #cfg-menu button:hover, #papel #cfg-menu button:focus-visible { background: #fff1; }
+  #online-box { max-width: 420px; }
+  #online-box > summary { cursor: pointer; color: #f1e8d4; text-shadow: 0 2px 8px #000; font-weight: 700; list-style: none; padding: 6px 12px; }
+  #online-box > summary::-webkit-details-marker { display: none; }
+  #online-box > summary::after { content: " ▾"; } #online-box[open] > summary::after { content: " ▴"; }
+  #online .dica { font-size: .85rem; }
+  #papel { padding-top: 64px; }
+  #papel #online button { min-width: 0; }
   #mesa-mestre button:disabled { opacity: .45; cursor: not-allowed; }
   #mesa-mestre { position: fixed; inset: 0; z-index: 15; overflow-y: auto; background: var(--fundo); padding: 16px; }
   #mesa-mestre .painel { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
@@ -727,8 +744,8 @@
     <div class="linha-botoes"><button type="button" id="ch-salvar">Salvar</button><button type="button" id="ch-fechar" class="secundario">Fechar</button></div></div>
 </div>
 
-<div id="chave-indep" role="dialog" aria-modal="true" aria-label="Chave independente" hidden>
-  <div class="caixa-sala"><h2>🖥 Chave independente</h2>
+<div id="chave-indep" role="dialog" aria-modal="true" aria-label="IA no meu computador" hidden>
+  <div class="caixa-sala"><h2>🖥 IA no meu computador</h2>
     <p class="dica">Uma IA que roda no seu próprio computador (Ollama ou LM Studio), sem chave de internet. Ela é a última reserva: só entra quando as IAs grátis estiverem no limite.</p>
     <fieldset class="ch-local"><legend>🖥 IA no meu computador — reserva final</legend>
       <p class="dica">Só entra quando TODAS as IAs grátis estiverem no limite ou fora do ar, e continua a história de onde parou. Funciona com o Ollama ou o LM Studio rodando neste computador (sem limite e sem custo).</p>
@@ -857,19 +874,29 @@
 <div id="papel">
   <h2>Mesa de RPG</h2>
   <p>Como você quer participar?</p>
+  <div id="papel-topo">
+    <div class="pt-conta"><button id="nuvem-btn" type="button" hidden>☁ Entrar</button><p id="nuvem-status" class="dica" role="status"></p></div>
+    <div class="pt-cfg">
+      <button id="cfg-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Configurações">⚙</button>
+      <div id="cfg-menu" role="menu" hidden>
+        <button id="abrir-chaves" type="button" role="menuitem">🔑 Chaves de IA</button>
+        <button id="abrir-indep" type="button" role="menuitem">🖥 IA no meu computador</button>
+        <button id="mundo-abrir" type="button" role="menuitem">🌍 Mundo compartilhado</button>
+      </div>
+    </div>
+  </div>
   <button id="papel-jogador">🎲 Quero jogar</button>
   <button id="papel-mestre">📖 Quero mestrar</button>
-  <button id="nuvem-btn" type="button" hidden>☁ Entrar / Criar conta</button>
-  <p id="nuvem-status" class="dica"></p>
-  <button id="abrir-chaves" class="secundario">🔑 Chaves de IA</button>
-  <button id="abrir-indep" class="secundario" type="button">🖥 Chave independente</button>
-  <button id="mundo-abrir" class="secundario">🌍 Mundo</button>
-  <div id="online">
-    <strong>🌐 Entrar na sala de um Mestre</strong>
-    <div class="on-linha"><button id="on-criar" class="secundario" title="Para grupo sem Mestre humano">Criar sala</button><input id="on-codigo" maxlength="6" placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="on-entrar" class="secundario">Entrar</button></div>
-    <p id="on-status" class="dica"></p>
-  </div>
-  <p class="dica">Quem mestra cria a sala automaticamente ao clicar em “Quero mestrar” e passa o código aos jogadores. Os jogadores digitam o código acima e clicam em Entrar antes de “Quero jogar”.</p>
+  <details id="online-box">
+    <summary>🌐 Jogar com amigos</summary>
+    <div id="online">
+      <span class="dica">Tem o código de uma sala? Digite e entre antes de escolher “Quero jogar”.</span>
+      <div class="on-linha"><input id="on-codigo" maxlength="6" placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="on-entrar" class="secundario">Entrar</button></div>
+      <span class="dica">Sem Mestre humano? Crie uma sala e a IA mestra o grupo.</span>
+      <button id="on-criar" class="secundario">Criar sala com a IA mestrando</button>
+      <p id="on-status" class="dica"></p>
+    </div>
+  </details>
 </div>
 <div id="on-selo" hidden></div>
 
@@ -5702,6 +5729,19 @@ const canal = Rede.canal("rpg-mesa");
   $("on-entrar").onclick = async () => { ocupado(true); msg("Entrando…"); try { await Rede.entrar($("on-codigo").value); } catch (e) { msg("Erro: " + (e.message || e.type || e), true); } ocupado(false); };
   $("on-codigo").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
   addEventListener("pagehide", () => Rede.sair());
+  // menu inicial: a caixa "Jogar com amigos" abre sozinha quando há sala ou aviso; erro velho some ao voltar ao menu
+  const box = $("online-box"), stOn = $("on-status");
+  new MutationObserver(() => { if (stOn.textContent.trim()) box.open = true; }).observe(stOn, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => { if (!$("papel").hidden && !st.online && stOn.style.color) { msg(""); } }).observe($("papel"), { attributes: true, attributeFilter: ["hidden"] });
+}
+// menu inicial: engrenagem com Chaves de IA, IA no computador e Mundo
+{
+  const btn = $("cfg-btn"), menu = $("cfg-menu");
+  const abrir = v => { menu.hidden = !v; btn.setAttribute("aria-expanded", String(v)); };
+  btn.addEventListener("click", e => { e.stopPropagation(); abrir(menu.hidden); });
+  menu.addEventListener("click", () => abrir(false));
+  document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) abrir(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { abrir(false); btn.focus(); } });
 }
 
 // ----- Lado do JOGADOR -----
@@ -10529,7 +10569,8 @@ const NUVEM = (() => {
   const configurado = () => !!(cfg().url && cfg().anon);
   const CHAVES_LS = () => [...PROVEDORES.map(p => p.ls), "openrouter_key", "local_url", "local_modelo", "local_ctx", "emprestar_ia", "emprestar_ia_mestre"].filter((v, i, a) => a.indexOf(v) === i);
   let sb = null, sessao = null, carregando = null, tEnvio = 0, enviando = false, srvInfo = null;
-  const status = t => { try { const e = $("nuvem-status"); if (e) e.textContent = t; } catch (e) {} };
+  let tStatus = 0;
+  const status = t => { try { const e = $("nuvem-status"); if (!e) return; e.textContent = t; clearTimeout(tStatus); if (/^☁ (Salvo|Conectado|Chave removida|IA do jogo)/.test(t)) tStatus = setTimeout(() => { if (e.textContent === t) e.textContent = ""; }, 5000); } catch (e) {} };
   async function cliente() {
     if (sb) return sb; if (!configurado()) return null;
     if (!carregando) carregando = import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm").then(m => {
@@ -10544,7 +10585,7 @@ const NUVEM = (() => {
   function botao() {
     const b = $("nuvem-btn"); if (!b) return;
     b.hidden = !configurado();
-    b.textContent = logado() ? `☁ ${email().split("@")[0]} · sincronizado` : "☁ Entrar / Criar conta";
+    b.textContent = logado() ? `☁ ${email().split("@")[0]}` : "☁ Entrar";
     b.title = logado() ? `Conta ${email()}: personagens e chaves salvos na nuvem. Toque para sair.` : "Entre com e-mail e senha (ou Google) para salvar tudo na nuvem e jogar em qualquer aparelho.";
   }
   async function entrar() {                                // login padrão de jogo: e-mail e senha (ou Google)
