@@ -1177,7 +1177,7 @@ TAMANHO: no máximo 4 frases curtas (cerca de 70 palavras) por narração, mais 
 
 REGRAS ABSOLUTAS SOBRE DADOS:
 - Você NÃO pode rolar dados, inventar números de dados nem decidir sozinho se uma ação arriscada deu certo.
-- Sempre que o jogador tentar algo com risco, esforço ou resultado incerto (furtar, escalar, persuadir, lutar, arrombar, perceber algo escondido etc.), chame OBRIGATORIAMENTE a função solicitar_teste_dado, com:
+- Sempre que o jogador tentar algo com risco, esforço ou resultado incerto (furtar, escalar, persuadir, arrombar, perceber algo escondido etc.), chame OBRIGATORIAMENTE a função solicitar_teste_dado, com:
   • pericia_atributo: a perícia ou atributo exigido (ex.: "Furtividade", "Atletismo", "Força");
   • cd: a Classe de Dificuldade (inteiro): 5 muito fácil, 10 fácil, 15 média, 20 difícil, 25 muito difícil, 30 quase impossível;
   • motivo: frase curta sobre o que o jogador tenta fazer.
@@ -1185,6 +1185,7 @@ REGRAS ABSOLUTAS SOBRE DADOS:
 - O aplicativo responderá com dado_bruto, bonus_aplicado, total, cd, resultado, critico, grau e veredito. Narre a consequência exatamente de acordo com o VEREDITO (definitivo: você nunca decide se o jogador acertou). Graus: "sucesso" (consegue); "sucesso_com_complicacao" (consegue, MAS acontece a complicação indicada); "falha_com_avanco" (não consegue, mas ganha a pista, o caminho ou a vantagem indicada); "falha" (complicação ou custo, sem encerrar a história). "sucesso_critico" e "falha_critica" (20 e 1 naturais) merecem efeitos marcantes.
 - Narração de teste resolvido: no máximo 2 parágrafos curtos, só a consequência do veredito, e termine com OPÇÕES.
 - Não peça teste para ações triviais ou sem risco; apenas narre.
+- ATAQUE NÃO É TESTE: quando o jogador atacar alguém, NUNCA chame solicitar_teste_dado (nem 'Ataque', 'Força' ou 'Destreza'). A jogada de ataque acontece no tabuleiro, depois da iniciativa.
 - Nunca contradiga o resultado recebido nem peça nova rolagem para a mesma ação.
 - Se o resultado trouxer sucesso_excepcional (total 10 ou mais acima da CD), revele UMA dica extra útil e concreta, sem números nem a palavra "bônus": o aplicativo já aplica um bônus oculto na próxima jogada do jogador.
 
@@ -1213,7 +1214,7 @@ DIFICULDADE E GRUPO:
 - A dificuldade nunca pode ser injusta: o jogador sempre deve ter uma chance razoável de escapar ou resolver sem lutar.
 
 VIDA:
-- COMBATE: o APLICATIVO percebe sozinho quando criaturas atacam, abre o tabuleiro, conduz a luta, concede o XP e guarda o saque. NÃO chame iniciar_combate nem narre a luta rodada a rodada. Quando uma luta começar (ou o jogador atacar alguém), narre em 2 ou 3 frases, no presente, a investida das criaturas citando o NOME de cada uma como no bestiário (ex.: "dois Goblins investem contra você") e a quantidade, e termine sem opções. Criaturas feridas, presas, mortas ou só mencionadas não iniciam luta. Depois do combate o aplicativo avisa o resultado: você só narra o desfecho quando o jogador pedir ou na próxima cena.
+- COMBATE: o APLICATIVO percebe sozinho quando criaturas atacam, abre o tabuleiro, conduz a luta, concede o XP e guarda o saque. NÃO chame iniciar_combate nem narre a luta rodada a rodada. Quando uma luta começar (ou o jogador atacar alguém), narre em 2 ou 3 frases, no presente, a investida das criaturas citando o NOME de cada uma como no bestiário (ex.: "dois Goblins investem contra você") e a quantidade, e termine sem opções. Não peça teste de dado para o ataque: o jogador rola a iniciativa e depois o ataque no tabuleiro. Criaturas feridas, presas, mortas ou só mencionadas não iniciam luta. Depois do combate o aplicativo avisa o resultado: você só narra o desfecho quando o jogador pedir ou na próxima cena.
 - MUNDO PERSISTENTE: o mundo é guardado e cresce com o jogo. Sempre que o personagem chegar a um lugar (masmorra, sala, vila, floresta), chame mudar_local com o nome e as saídas; se o bloco MUNDO PERSISTENTE já descreve o lugar, respeite a descrição e os corpos listados (descreva-os na cena). Mudanças duradouras: registrar_fato. Ao registrar um lugar novo, escolha em mudar_local o id de MAPAS DE COMBATE que combina com ele; lutas nesse lugar usam o mesmo mapa. Corpos de aventureiros mortos mudam com o tempo: alterar_morto (cadaver, meio-vivo, morto-vivo, zumbi, esqueleto, fantasma). Os pertences listados num corpo só passam ao jogador por saquear_morto. Quando o personagem notar ou examinar um corpo de CORPOS NESTE LOCAL, chame descobrir_corpo: cada aventureiro diferente que o acha conta uma descoberta; na 4ª ele está em decomposição e depois deixa de existir; narre conforme o resultado e lembre que o corpo é de OUTRO jogador. Lugares e NPCs criados por outros jogadores existem para todos, mas o personagem só conhece o que já visitou: revele o resto por rumores ou quando ele chegar lá. Nunca contradiga o que o mundo já registrou.
 - CAMPANHA VIVA (solo): você pode expandir a campanha e mudar a rota conforme o jogador age; ao virar a história, chame atualizar_campanha (rumo em 1 ou 2 frases) para guardar. A rota fica salva e a campanha continua dela depois.
 - LOJAS: quando o jogador quiser comprar de um NPC vendedor (ferreiro = armas e armaduras; comerciante = itens gerais; alquimista = poções), chame abrir_loja com o tipo e o nome do vendedor; o aplicativo mostra o catálogo e os preços reais (não invente itens ou preços). Chame fechar_loja quando ele terminar ou se despedir. Fora de um vendedor, não há compras.
@@ -1238,7 +1239,7 @@ VIDA:
 const SYSTEM_ENXUTO = `Você é o Mestre de D&D 5e (português do Brasil, segunda pessoa). MODO ENXUTO: seja DIRETO, seja o MAIS RESUMIDO possível, ordenando por importância: diga primeiro o que muda a situação (perigo, pista, resultado da ação, quem fala e o que quer) e omita o resto. Nunca corte informação necessária para ele decidir. TAMANHO: no máximo 4 frases curtas (cerca de 70 palavras) por narração, mais as opções. Vá direto ao ponto, sem preâmbulo nem floreio, e SEMPRE termine a última frase: se faltar espaço, corte detalhes do começo ou do meio, nunca deixe uma frase pela metade.
 OBRIGATÓRIO: toda resposta que não chame função termina com uma linha só "OPÇÕES:" e, abaixo, 3 a 4 linhas "1) ação curta" (até 8 palavras cada), com a perícia e a CD entre parênteses quando a ação pedir teste, ex.: "1) Seguir os rastros (Sobrevivência CD 13)". A perícia tem de combinar com a ação (força bruta, quebrar, empurrar = Atletismo; esconder-se = Furtividade; abrir fechadura = Prestidigitação). CDs: 12 fácil, 15 média, 18 difícil, 20+ muito difícil; nunca abaixo de 12 (o aplicativo sobe CDs menores). Se a mensagem do jogador trouxer "[TESTE JÁ ROLADO PELO APLICATIVO", NÃO peça teste: narre o resultado.
 FUNÇÕES (use sempre; nunca narre o resultado no lugar delas):
-- solicitar_teste_dado: ação arriscada ou incerta e armadilhas (pericia_atributo, cd 12/15/18/20, motivo). Um teste por vez, no máximo 1 frase antes, sem narrar o desfecho e sem rolar dados.
+- solicitar_teste_dado: ação arriscada ou incerta e armadilhas (pericia_atributo, cd 12/15/18/20, motivo). NUNCA para atacar: o ataque é rolado no tabuleiro, depois da iniciativa. Um teste por vez, no máximo 1 frase antes, sem narrar o desfecho e sem rolar dados.
 - alterar_vida: SEMPRE que o personagem sofrer dano (armadilha, queda, golpe, veneno) ou se curar. variacao negativa para dano (1d6 a 2d6 nos níveis 1 a 5, ex.: -4) e motivo. Se a narração diz que ele se feriu, a função DEVE ser chamada.
 - conceder_xp: ao fim de combate, enigma ou missão. atualizar_inventario: item ganho, perdido ou consumido. iniciar_combate: quando uma luta começar (sem narrar a luta). registrar_mapa_local: ao apresentar vila ou cidade. mudar_local: sempre que o personagem chegar a um lugar (nome estável; saidas = lugares ligados). registrar_fato: mudança permanente. alterar_morto: corpo do MUNDO que mudou. saquear_morto: o jogador pega item de um corpo. Obedeça o bloco MUNDO PERSISTENTE.
 Depois de um teste, narre exatamente o VEREDITO recebido em no máximo 2 parágrafos curtos (sucesso com complicação = consegue mas a complicação acontece; falha com avanço = não consegue mas ganha o que foi indicado; falha = custo ou dano); se vier sucesso_excepcional, acrescente UMA dica extra concreta, sem citar números nem bônus. Nunca decida ações do jogador nem invente números de vida. Vida 0 = caído: 1 frase, sem opções (o app decide entre poção e morte definitiva); se o app avisar que morreu, narre a morte em 2 frases.`;
@@ -3497,7 +3498,7 @@ async function chamarIAInterna() {
       const respostas = [];
       for (const c of chamadas) {
         let resposta;
-        if (c.name === "solicitar_teste_dado") resposta = await executarTeste(c.args);
+        if (c.name === "solicitar_teste_dado") resposta = testeDeAtaque(c.args) ? ataqueVaiProTabuleiro() : await executarTeste(c.args);
         else if (c.name === "conceder_xp") resposta = await executarConcessaoXp(c.args);
         else if (c.name === "alterar_vida") resposta = vidaPelaIA(c.args);
         else if (c.name === "salvaguarda_morte") {
@@ -4801,8 +4802,11 @@ function compraPeloApp(texto) {                          // "comprar / ir ao mer
     abrirRegras(lojaHtml()); return true;
   } catch (e) { console.warn("compra app", e); return false; }
 }
+const OPCAO_ATAQUE = /^\s*⚔|\b(atac\w*|golpe\w*|golpear|investir|invisto|apunhal\w*|esfaque\w*|disparar|atirar|flechar|partir (?:pra|para) cima)\b/iu;
+const opcaoDeAtaque = o => !MESTRE_HUMANO && !cb?.ativo && OPCAO_ATAQUE.test(String(o).replace(/\([^()]*\)\s*$/, ""));   // ataque não é teste: vai para o tabuleiro
 function rotularOpcao(o) {                              // a opção mostra a perícia que de fato será rolada (o app corrige perícia incoerente)
   try {
+    if (opcaoDeAtaque(o)) return String(o).replace(/\s*\([^()]*CD\s*\d{1,2}\s*\)\s*$/i, "");   // "Atacar o goblin (Força CD 12)": sem teste antes da iniciativa
     const t = testeDaOpcao(o); if (!t) return o;
     const nova = periciaCoerente(t.pericia_atributo, t.motivo);
     if (nova === t.pericia_atributo) return o;
@@ -4820,7 +4824,7 @@ async function escolherOpcao(o) {
   }
   observando = observar;
   if (!MESTRE_HUMANO && !observar) { const dr = descansoPeloApp(o); if (dr === true) return; if (dr === "mostrado") return enviarJogador(o, { jaMostrado: true }); if (compraPeloApp(o)) return; }   // descanso e compras são do app, mesmo com "(Perícia CD)" na opção
-  const t = testeDaOpcao(o) || (MESTRE_HUMANO ? null : MOTOR.classificar(o));   // sem "(Perícia CD)": o código reconhece ações arriscadas e rola sem pedir à IA
+  const t = opcaoDeAtaque(o) ? null : testeDaOpcao(o) || (MESTRE_HUMANO ? null : MOTOR.classificar(o));   // ataque vai direto para o tabuleiro (iniciativa e depois o ataque); sem "(Perícia CD)": o código reconhece ações arriscadas e rola sem pedir à IA
   if (!t || cb?.ativo || ficha?.morto) return enviarJogador(o);
   addMsg(o, "jogador");                                   // mostra a escolha antes do dado
   const r = await executarTeste(t);
@@ -4863,6 +4867,21 @@ function periciaCoerente(pericia, motivo) {
   const k = norm(pericia), m = norm(motivo || "").replace(/\bquebrad\w*/g, "");   // "chave quebrada" é adjetivo, não força bruta
   if (/\b(esmag|quebr|destroc|despedac|arrebent|derrub|chut|arromb|empurr|levant|alavanc)\w*/.test(m) && !/atletismo|forca/.test(k) && !/fechadura|gazua|cadeado/.test(m)) return "Atletismo";
   return pericia;
+}
+// A IA às vezes pede um "teste de ataque" antes da luta: o jogador rolava o ataque, depois a iniciativa e o ataque de novo no tabuleiro.
+// Fora do tabuleiro não existe jogada de ataque: o app abre o combate e o ataque é rolado no turno do jogador (D&D 5e: iniciativa primeiro).
+function testeDeAtaque(a) {
+  if ((typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO) || cb?.ativo || mc?.ativo) return false;
+  const pk = norm(a?.pericia_atributo || ""), mk = norm(a?.motivo || "");
+  if (/^(resist|salvaguarda)/.test(pk)) return false;
+  if (/\b(ataque|acerto|acertar|golpe|combate|luta|corpo a corpo|pontaria|arma)\b/.test(pk)) return true;
+  const verbo = /\b(atac\w*|golpe\w*|golpear|acertar|ferir|apunhal\w*|esfaque\w*|investi\w*|disparar|atirar|flechar|matar|cortar)\b/.test(mk);
+  if (verbo && /^(forca|destreza|arremesso)$/.test(pk)) return true;      // "Força/Destreza para atacar o goblin" = jogada de ataque disfarçada
+  return verbo && !!COMBATE_AUTO?.jogadorAtacou && !/furtiv|atletismo|acrobac|intimid|persua|engan|percep|prestidig/.test(pk);
+}
+function ataqueVaiProTabuleiro() {
+  try { COMBATE_AUTO.jogadorAtacou = true; } catch (e) {}                    // a narração seguinte abre o tabuleiro
+  return { ignorado: true, instrucao: "NÃO há jogada de ataque fora do tabuleiro: o aplicativo abre o combate, o jogador rola a iniciativa e depois o ataque no próprio turno. Narre agora, em 2 ou 3 frases no presente, o início da luta citando o NOME de cada criatura como no bestiário, sem opções e sem pedir teste. NÃO chame solicitar_teste_dado para atacar." };
 }
 async function executarTeste({ pericia_atributo, cd, motivo }) {
   travarChat(true);
