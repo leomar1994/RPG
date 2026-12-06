@@ -662,7 +662,7 @@
             <select id="c3-quem" aria-label="Personagem ou criatura"></select>
             <label class="c3-arq secundario">📦 Modelo .glb<input type="file" id="c3-glb" accept=".glb,model/gltf-binary" hidden></label>
             <label class="c3-arq secundario">🖼 Imagem<input type="file" id="c3-img" accept="image/*" hidden></label>
-            <button type="button" id="c3-padrao" class="secundario">↺ Padrão</button><span id="c3-msg" class="dica"></span></div></div>
+            <button type="button" id="c3-padrao" class="secundario">↺ Padrão</button><label class="dica" style="display:flex;align-items:center;gap:6px" title="O mapa vira uma maquete: paredes e árvores sobem, água e abismo afundam"><input type="checkbox" id="c3-relevo" checked> ⛰ Relevo</label><span id="c3-msg" class="dica"></span></div></div>
         <div id="cb-skills" hidden></div>
         <div id="cb-zoom-bar" class="linha-botoes"><span class="dica">🔍 Zoom</span><button type="button" id="cb-zoom-menos" class="secundario" aria-label="Diminuir zoom">−</button><b id="cb-zoom-val">100%</b><button type="button" id="cb-zoom-mais" class="secundario" aria-label="Aumentar zoom">+</button><button type="button" id="cb-zoom-ajustar" class="secundario">⤢ Ajustar</button><button type="button" id="cb-zoom-eu" class="secundario" title="Mostra o seu personagem no tabuleiro">🎯 Meu personagem</button><span class="dica cb-zoom-dica">Ctrl + roda do mouse ou pinça · arraste para mover</span></div>
         <div id="cb-wrap"><div id="cb-grade" class="quad"></div></div>
@@ -6452,21 +6452,21 @@ const SAQUE_CB = (() => {
    criaturas sem retrato ganham um modelo 3D simples pelo tipo; e qualquer criatura pode usar um arquivo .glb ou uma imagem sua.
    ===================================================================== */
 const C3 = (() => {
-  const S = { on: false, ok: false, yaw: 0.55, pitch: 0.95, dist: 16, raf: 0, dirty: true, key: "", tex: new Map(), mod: new Map(), ent: new Map(), pops: [], t0: performance.now(), cel: null };
+  const S = { relevo: (() => { try { return localStorage.getItem("rpg-c3relevo") !== "0"; } catch { return true; } })(), on: false, ok: false, yaw: 0.55, pitch: 0.95, dist: 16, raf: 0, dirty: true, key: "", tex: new Map(), mod: new Map(), ent: new Map(), pops: [], t0: performance.now(), cel: null };
   const cv = $("c3-gl"), ov = $("c3-ov"); let gl = null, pr, U, A, ctx2;
   try { gl = cv.getContext("webgl", { antialias: true, alpha: false }); } catch { gl = null; }
   if (!gl) return { ok: false };
   const VS = `attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute vec2 aU; uniform mat4 uM; uniform mat4 uR; varying vec3 vN; varying vec4 vC; varying vec2 vU;
     void main(){ vN=mat3(uR)*aN; vC=aC; vU=aU; gl_Position=uM*vec4(aP,1.0); }`;
-  const FS = `precision mediump float; varying vec3 vN; varying vec4 vC; varying vec2 vU; uniform sampler2D uT; uniform float uTex; uniform float uFlash;
-    void main(){ vec4 b = vC; if (uTex > 0.5) { b = texture2D(uT, vU) * vec4(1.0,1.0,1.0,vC.a); if (b.a < 0.04) discard; }
+  const FS = `precision mediump float; varying vec3 vN; varying vec4 vC; varying vec2 vU; uniform sampler2D uT; uniform float uTex; uniform float uFlash; uniform float uAl;
+    void main(){ vec4 b = vC; if (uTex > 0.5) { b = texture2D(uT, vU) * vC; if (b.a < 0.04) discard; }
       vec3 c = b.rgb; float nl = length(vN); if (nl > 0.5) { vec3 n = normalize(vN); float d = max(dot(n, normalize(vec3(0.4,0.9,0.5))), 0.0); c *= 0.42 + 0.7 * d; }
-      c = mix(c, vec3(1.0,0.35,0.3), uFlash); gl_FragColor = vec4(c, b.a); }`;
+      c = mix(c, vec3(1.0,0.35,0.3), uFlash); gl_FragColor = vec4(c, b.a * uAl); }`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
   try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error("link"); }
   catch (e) { console.warn("3D indisponível", e); return { ok: false }; }
   gl.useProgram(pr); S.ok = true; ctx2 = ov.getContext("2d");
-  const L = n => gl.getUniformLocation(pr, n); U = { M: L("uM"), R: L("uR"), T: L("uT"), Tex: L("uTex"), Fl: L("uFlash") };
+  const L = n => gl.getUniformLocation(pr, n); U = { M: L("uM"), R: L("uR"), T: L("uT"), Tex: L("uTex"), Fl: L("uFlash"), Al: L("uAl") };
   A = ["aP", "aN", "aC", "aU"].map(n => gl.getAttribLocation(pr, n)); A.forEach(a => gl.enableVertexAttribArray(a));
   const ST = 48, bind = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(A[0], 3, gl.FLOAT, false, ST, 0); gl.vertexAttribPointer(A[1], 3, gl.FLOAT, false, ST, 12); gl.vertexAttribPointer(A[2], 4, gl.FLOAT, false, ST, 24); gl.vertexAttribPointer(A[3], 2, gl.FLOAT, false, ST, 40); };
   // ---------- matrizes ----------
@@ -6601,9 +6601,64 @@ const C3 = (() => {
   const celas = () => { const o = { alc: new Set(), alvo: new Set(), ataca: [], pops: [] }; document.querySelectorAll("#cb-grade .cb-c").forEach(b => { const k = b.dataset.x + "," + b.dataset.y;
     if (b.classList.contains("alc")) o.alc.add(k); if (b.classList.contains("alvo")) o.alvo.add(k); if (b.querySelector(".ataca")) { const t = b.querySelector(".ataca"); o.ataca.push({ k, ax: parseFloat(t.style.getPropertyValue("--ax")) || 0, ay: parseFloat(t.style.getPropertyValue("--ay")) || 0 }); }
     const p = b.querySelector(".pop"); if (p) o.pops.push({ k, txt: p.textContent, x: +b.dataset.x, y: +b.dataset.y }); }); return o; };
+  // ---------- relevo: cada casa do mapa vira um bloco da maquete ----------
+  function coresDe(src, C, Ln) {                               // cor média de cada casa da imagem do mapa
+    const k = src.length + "|" + src.slice(-40) + "|" + C + "x" + Ln;
+    if (S.cores?.k === k) return S.cores; if (S.coresLoad === k) return undefined; S.coresLoad = k;
+    const im = new Image();
+    im.onload = () => { const f = 6, c = document.createElement("canvas"); c.width = C * f; c.height = Ln * f; const x = c.getContext("2d", { willReadFrequently: true });
+      x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height); let d = null; try { d = x.getImageData(0, 0, c.width, c.height).data; } catch {}
+      let v = null; if (d) { v = new Float32Array(C * Ln * 3); for (let y = 0; y < Ln; y++) for (let xx = 0; xx < C; xx++) { let r = 0, g = 0, b = 0;
+        for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) { const p = ((y * f + j) * c.width + xx * f + i) * 4; r += d[p]; g += d[p + 1]; b += d[p + 2]; }
+        const q = (y * C + xx) * 3; v[q] = r / (f * f); v[q + 1] = g / (f * f); v[q + 2] = b / (f * f); } }
+      S.cores = { k, v }; S.refazer = true; };
+    im.onerror = () => { S.cores = { k, v: null }; S.refazer = true; }; im.src = src; return undefined;
+  }
+  function alturas(mapa) {                                     // altura de cada casa: paredes/árvores sobem, água e abismo afundam
+    const C = COLS, Ln = LINS, H = new Float32Array(C * Ln), cena = cb?.mapaId ? CENAS[cb.mapaId] : null;
+    if (!S.relevo || !mapa || !cena) return null;
+    const cor = coresDe(mapa, C, Ln); if (!cor) return null; const v = cor.v;
+    // a ficha diz que o entorno é vazio/água/abismo? então o bloqueio ligado à borda do mapa afunda (o que fica no meio, como templo ou árvore, sobe)
+    const vazio = (cena.notas || []).some(n => /intransponível/i.test(n) && /vazio|abismo|céu|nuvens|\bmar\b|água|\brio\b|lago|lagoa|névoa|desfiladeiro|fenda|tempestade/i.test(n)), borda = new Set();
+    if (vazio) { const fila = []; for (let y = 0; y < Ln; y++) for (let x = 0; x < C; x++) if ((x === 0 || y === 0 || x === C - 1 || y === Ln - 1) && cb.bloq?.has(x + "," + y)) { borda.add(x + "," + y); fila.push([x, y]); }
+      while (fila.length) { const [x, y] = fila.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + "," + (y + dy); if (!borda.has(k) && cb.bloq.has(k)) { borda.add(k); fila.push([x + dx, y + dy]); } } } }
+    for (let y = 0; y < Ln; y++) for (let x = 0; x < C; x++) { const k = x + "," + y; let h = 0;
+      if (cb.bloq?.has(k)) { const q = (y * C + x) * 3, r = v ? v[q] : 120, g = v ? v[q + 1] : 120, b = v ? v[q + 2] : 120, lum = 0.3 * r + 0.59 * g + 0.11 * b, rnd = (hash(k) % 100) / 100;
+        const azul = b > r * 1.12 && b >= g * 0.92 && lum < 200, mx = Math.max(r, g, b), sat = mx ? (mx - Math.min(r, g, b)) / mx : 0;
+        if (borda.has(k) && !(g > r * 1.05 && g > b * 1.05) && !(sat > 0.45 && r > b * 1.3)) h = azul ? -0.3 : -0.85;   // entorno: vazio, nuvens, névoa, mar (vegetação continua subindo)
+        else if (lum < 42) h = -0.85;                                               // escuro: abismo, vazio, fundo
+        else if (azul) h = -0.3;                                                    // azulado: água, mar
+        else h = 0.7 + lum / 255 * 0.6 + rnd * 0.15; }                              // parede, árvore, rocha, prédio
+      else if (cb.cob?.has(k)) h = 0.38;                                             // cobertura: balcão, mesa, arbusto, caixas
+      H[y * C + x] = h; }
+    return H;
+  }
+  function montarRelevo(H, mapa) {
+    const C = COLS, Ln = LINS, BASE = -1, A = (x, y) => x < 0 || y < 0 || x >= C || y >= Ln ? BASE : H[y * C + x];
+    const solo = new G(), altos = new G(), faixas = [];
+    for (let y = 0; y < Ln; y++) for (let x = 0; x < C; x++) {
+      const h = H[y * C + x], alto = h > 0.2, g = alto ? altos : solo, ini = g.v.length / 12;
+      const u0 = x / C, u1 = (x + 1) / C, v0 = y / Ln, v1 = (y + 1) / Ln, uc = (u0 + u1) / 2, vc = (v0 + v1) / 2;
+      const fundo = h < -0.1, topo = fundo ? [0.5, 0.56, 0.7, 1] : [1, 1, 1, 1], lado = fundo ? [0.42, 0.46, 0.58, 1] : [0.8, 0.76, 0.72, 1];
+      g.quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], topo, [[u0, v1], [u1, v1], [u1, v0], [u0, v0]]);
+      let n = A(x, y + 1); if (n < h) g.quad([x, n, y + 1], [x + 1, n, y + 1], [x + 1, h, y + 1], [x, h, y + 1], [0, 0, 1], lado, [[u0, vc], [u1, vc], [u1, v1], [u0, v1]]);
+      n = A(x, y - 1); if (n < h) g.quad([x + 1, n, y], [x, n, y], [x, h, y], [x + 1, h, y], [0, 0, -1], lado, [[u1, vc], [u0, vc], [u0, v0], [u1, v0]]);
+      n = A(x + 1, y); if (n < h) g.quad([x + 1, n, y + 1], [x + 1, n, y], [x + 1, h, y], [x + 1, h, y + 1], [1, 0, 0], lado, [[uc, v1], [uc, v0], [u1, v0], [u1, v1]]);
+      n = A(x - 1, y); if (n < h) g.quad([x, n, y], [x, n, y + 1], [x, h, y + 1], [x, h, y], [-1, 0, 0], lado, [[uc, v0], [uc, v1], [u0, v1], [u0, v0]]);
+      if (alto) faixas.push({ ini, n: g.v.length / 12 - ini, cx: x + 0.5, cz: y + 0.5, h });
+    }
+    chao = { ...solo.make(), tex: S.mapaTex }; S.altos = { ...altos.make(), tex: S.mapaTex }; S.faixas = faixas;
+    const mo = new G(); mo.quad([-0.5, BASE - 0.02, Ln + 0.5], [C + 0.5, BASE - 0.02, Ln + 0.5], [C + 0.5, BASE - 0.02, -0.5], [-0.5, BASE - 0.02, -0.5], [0, 1, 0], [0.05, 0.05, 0.08, 1]); S.moldura = mo.make();
+    const grade = new G(), L = (x0, z0, x1, z1, y) => x0 === x1 ? grade.quad([x0 - 0.012, y, z1], [x0 + 0.012, y, z1], [x0 + 0.012, y, z0], [x0 - 0.012, y, z0], [0, 0, 0], [1, 1, 1, 0.28]) : grade.quad([x0, y, z0 + 0.012], [x1, y, z0 + 0.012], [x1, y, z0 - 0.012], [x0, y, z0 - 0.012], [0, 0, 0], [1, 1, 1, 0.28]);
+    if ($("cb-quad")?.checked) for (let y = 0; y < Ln; y++) for (let x = 0; x < C; x++) { const h = H[y * C + x]; if (h < -0.1 || h > 0.45) continue; const yy = h + 0.012;
+      L(x, y, x + 1, y, yy); L(x, y, x, y + 1, yy); if (y === Ln - 1 || A(x, y + 1) !== h) L(x, y + 1, x + 1, y + 1, yy); if (x === C - 1 || A(x + 1, y) !== h) L(x + 1, y, x + 1, y + 1, yy); }
+    S.grade = grade.make();
+  }
   function montarChao() {
     const g = new G(), C = COLS, Ln = LINS, mapa = $("cb-grade").style.backgroundImage.match(/url\("?(.*?)"?\)$/)?.[1] || "";
     S.mapaTex = mapa ? tex(mapa, false) : null;
+    const H = alturas(mapa); S.alt = H; S.relevoAtivo = !!H; S.altos = null; S.faixas = null; dim = [C, Ln];
+    if (H) { montarRelevo(H, mapa); return; }
     g.quad([0, 0, Ln], [C, 0, Ln], [C, 0, 0], [0, 0, 0], [0, 1, 0], mapa ? [1, 1, 1, 1] : [0.2, 0.22, 0.28, 1], [[0, 1], [1, 1], [1, 0], [0, 0]]);
     const mo = new G(); mo.quad([-0.5, -0.02, Ln + 0.5], [C + 0.5, -0.02, Ln + 0.5], [C + 0.5, -0.02, -0.5], [-0.5, -0.02, -0.5], [0, 1, 0], [0.05, 0.05, 0.08, 1]);
     chao = { ...g.make(), tex: S.mapaTex }; S.moldura = mo.make(); dim = [C, Ln];
@@ -6612,8 +6667,8 @@ const C3 = (() => {
     S.grade = grade.make();
   }
   function montarSobre() {
-    const g = new G(), o = S.cel = celas(), a = (k, col, h) => { const [x, y] = k.split(",").map(Number); g.quad([x + 0.04, h, y + 0.96], [x + 0.96, h, y + 0.96], [x + 0.96, h, y + 0.04], [x + 0.04, h, y + 0.04], [0, 0, 0], col); };
-    for (const k of cb.bloq || []) { const [x, y] = k.split(",").map(Number); g.box(x + 0.5, 0, y + 0.5, 0.96, 0.32, 0.96, [0.1, 0.1, 0.14, 0.62]); }
+    const g = new G(), o = S.cel = celas(), a = (k, col, h) => { const [x, y] = k.split(",").map(Number); if (S.relevoAtivo && S.alt) h += Math.max(0, S.alt[y * COLS + x] || 0); g.quad([x + 0.04, h, y + 0.96], [x + 0.96, h, y + 0.96], [x + 0.96, h, y + 0.04], [x + 0.04, h, y + 0.04], [0, 0, 0], col); };
+    if (!S.relevoAtivo) for (const k of cb.bloq || []) { const [x, y] = k.split(",").map(Number); g.box(x + 0.5, 0, y + 0.5, 0.96, 0.32, 0.96, [0.1, 0.1, 0.14, 0.62]); }
     for (const k of cb.dific || []) a(k, [0.86, 0.62, 0.15, 0.3], 0.02);
     for (const k of o.alc) a(k, [0.2, 0.85, 0.4, 0.42], 0.03);
     for (const k of o.alvo) a(k, [0.95, 0.2, 0.2, 0.45], 0.035);
@@ -6628,13 +6683,14 @@ const C3 = (() => {
     const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w || !h) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = ov.width = Math.round(w * dpr); cv.height = ov.height = Math.round(h * dpr); }
     const key = [COLS, LINS, cb.mapaId, $("cb-grade").style.backgroundImage.length, $("cb-quad")?.checked, cb.bloq?.size].join("|");
-    if (key !== S.key) { S.key = key; montarChao(); S.dist = Math.max(LINS * 1.2, COLS * 1.35 / (w / h)) + 2; S.yaw = 0; S.pitch = 1.0; S.dirty = true; }
+    if (S.refazer && key === S.key) { S.refazer = false; montarChao(); S.dirty = true; }
+    if (key !== S.key) { S.key = key; S.refazer = false; montarChao(); S.dist = Math.max(LINS * 1.2, COLS * 1.35 / (w / h)) + 2; S.yaw = 0; S.pitch = 1.0; S.dirty = true; }
     if (S.dirty) { montarSobre(); S.dirty = false; for (const p of S.cel.pops) if (!S.pops.some(q => q.k === p.k && q.txt === p.txt && now - q.t < 900)) S.pops.push({ ...p, t: now }); for (const at of S.cel.ataca) { const e = vivosCb().find(q => q.x + "," + q.y === at.k); const o = e && S.ent.get(e); if (o) o.lunge = { t: now, ax: at.ax, ay: at.ay }; } }
     const dt = Math.min(0.05, (now - (S.ult || now)) / 1000); S.ult = now;
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.06, 0.07, 0.1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const eye = camPos(), VP = mul(persp(0.8, w / h, 0.5, 120), look(eye, [dim[0] / 2, 0, dim[1] / 2], [0, 1, 0])), idR = I4();
-    const draw = (p, M, R, flash) => { bind(p.buf); gl.uniformMatrix4fv(U.M, false, new Float32Array(M)); gl.uniformMatrix4fv(U.R, false, new Float32Array(R || idR)); gl.uniform1f(U.Fl, flash || 0);
-      if (p.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, p.tex); gl.uniform1i(U.T, 0); gl.uniform1f(U.Tex, 1); } else gl.uniform1f(U.Tex, 0); gl.drawArrays(gl.TRIANGLES, 0, p.n); };
+    const draw = (p, M, R, flash, al = 1, ini = 0, nn = p.n) => { if (!nn) return; bind(p.buf); gl.uniformMatrix4fv(U.M, false, new Float32Array(M)); gl.uniformMatrix4fv(U.R, false, new Float32Array(R || idR)); gl.uniform1f(U.Fl, flash || 0); gl.uniform1f(U.Al, al);
+      if (p.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, p.tex); gl.uniform1i(U.T, 0); gl.uniform1f(U.Tex, 1); } else gl.uniform1f(U.Tex, 0); gl.drawArrays(gl.TRIANGLES, ini, nn); };
     gl.depthMask(true); draw(S.moldura, VP); draw(chao, VP);
     // entidades
     const vivos = cb.ents.filter(e => e.hp > 0), proj = [];
@@ -6655,6 +6711,14 @@ const C3 = (() => {
         proj.push({ e, x: px, y: (o.mod.h || 1.5) * 1.3 + bob + 0.15, z: pz });
       }
     });
+    if (S.altos && S.faixas?.length) {                       // relevo alto: o que fica entre a câmera e um boneco fica transparente
+      const vaz = [];
+      for (const f of S.faixas) { let v = false;
+        for (const p of proj) { const ex = eye[0] - p.x, ez = eye[2] - p.z, Lh = Math.hypot(ex, ez) || 1, nx = ex / Lh, nz = ez / Lh, rx = f.cx - p.x, rz = f.cz - p.z, t = rx * nx + rz * nz, lat = Math.abs(rx * nz - rz * nx);
+          if (t > -0.35 && lat < 0.95 && t < f.h / Math.max(0.15, eye[1] / Lh) + 0.7) { v = true; break; } }
+        if (v) vaz.push(f); else draw(S.altos, VP, null, 0, 1, f.ini, f.n); }
+      gl.depthMask(false); for (const f of vaz) draw(S.altos, VP, null, 0, 0.3, f.ini, f.n); gl.depthMask(true);
+    }
     gl.depthMask(false); if (S.grade) draw(S.grade, VP); draw(S.sobre, VP); gl.depthMask(true);
     // etiquetas
     ctx2.setTransform(dpr, 0, 0, dpr, 0, 0); ctx2.clearRect(0, 0, w, h); ctx2.textAlign = "center"; ctx2.font = "bold 12px system-ui, sans-serif";
@@ -6673,7 +6737,11 @@ const C3 = (() => {
       return [(f*b11 - g*b10 + hh*b09)*dt, (c*b10 - b*b11 - d*b09)*dt, (n*b05 - o*b04 + p*b03)*dt, (k*b04 - j*b05 - l*b03)*dt, (g*b08 - e*b11 - hh*b07)*dt, (a*b11 - c*b08 + d*b07)*dt, (o*b02 - mm*b05 - p*b01)*dt, (i*b05 - k*b02 + l*b01)*dt,
         (e*b10 - f*b08 + hh*b06)*dt, (b*b08 - a*b10 - d*b06)*dt, (mm*b04 - n*b02 + p*b00)*dt, (j*b02 - i*b04 - l*b00)*dt, (f*b07 - e*b09 - g*b06)*dt, (a*b09 - b*b07 + c*b06)*dt, (n*b01 - mm*b03 - o*b00)*dt, (i*b03 - j*b01 + k*b00)*dt]; })();
     const un = (x, y, z) => { const v = [inv[0]*x + inv[4]*y + inv[8]*z + inv[12], inv[1]*x + inv[5]*y + inv[9]*z + inv[13], inv[2]*x + inv[6]*y + inv[10]*z + inv[14], inv[3]*x + inv[7]*y + inv[11]*z + inv[15]]; return [v[0] / v[3], v[1] / v[3], v[2] / v[3]]; };
-    const a = un(nx, ny, -1), b = un(nx, ny, 1), t = a[1] / (a[1] - b[1]); if (!isFinite(t)) return null; const x = Math.floor(a[0] + (b[0] - a[0]) * t), y = Math.floor(a[2] + (b[2] - a[2]) * t);
+    const a = un(nx, ny, -1), b = un(nx, ny, 1);
+    if (S.relevoAtivo && S.alt) { const d = sub3(b, a); if (d[1] < 0) { const t0 = (2.4 - a[1]) / d[1], t1 = (-1.05 - a[1]) / d[1];
+      for (let i = 0; i <= 500; i++) { const tt = t0 + (t1 - t0) * i / 500, x = a[0] + d[0] * tt, y = a[1] + d[1] * tt, z = a[2] + d[2] * tt, cx = Math.floor(x), cz = Math.floor(z);
+        if (cx >= 0 && cz >= 0 && cx < COLS && cz < LINS && y <= S.alt[cz * COLS + cx]) return [cx, cz]; } } }
+    const t = a[1] / (a[1] - b[1]); if (!isFinite(t)) return null; const x = Math.floor(a[0] + (b[0] - a[0]) * t), y = Math.floor(a[2] + (b[2] - a[2]) * t);
     return x >= 0 && y >= 0 && x < COLS && y < LINS ? [x, y] : null;
   }
   // ---------- interface ----------
@@ -6693,6 +6761,8 @@ const C3 = (() => {
   $("c3-img").addEventListener("change", ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; const r = new FileReader(); r.onload = async () => {
     const im = new Image(); im.onload = async () => { const c = document.createElement("canvas"), k = Math.min(1, 384 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); await trocar(quem(), { img: c.toDataURL("image/jpeg", 0.88) }); }; im.src = r.result; }; r.readAsDataURL(f); });
   $("c3-padrao").addEventListener("click", () => trocar(quem(), null));
+  $("c3-relevo").checked = S.relevo;
+  $("c3-relevo").addEventListener("change", ev => { S.relevo = ev.target.checked; try { localStorage.setItem("rpg-c3relevo", S.relevo ? "1" : "0"); } catch {} S.refazer = true; });
   document.addEventListener("click", e => { if (e.target.id === "cb-comecar") setTimeout(refazerLista, 50); });
   S.raf = requestAnimationFrame(desenhar);
   return { ok: true, S, abrir: () => { if (!S.on) { let p = "1"; try { p = localStorage.getItem("rpg-c3d") ?? "1"; } catch {} if (p === "1") ligar(true); } refazerLista(); }, ligar, lerGlb };
