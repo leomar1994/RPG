@@ -1251,7 +1251,7 @@ OBRIGATÓRIO: toda resposta que não chame função termina com uma linha só "O
 FUNÇÕES (use sempre; nunca narre o resultado no lugar delas):
 - solicitar_teste_dado: ação arriscada ou incerta e armadilhas (pericia_atributo, cd 12/15/18/20, motivo). Um teste por vez, no máximo 1 frase antes, sem narrar o desfecho e sem rolar dados. NUNCA use para ATAQUES ou lutas: todo ataque abre o tabuleiro sozinho (o app rola tudo). Alvo caído, dormindo ou surpreso = sem iniciativa, quem atacou age primeiro com vantagem.
 - alterar_vida: SEMPRE que o personagem sofrer dano (armadilha, queda, golpe, veneno) ou se curar. variacao negativa para dano (1d6 a 2d6 nos níveis 1 a 5, ex.: -4) e motivo. Se a narração diz que ele se feriu, a função DEVE ser chamada.
-- conceder_xp: ao fim de combate, enigma ou missão. atualizar_inventario: item ganho, perdido ou consumido. iniciar_combate: quando uma luta começar (sem narrar a luta). registrar_mapa_local: ao apresentar vila ou cidade. mudar_local: sempre que o personagem chegar a um lugar (nome estável; saidas = lugares ligados). registrar_fato: mudança permanente. alterar_morto: corpo do MUNDO que mudou. saquear_morto: o jogador pega item de um corpo. Obedeça o bloco MUNDO PERSISTENTE.
+- conceder_xp: ao fim de combate, enigma ou missão. XP NÃO é moeda nem pontos para gastar: o aplicativo sobe o nível sozinho. NUNCA pergunte ao jogador o que fazer, usar ou gastar com o XP, nem ofereça opções sobre isso; só narre o ganho em uma frase e siga a história. atualizar_inventario: item ganho, perdido ou consumido. iniciar_combate: quando uma luta começar (sem narrar a luta). registrar_mapa_local: ao apresentar vila ou cidade. mudar_local: sempre que o personagem chegar a um lugar (nome estável; saidas = lugares ligados). registrar_fato: mudança permanente. alterar_morto: corpo do MUNDO que mudou. saquear_morto: o jogador pega item de um corpo. Obedeça o bloco MUNDO PERSISTENTE.
 Depois de um teste, narre exatamente o VEREDITO recebido em no máximo 2 parágrafos curtos (sucesso com complicação = consegue mas a complicação acontece; falha com avanço = não consegue mas ganha o que foi indicado; falha = custo ou dano); se vier sucesso_excepcional, acrescente UMA dica extra concreta, sem citar números nem bônus. Nunca decida ações do jogador nem invente números de vida. Vida 0 = caído: 1 frase, sem opções (o app decide entre poção e morte definitiva); se o app avisar que morreu, narre a morte em 2 frases.`;
 function enxugar(c) {
   const t = c.systemInstruction?.parts?.[0]?.text || "";
@@ -3395,6 +3395,12 @@ function chamadasDoTexto(texto) {
   return { texto: t.replace(/\n{3,}/g, "\n\n").trim(), chamadas: achadas };
 }
 /* Item que a narração entrega ao jogador ("lhe entrega um saco de suplemento", "você encontra uma chave") mas que a IA esqueceu de registrar na bolsa. */
+function semPerguntaXp(t) {                               // XP não é moeda: tira da narração perguntas/opções sobre "o que fazer com o XP"
+  const falaXp = /\b(xp|exp|experi[eê]ncia|pontos de experi[eê]ncia)\b/i, usa = /\b(gast\w+|us(?:ar|e|o|amos)|invest\w+|troc\w+|aplic\w+|distribu\w+|escolh\w+|o que fazer|como (?:quer|deseja|vai|prefere))\b/i;
+  const linhas = String(t).split("\n").filter(l => !(falaXp.test(l) && usa.test(l) && (/\?/.test(l) || /^\s*[\d•*-]+[).]?\s/.test(l))));
+  let k = 0; for (let i = 0; i < linhas.length; i++) { if (/^\s*OP[ÇC][ÕO]ES/i.test(linhas[i])) k = 0; else if (/^\s*\d+\)\s/.test(linhas[i])) linhas[i] = linhas[i].replace(/^(\s*)\d+\)/, `$1${++k})`); }   // renumera as opções que sobraram
+  return linhas.join("\n").replace(/[^.!?\n]*\b(?:o que|como|onde|em que)\b[^.!?\n]*\b(?:xp|experi[eê]ncia)\b[^.!?\n]*\?/gi, "").replace(/\n{3,}/g, "\n\n").trim();
+}
 function itensNarrados(texto) {
   const frases = String(texto).replace(/\n[ \t]*\**OP[ÇC][ÕO]ES[\s\S]*$/, "").split(/(?<=[.!?…])\s+|\n+/).map(f => f.replace(/\*+/g, ""));
   const PEGAR = "pega|pegou|recolhe|recolheu|apanha|apanhou|guarda|guardou|enfia|enfiou|embolsa|embolsou|toma|tomou|junta|juntou";
@@ -3519,6 +3525,7 @@ async function chamarIAInterna() {
       if (doTexto.chamadas.length || narrado.xp || narrado.cura || danoExtra) conteudo._doTexto = true;
     }
     texto = CODEX.extrairJson(texto);
+    try { texto = semPerguntaXp(texto); } catch (e) {}
     if (texto) addMsg(texto, "mestre");
     if (doTexto.chamadas.length) await executarChamadasDoTexto(doTexto.chamadas);
     if (!MESTRE_HUMANO && texto && !chamadas.some(c => c.name === "atualizar_inventario") && !doTexto.chamadas.some(c => c.name === "atualizar_inventario")) try {   // a IA narrou um item mas esqueceu de registrar: o app guarda na bolsa
@@ -4974,6 +4981,7 @@ async function executarConcessaoXp({ quantidade, motivo, tipo_resolucao }) {
     nivel_anterior: r.nivelAnterior, nivel_atual: ficha.nivel, subiu_de_nivel: r.subiu,
     vida_maxima: ficha.vidaMaxima, bonus_proficiencia: ficha.bonusProficiencia,
     xp_para_proximo_nivel: proximo ? proximo - ficha.xpAtual : 0,
+    instrucao: "XP não se gasta: o app já somou e cuida do nível. NÃO pergunte ao jogador o que fazer com o XP nem ofereça opções sobre usá-lo; comente o ganho em uma frase e continue a história.",
     aviso: xp > 0 ? "" : "Quantidade inválida; nenhum XP concedido."
   };
 }
