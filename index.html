@@ -3622,11 +3622,11 @@ async function enviarJogador(texto, nota = null) {
   document.querySelectorAll(".reenviar").forEach(b => b.remove());
   travarChat(true);
   if (!nota?.jaMostrado) addMsg(texto, "jogador");
-  const ataca = /\b(ataco|atacar|atiro|atirar|disparo|disparar|arremes{1,2}o|arremessar|lan[cç]o (?:o|a|um|uma|meu|minha)|golpeio|acerto|investo|parto pra cima|parto para cima|saco (?:a|o|minha|meu)? ?(?:espada|arma|machado|arco|adaga))\b/i.test(texto) && !cb?.ativo;
+  const ataca = /(?<![\p{L}])(atac\p{L}*|ataque|golpe\p{L}*|esfaque\p{L}*|apunhal\p{L}*|enfrent\p{L}*|lut(?:o|ar|amos)|invist\p{L}*|dispar\p{L}*|atir(?:o|ar)|arremes{1,2}(?:o|ar)|lan[cç]o (?:o|a|um|uma|meu|minha)|firo|ferir|corto|cortar|mato|matar|acerto|parto (?:pra|para) cima|(?:saco|puxo|empunho|desembainho) (?:a |o |minha |meu )?(?:espada|arma|machado|arco|adaga|lan[cç]a|martelo|cajado))(?![\p{L}])/iu.test(texto) && !cb?.ativo;
   COMBATE_AUTO.jogadorAtacou = ataca; COMBATE_AUTO.cenaAntes = ANCORA_CENA.ultima; COMBATE_AUTO.textoJog = texto; try { COMBATE_AUTO.jogada(); } catch (e) {}
   if (ataca && !MESTRE_HUMANO && !mc?.ativo) try {         // o jogador declarou o ataque e há criatura à vista: abre o tabuleiro direto, sem passar pela IA nem rolar dado no chat
     const nt = norm(texto);
-    if (COMBATE_AUTO.achar(`${texto} ${ANCORA_CENA.ultima || ""}`, true).length || CAT_MONSTROS.some(c => nt.includes(norm(c.nome)))) { const r = await COMBATE_AUTO.porAtaque(texto); if (r) { travarChat(false); return; } }
+    if (COMBATE_AUTO.achar(`${texto} ${ANCORA_CENA.ultima || ""} ${COMBATE_AUTO.ultimaNarracao()}`, true).length || CAT_MONSTROS.some(c => nt.includes(norm(c.nome)))) { const r = await COMBATE_AUTO.porAtaque(texto); if (r) { travarChat(false); return; } }
   } catch (e) { console.warn("ataque direto", e); }
   try { FOME.passo(); } catch (e) { console.warn("fome", e); }
   const notas = notasParaIA.splice(0);                     // o que o app resolveu sozinho (poção, descanso…) desde a última jogada
@@ -7687,8 +7687,10 @@ $("cb-img-arq").addEventListener("change", ev => {
 $("cb-img-padrao").addEventListener("click", () => { const nome = $("cb-img-quem").value; if (!nome) return; ARTE_MON.guardar(nome, null); $("cb-img-msg").textContent = `${nome} voltou ao retrato padrão.`; if (cb && !cb.mesa) renderCb(); else if (mc) renderMc(); });
 
 
-async function executarCombate({ inimigos, mapa, ambiente, surpresa }) {
+async function executarCombate({ inimigos, mapa, ambiente, surpresa, golpe_inicial }) {
   fecharLoja();
+  const golpeIni = golpe_inicial === true || (golpe_inicial !== false && surpresa !== "inimigo" && !!COMBATE_AUTO.jogadorAtacou);   // o jogador atacou primeiro: sem iniciativa, o 1º golpe é dele (com vantagem)
+  if (golpeIni && !surpresa) surpresa = "jogador";
   const lista = (Array.isArray(inimigos) ? inimigos : []).slice(0, 6);
   if (!lista.length) return { erro: "Informe pelo menos um inimigo." };
   const num = (v, a, b, pad) => Math.min(b, Math.max(a, Math.round(Number(v)) || pad));
@@ -7719,10 +7721,20 @@ async function executarCombate({ inimigos, mapa, ambiente, surpresa }) {
   $("cb-log").replaceChildren(); $("combate").hidden = false; $("combate").scrollTop = 0;
   try { if (C3.ok && C3.S?.on) C3.ligar(false); } catch (e) {}   // tabuleiro sempre em 2D (imagens PNG)
   if (surpresa) setTimeout(() => { try { comecarSurpresa(surpresa); } catch (e) { console.warn("surpresa", e); } }, 400);
+  if (golpeIni) setTimeout(() => { golpeInicialCb().catch(e => console.warn("golpe inicial", e)); }, 900);
   return new Promise(resolve => { cb.resolve = resolve; });
 }
 /* Combate sem rolar iniciativa. "inimigo": te viram (falha ao fugir/esconder-se): eles agem primeiro, você está caído e eles atacam com vantagem na 1ª rodada.
    "jogador": o inimigo não te vê (você estava furtivo ou ele está desatento): você age primeiro, com vantagem no 1º ataque (Ataque Furtivo do Ladino vale). */
+async function golpeInicialCb() {                       // o ataque que o jogador declarou acontece de verdade, com os dados dele, antes de qualquer inimigo agir
+  for (let k = 0; k < 40 && cb?.ativo && !(cb.comecou && cb.ordem?.[cb.i] === cb.ents[0] && !cb.rolando); k++) await esperar(150);
+  if (!cb?.ativo || cb.golpeFeito) return; cb.golpeFeito = true;
+  const P = cb.ents[0], vivos = vivosCb().filter(q => q !== P), nt = norm(COMBATE_AUTO.textoJog || "");
+  const alvo = vivos.find(q => nt.includes(norm(q.nome))) || vivos[0]; if (!alvo) return;
+  REGRAS.auto(); const a = REGRAS.eqArma(), at = REGRAS.ataque(a?.dist ? 4 : 1); if (!at.ok) return;
+  logCb(`⚔ Seu ataque contra ${nomeCb(alvo)} acontece primeiro:`);
+  await resolverAtaqueJogador(P, alvo, at);
+}
 function comecarSurpresa(modo) {
   if (!cb?.ativo || cb.comecou || cb.mesa) return;
   const P = cb.ents[0], mons = cb.ents.slice(1);
@@ -7950,9 +7962,10 @@ const COMBATE_AUTO = (() => {
   }
   /* A IA pediu um "teste de ataque": nada de rolar d20 no chat. Abre o tabuleiro; alvo caído/surpreso = sem iniciativa, você age primeiro com vantagem. */
   const ALVO_FRACO = /\b(ca[ií]d\w*|derrubad\w*|inconsciente\w*|desacordad\w*|paralis\w*|amarrad\w*|surpres\w*|desprevenid\w*|dorm\w+|adormecid\w*|de costas|distra[ií]d\w*|desatent\w*)\b/;
+  const ultimaNarracao = () => { for (let i = historico.length - 1; i >= 0; i--) { const h = historico[i]; if (h.role === "model") { const t = (h.parts || []).filter(p => p.text).map(p => p.text).join(" "); if (t) return t.slice(0, 1500); } } return ""; };
   async function porAtaque(motivo) {
     if (cb?.ativo || mc?.ativo || MESTRE_HUMANO) return null;
-    const alvoTxt = `${motivo || ""} ${textoJog} ${ANCORA_CENA.ultima || ""}`;
+    const alvoTxt = `${motivo || ""} ${textoJog} ${ANCORA_CENA.ultima || ""} ${ultimaNarracao()}`;
     let lista = achar(alvoTxt, true), humano = null;
     if (!lista.length) { const nt = norm(`${textoJog} ${motivo || ""}`), m = CAT_MONSTROS.filter(c => nt.includes(norm(c.nome))).sort((a, b) => b.nome.length - a.nome.length)[0]; if (m) lista = [m.nome]; }
     if (!lista.length && !/\b(ataco|atacar|atiro|atirar|disparo|golpeio|investo|apunhalo|parto (?:pra|para) cima|saco (?:a|o|minha|meu)? ?(?:espada|arma|machado|arco|adaga))\b/i.test(textoJog)) return null;   // sem alvo e sem ataque declarado: não é combate
@@ -7961,11 +7974,11 @@ const COMBATE_AUTO = (() => {
       humano = { nome: (alvo && !/^(ar|chao|parede|porta|inimig\w*|criatura\w*)$/.test(alvo) ? alvo : "inimigo").replace(/\b\w/g, c => c.toUpperCase()).slice(0, 28), bestiario: GUARDA.test(norm(alvoTxt)) ? "Guarda" : "Bandido" };
     }
     const surp = (furtivo || ALVO_FRACO.test(norm(`${motivo || ""} ${textoJog} ${cenaAntes}`))) ? "jogador" : "";
-    ultimo = ""; const r = await iniciar(lista, surp, humano);
+    ultimo = ""; const r = await iniciar(lista, surp || "jogador", humano, true);
     return { combate_no_tabuleiro: true, resultado: r?.resultado || "encerrado", instrucao: "O APLICATIVO abriu o tabuleiro e resolveu o ataque/luta sozinho (sem rolar dado no chat). NÃO peça mais testes de ataque nem rolagens: narre só o desfecho em 2 frases." };
   }
   const SURPREENDIDO = /\b(emboscad\w*|surpreend\w*|de surpresa|desprevenid\w*|te derrub\w*|jogad\w* ao ch[aã]o|voc[eê] (?:cai|tomba|caiu|tombou)|pego\w* (?:de surpresa|desprevenid\w*))\b/;
-  async function iniciar(nomes, surpresa, humano) {
+  async function iniciar(nomes, surpresa, humano, golpe) {
     if (humano) nomes = [humano.nome];
     travarChat(true);
     let xp0 = 0;
@@ -7975,7 +7988,7 @@ const COMBATE_AUTO = (() => {
     const inimigos = humano ? [{ nome: humano.nome, rotulo: humano.nome, bestiario: humano.bestiario }] : nomes.map(n => ({ nome: n, rotulo: n, bestiario: n }));
     if (humano) { const c = catMonstro(humano.bestiario); xp0 = Number(c?.xp) || 25; }
     furtivo = false; furtN = 0;
-    let r; try { r = await executarCombate({ inimigos, ambiente: "", mapa: "", surpresa }); } catch (e) { console.warn(e); travarChat(false); return; }
+    let r; try { r = await executarCombate({ inimigos, ambiente: "", mapa: "", surpresa, golpe_inicial: golpe }); } catch (e) { console.warn(e); travarChat(false); return; }
     fim = Date.now();
     let nota = `[APLICATIVO: combate contra ${resumo} resolvido pelo app: ${r?.resultado || "encerrado"} em ${r?.rodadas ?? "?"} rodada(s); vida ${ficha.vidaAtual}/${ficha.vidaMaxima}.`;
     if (r?.resultado === "vitoria") { try { await executarConcessaoXp({ quantidade: xp || xp0, motivo: `vitória contra ${resumo}`, tipo_resolucao: "combate" }); } catch (e) {} nota += " O XP já foi concedido pelo app: NÃO chame conceder_xp para esse combate."; }
@@ -7985,7 +7998,7 @@ const COMBATE_AUTO = (() => {
     travarChat(false);
     return r;
   }
-  return { porAtaque, verificar, achar, presentes, comAtacar, armar, aposTeste, jogada, DESATENTO, set cenaAntes(v) { cenaAntes = v || ""; }, set textoJog(v) { textoJog = v || ""; }, get furtivo() { return furtivo; }, get jogadorAtacou() { return jogadorAtacou; }, set jogadorAtacou(v) { jogadorAtacou = v; }, fim: () => { fim = Date.now(); } };
+  return { porAtaque, ultimaNarracao, verificar, achar, presentes, comAtacar, armar, aposTeste, jogada, DESATENTO, set cenaAntes(v) { cenaAntes = v || ""; }, set textoJog(v) { textoJog = v || ""; }, get furtivo() { return furtivo; }, get jogadorAtacou() { return jogadorAtacou; }, set jogadorAtacou(v) { jogadorAtacou = v; }, fim: () => { fim = Date.now(); } };
 })();
 $("cb-estilo").addEventListener("click", () => { CHIBI.alternar(); $("cb-estilo").textContent = CHIBI.ligado() ? "🎨 Estilo: desenho" : "🎨 Estilo: retrato"; try { if (cb?.mesa) renderMc(); else if (cb) renderCb(); } catch (e) {} });
 $("cb-comecar").addEventListener("click", async () => {
