@@ -375,7 +375,29 @@
   #personagens button.secundario, #mesa-mestre button.secundario { background: var(--painel); color: var(--texto); border: 1px solid var(--borda); }
   #form-ficha button.link { justify-self: start; padding: 0; background: none; color: var(--suave); text-decoration: underline; font-size: .95rem; font-weight: 400; }
   #mesa-mestre label.opcao { display: flex; gap: 8px; align-items: center; color: var(--texto); }
-  #m-cena { display: grid; gap: 6px; }
+  #m-cena { display: grid; gap: 8px; }
+  /* ---------- Mesa do Mestre em abas ---------- */
+  #m-abas { position: sticky; top: -16px; z-index: 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px 0; background: var(--fundo); border-bottom: 1px solid var(--borda); }
+  #mesa-mestre #m-abas button { position: relative; padding: 9px 4px; border: 1px solid var(--borda); border-radius: 10px 10px 4px 4px; background: var(--painel); color: var(--suave); font: 700 .92rem "Alegreya Sans", sans-serif; cursor: pointer; line-height: 1.15; }
+  #mesa-mestre #m-abas button[aria-selected="true"] { background: var(--latao); color: #2a2010; border-color: var(--latao); }
+  #m-abas .m-badge { position: absolute; top: -6px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--erro); color: #fff; font-size: .75rem; line-height: 18px; text-align: center; }
+  #mesa-mestre .m-aba { display: grid; gap: 12px; }
+  #mesa-mestre .m-aba[hidden] { display: none; }
+  .m-cena-barra { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .m-cena-barra input { flex: 1 1 160px; min-width: 0; }
+  #mesa-mestre .m-cena-barra button { padding: 6px 10px; font-size: .88rem; }
+  .m-grupo { border: 1px solid var(--borda); border-radius: 10px; background: var(--painel); padding: 8px 10px; display: grid; gap: 6px; }
+  .m-grupo.marcado { border-color: var(--latao); box-shadow: inset 3px 0 0 var(--latao); }
+  .m-grupo-topo { display: flex; align-items: center; gap: 8px; }
+  .m-grupo-topo .m-gnome { flex: 1; font-weight: 700; color: var(--texto); }
+  .m-grupo-topo .m-gconta { color: var(--suave); font-size: .85rem; white-space: nowrap; }
+  #mesa-mestre .m-grupo-topo button { padding: 4px 9px; font-size: .85rem; }
+  .m-grupo-itens { display: flex; flex-wrap: wrap; gap: 6px; }
+  #mesa-mestre .m-grupo-itens label.opcao { gap: 4px; padding: 3px 8px; border: 1px solid var(--borda); border-radius: 999px; background: var(--fundo); font-size: .88rem; }
+  #mesa-mestre .m-grupo-itens label.opcao:has(input:checked) { border-color: var(--latao); }
+  #mesa-mestre .m-grupo-topo label.opcao { flex: 1; font-weight: 700; }
+  #m-cena-resumo { margin: 0; padding: 6px 10px; border-left: 3px solid var(--latao); background: var(--painel); border-radius: 6px; }
+  #m-mon-busca { margin: 4px 0; }
   #mesa-mestre .cartao button { padding: 6px 10px; font-size: .9rem; }
 
   /* ---------- Ficha de monstro (estilo livro de bestiário) ---------- */
@@ -905,100 +927,118 @@
     <button type="button" class="voltar-btn" id="voltar-mesa">↩ Voltar ao menu</button>
     <h2>Mesa do Mestre</h2>
     <div class="m-sala-barra" aria-live="polite"></div>
-    <div class="linha-botoes"><button id="pasta-abrir2" class="secundario" type="button">📁 Escolher pasta de saves</button><button id="backup-restaurar2" class="secundario" type="button">📂 Carregar um arquivo</button></div>
-    <p id="aviso-storage2" class="dica" hidden></p>
-    <label class="m-semia" style="display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px dashed var(--latao);border-radius:10px"><input type="checkbox" id="m-sem-ia" style="margin-top:4px"> <span><b>🚫 Jogar sem IA (offline)</b><br><span class="dica">Tudo passa por você: cada ação dos jogadores fica aguardando até você responder. Não precisa de chave de IA nem de créditos.</span></span></label>
     <p id="m-ficha" class="dica" style="white-space:pre-line">Aguardando jogadores entrarem na mesa…</p>
     <label class="dica">Enviar itens, testes, vida e XP para <select id="m-alvo"><option value="todos">Todos os jogadores</option></select></label>
     <label class="dica so-ia" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="m-cumplice" checked> 🤝 IA cúmplice: responde às ações dos jogadores e pede sua aprovação no que é importante</label>
-    <div id="m-fila" aria-live="polite"></div>
-    <details><summary>🕵️ Segredos (só você e a IA sabem)</summary><div>
-      <div id="m-segredos"></div>
-      <label>Novo segredo <input id="m-seg-novo" type="text" maxlength="600" placeholder="Ex.: A espada é amaldiçoada: quem a empunha sonha com o vilão."></label>
-      <button id="m-seg-add" class="secundario">Adicionar</button>
-    </div></details>
-    <div id="m-log" aria-live="polite"></div>
-    <label>O que acontece (você decide a história)
-      <textarea id="m-evento" placeholder="Ex.: A porta range e revela um corredor com três goblins dormindo."></textarea></label>
-    <div><div class="dica">Monstros nesta cena (a IA só conhece estes)</div><div id="m-cena"></div><div id="m-sinergia" class="dica"></div></div>
-    <label class="so-ia">Tom da narração
-      <select id="m-tom"><option>épico</option><option>sombrio</option><option>misterioso</option><option>leve e divertido</option></select></label>
-    <button id="m-narrar" class="so-ia">Narrar com a IA</button>
-    <div id="m-frases-box"><div class="dica">💬 Frases prontas (toque para inserir na narração)</div>
-      <div id="m-frases" class="m-frases"></div>
-      <div class="linha-botoes"><input id="m-frase-nova" type="text" maxlength="200" placeholder="Nova frase (use [ ] para o que você vai trocar)"><button id="m-frase-add" type="button" class="secundario">➕ Adicionar frase</button></div></div>
-    <label>Narração (edite à vontade, ou escreva a sua)
-      <textarea id="m-rascunho"></textarea></label>
-    <label class="dica so-ia" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="m-via-ia" checked> 🎭 A IA narra a sua resposta ao jogador que pediu (ele fica aguardando até receber)</label>
-    <button id="m-enviar">Enviar ao jogador</button>
-    <details><summary>🌍 História do mundo (resumo para a IA)</summary><div>
-      <label>Resumo do mundo (até 1500 caracteres)
-        <textarea id="m-mundo" maxlength="1500" placeholder="Ex.: O reino de Valdor vive sob a sombra da Guerra dos Três Tronos. As florestas do norte são assombradas…"></textarea></label>
-      <p class="dica">A IA usa este resumo como pano de fundo ao narrar, sem contradizê-lo.</p>
-      <div class="linha-botoes"><button id="m-exportar-mestre" class="secundario">⬇ Exportar mundo e monstros</button><button id="m-importar-mestre" class="secundario">⬆ Importar</button></div>
-      <input type="file" id="m-arquivo-mestre" accept=".json,application/json" hidden>
-    </div></details>
-    <details id="m-monstros-box"><summary>🐉 Bestiário (fichas de monstros)</summary><div>
-      <p id="m-salvo" class="dica"></p>
-      <div id="m-monstros-lista"></div>
-      <strong>Ficha do monstro</strong>
-      <div id="m-mon-campos"></div>
-      <fieldset><legend>Identificação pelo jogador</legend>
-        <label>Perícia para identificar <select id="m-mon-pericia"></select></label>
-        <label>CD para identificar <input id="m-mon-cd" type="number" min="1" max="30" value="13"></label>
-      </fieldset>
-      <p id="m-mon-aviso" class="erro" role="alert"></p>
-      <div class="linha-botoes">
-        <button id="m-mon-salvar">Salvar monstro</button>
-        <button id="m-mon-novo" class="secundario">Ficha em branco</button>
-        <button id="m-mon-exemplo" class="secundario">📥 Exemplo: Múmia</button>
-      </div>
-    </div></details>
-    <details id="m-salva-box" open><summary>🛟 Salvar da morte</summary><div style="display:grid;gap:8px">
-      <p class="dica">Quando um jogador cai a 0 de vida, só você (ou a IA, com a sua aprovação) pode dar a ele uma última chance: uma salvaguarda de Constituição. Sucesso = fica com 1 PV; falha = ele pode beber uma poção ou morre.</p>
-      <label>Jogador<select id="m-salva-alvo"></select></label>
-      <label>CD <input id="m-salva-cd" type="number" value="10" min="5" max="25" style="width:80px"></label>
-      <button id="m-salva-pedir" type="button">🛟 Pedir salvaguarda de Constituição</button>
-    </div></details>
-    <details id="m-cb-box" open><summary>⚔ Combate da mesa</summary><div style="display:grid;gap:8px">
-      <p class="dica">Marque acima os monstros da cena e abra o tabuleiro: os jogadores veem o mapa e as animações, jogam no próprio turno, e os monstros agem sozinhos (você pode passar o turno ou encerrar). Escolha o mapa antes de rolar a iniciativa.</p>
-      <button id="m-cb-abrir">⚔ Abrir tabuleiro com os monstros marcados</button>
-    </div></details>
-    <details id="m-cat-box"><summary>📚 Catálogo de monstros (SRD 5.1) — montar a batalha</summary><div style="display:grid;gap:8px">
-      <p class="dica">Fichas com atributos e modificadores prontos. Escolha, defina a quantidade e adicione à batalha antes de começar: ela entra no bestiário e já fica marcada na cena. Só você vê esta ficha; os jogadores só recebem a narração.</p>
-      <label>Monstro <select id="m-cat-sel"></select></label>
-      <pre id="m-cat-prev" class="dica" style="white-space:pre-wrap;margin:0"></pre>
-      <label>Quantidade <input id="m-cat-qtd" type="number" min="1" max="8" value="1"></label>
-      <div class="linha-botoes"><button id="m-cat-add">➕ Adicionar à batalha</button><button id="m-cat-limpar" class="secundario">🧹 Remover monstros do catálogo</button></div>
-      <p class="dica">Fichas baseadas no SRD 5.1 (Wizards of the Coast, licença CC-BY-4.0). O Livro do Monstro completo e os livros de Old Dragon não vêm embutidos: use “Ficha do monstro” para cadastrar os seus.</p>
-    </div></details>
-    <details id="m-ef-box"><summary>🧪 Maldições e encantamentos (só você vê)</summary><div style="display:grid;gap:8px">
-      <p class="dica">Escolha um efeito e registre no segredo de um item. A IA narra as consequências e os sinais para o jogador, sem dizer que o item é amaldiçoado ou encantado.</p>
-      <label>Jogador <select id="m-ef-alvo"></select></label>
-      <label>Item <input id="m-ef-item" type="text" maxlength="60" placeholder="Ex.: Espada longa"></label>
-      <label>Efeito <select id="m-ef-sel"></select></label>
-      <div id="m-ef-desc" class="dica" style="white-space:pre-line"></div>
-      <button id="m-ef-add">🔒 Registrar no segredo do item</button>
-    </div></details>
-    <details><summary>🎒 Dar item ao jogador</summary><div>
-      <label>Item <input id="m-item-nome" type="text" maxlength="60" placeholder="Ex.: Poção de cura"></label>
-      <label>Quantidade (negativa remove) <input id="m-item-qtd" type="number" value="1"></label>
-      <label>Peso de uma unidade (kg) <input id="m-item-peso" type="text" inputmode="decimal" placeholder="0,25"></label>
-      <button id="m-item-dar">Entregar</button></div></details>
-    <details><summary>🎲 Pedir teste de dado</summary><div>
-      <label>Perícia ou atributo <select id="m-teste-pericia"></select></label>
-      <label>CD <input id="m-teste-cd" type="number" min="1" max="30" value="15"></label>
-      <label>Motivo <input id="m-teste-motivo" type="text" placeholder="Ex.: atravessar sem acordar os goblins"></label>
-      <button id="m-pedir-teste">Pedir teste</button></div></details>
-    <details><summary>✨ Conceder XP</summary><div>
-      <label>Quantidade <input id="m-xp-qtd" type="number" min="1" value="100"></label>
-      <label>Motivo <input id="m-xp-motivo" type="text" placeholder="Ex.: derrotar os goblins"></label>
-      <label>Tipo <select id="m-xp-tipo"><option value="combate">combate</option><option value="enigma">enigma</option><option value="missao">missão</option><option value="narrativa">narrativa</option></select></label>
-      <button id="m-dar-xp">Conceder XP</button></div></details>
-    <details><summary>❤️ Dano ou cura</summary><div>
-      <label>Variação de Vida (negativo = dano, positivo = cura) <input id="m-vida-valor" type="number" value="-5"></label>
-      <label>Motivo <input id="m-vida-motivo" type="text" placeholder="Ex.: golpe do goblin"></label>
-      <button id="m-alterar-vida">Aplicar</button></div></details>
+    <nav id="m-abas" role="tablist" aria-label="Seções da Mesa do Mestre">
+      <button type="button" role="tab" data-aba="narrar">📜 Narrar<span class="m-badge" hidden></span></button>
+      <button type="button" role="tab" data-aba="cena">🐉 Cena e Monstros<span class="m-badge" hidden></span></button>
+      <button type="button" role="tab" data-aba="jogadores">🧙 Jogadores<span class="m-badge" hidden></span></button>
+      <button type="button" role="tab" data-aba="mundo">🌍 Mundo e Ajustes<span class="m-badge" hidden></span></button>
+    </nav>
+    <section class="m-aba" data-aba="narrar" role="tabpanel">
+      <div id="m-fila" aria-live="polite"></div>
+      <div id="m-log" aria-live="polite"></div>
+      <label>O que acontece (você decide a história)
+        <textarea id="m-evento" placeholder="Ex.: A porta range e revela um corredor com três goblins dormindo."></textarea></label>
+      <p id="m-cena-resumo" class="dica"></p>
+      <label class="so-ia">Tom da narração
+        <select id="m-tom"><option>épico</option><option>sombrio</option><option>misterioso</option><option>leve e divertido</option></select></label>
+      <button id="m-narrar" class="so-ia">Narrar com a IA</button>
+      <div id="m-frases-box"><div class="dica">💬 Frases prontas (toque para inserir na narração)</div>
+        <div id="m-frases" class="m-frases"></div>
+        <div class="linha-botoes"><input id="m-frase-nova" type="text" maxlength="200" placeholder="Nova frase (use [ ] para o que você vai trocar)"><button id="m-frase-add" type="button" class="secundario">➕ Adicionar frase</button></div></div>
+      <label>Narração (edite à vontade, ou escreva a sua)
+        <textarea id="m-rascunho"></textarea></label>
+      <label class="dica so-ia" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="m-via-ia" checked> 🎭 A IA narra a sua resposta ao jogador que pediu (ele fica aguardando até receber)</label>
+      <button id="m-enviar">Enviar ao jogador</button>
+    </section>
+    <section class="m-aba" data-aba="cena" role="tabpanel">
+      <div id="m-cena-box"><div class="dica">Monstros nesta cena (a IA só conhece estes). Marque os que estão presentes agora.</div>
+        <div class="m-cena-barra"><input id="m-cena-busca" type="search" placeholder="🔎 Buscar monstro" aria-label="Buscar monstro na cena"><button id="m-cena-todos" class="secundario" type="button">☑ Marcar todos</button><button id="m-cena-nenhum" class="secundario" type="button">☐ Desmarcar todos</button></div>
+        <div id="m-cena"></div><div id="m-sinergia" class="dica"></div></div>
+      <details id="m-cb-box" open><summary>⚔ Combate da mesa</summary><div style="display:grid;gap:8px">
+        <p class="dica">Marque acima os monstros da cena e abra o tabuleiro: os jogadores veem o mapa e as animações, jogam no próprio turno, e os monstros agem sozinhos (você pode passar o turno ou encerrar). Escolha o mapa antes de rolar a iniciativa.</p>
+        <button id="m-cb-abrir">⚔ Abrir tabuleiro com os monstros marcados</button>
+      </div></details>
+      <details id="m-cat-box"><summary>📚 Catálogo de monstros (SRD 5.1) — montar a batalha</summary><div style="display:grid;gap:8px">
+        <p class="dica">Fichas com atributos e modificadores prontos. Escolha, defina a quantidade e adicione à batalha antes de começar: ela entra no bestiário e já fica marcada na cena. Só você vê esta ficha; os jogadores só recebem a narração.</p>
+        <label>Monstro <select id="m-cat-sel"></select></label>
+        <pre id="m-cat-prev" class="dica" style="white-space:pre-wrap;margin:0"></pre>
+        <label>Quantidade <input id="m-cat-qtd" type="number" min="1" max="8" value="1"></label>
+        <div class="linha-botoes"><button id="m-cat-add">➕ Adicionar à batalha</button><button id="m-cat-limpar" class="secundario">🧹 Remover monstros do catálogo</button></div>
+        <p class="dica">Fichas baseadas no SRD 5.1 (Wizards of the Coast, licença CC-BY-4.0). O Livro do Monstro completo e os livros de Old Dragon não vêm embutidos: use “Ficha do monstro” para cadastrar os seus.</p>
+      </div></details>
+      <details id="m-monstros-box"><summary>🐉 Bestiário (fichas de monstros)</summary><div>
+        <p id="m-salvo" class="dica"></p>
+        <input id="m-mon-busca" type="search" placeholder="🔎 Buscar no bestiário (nome ou tipo)" aria-label="Buscar no bestiário">
+        <div id="m-monstros-lista"></div>
+        <strong>Ficha do monstro</strong>
+        <div id="m-mon-campos"></div>
+        <fieldset><legend>Identificação pelo jogador</legend>
+          <label>Perícia para identificar <select id="m-mon-pericia"></select></label>
+          <label>CD para identificar <input id="m-mon-cd" type="number" min="1" max="30" value="13"></label>
+        </fieldset>
+        <p id="m-mon-aviso" class="erro" role="alert"></p>
+        <div class="linha-botoes">
+          <button id="m-mon-salvar">Salvar monstro</button>
+          <button id="m-mon-novo" class="secundario">Ficha em branco</button>
+          <button id="m-mon-exemplo" class="secundario">📥 Exemplo: Múmia</button>
+        </div>
+      </div></details>
+    </section>
+    <section class="m-aba" data-aba="jogadores" role="tabpanel">
+      <details id="m-salva-box" open><summary>🛟 Salvar da morte</summary><div style="display:grid;gap:8px">
+        <p class="dica">Quando um jogador cai a 0 de vida, só você (ou a IA, com a sua aprovação) pode dar a ele uma última chance: uma salvaguarda de Constituição. Sucesso = fica com 1 PV; falha = ele pode beber uma poção ou morre.</p>
+        <label>Jogador<select id="m-salva-alvo"></select></label>
+        <label>CD <input id="m-salva-cd" type="number" value="10" min="5" max="25" style="width:80px"></label>
+        <button id="m-salva-pedir" type="button">🛟 Pedir salvaguarda de Constituição</button>
+      </div></details>
+      <details><summary>🎒 Dar item ao jogador</summary><div>
+        <label>Item <input id="m-item-nome" type="text" maxlength="60" placeholder="Ex.: Poção de cura"></label>
+        <label>Quantidade (negativa remove) <input id="m-item-qtd" type="number" value="1"></label>
+        <label>Peso de uma unidade (kg) <input id="m-item-peso" type="text" inputmode="decimal" placeholder="0,25"></label>
+        <button id="m-item-dar">Entregar</button></div></details>
+      <details><summary>🎲 Pedir teste de dado</summary><div>
+        <label>Perícia ou atributo <select id="m-teste-pericia"></select></label>
+        <label>CD <input id="m-teste-cd" type="number" min="1" max="30" value="15"></label>
+        <label>Motivo <input id="m-teste-motivo" type="text" placeholder="Ex.: atravessar sem acordar os goblins"></label>
+        <button id="m-pedir-teste">Pedir teste</button></div></details>
+      <details><summary>✨ Conceder XP</summary><div>
+        <label>Quantidade <input id="m-xp-qtd" type="number" min="1" value="100"></label>
+        <label>Motivo <input id="m-xp-motivo" type="text" placeholder="Ex.: derrotar os goblins"></label>
+        <label>Tipo <select id="m-xp-tipo"><option value="combate">combate</option><option value="enigma">enigma</option><option value="missao">missão</option><option value="narrativa">narrativa</option></select></label>
+        <button id="m-dar-xp">Conceder XP</button></div></details>
+      <details><summary>❤️ Dano ou cura</summary><div>
+        <label>Variação de Vida (negativo = dano, positivo = cura) <input id="m-vida-valor" type="number" value="-5"></label>
+        <label>Motivo <input id="m-vida-motivo" type="text" placeholder="Ex.: golpe do goblin"></label>
+        <button id="m-alterar-vida">Aplicar</button></div></details>
+      <details id="m-ef-box"><summary>🧪 Maldições e encantamentos (só você vê)</summary><div style="display:grid;gap:8px">
+        <p class="dica">Escolha um efeito e registre no segredo de um item. A IA narra as consequências e os sinais para o jogador, sem dizer que o item é amaldiçoado ou encantado.</p>
+        <label>Jogador <select id="m-ef-alvo"></select></label>
+        <label>Item <input id="m-ef-item" type="text" maxlength="60" placeholder="Ex.: Espada longa"></label>
+        <label>Efeito <select id="m-ef-sel"></select></label>
+        <div id="m-ef-desc" class="dica" style="white-space:pre-line"></div>
+        <button id="m-ef-add">🔒 Registrar no segredo do item</button>
+      </div></details>
+    </section>
+    <section class="m-aba" data-aba="mundo" role="tabpanel">
+      <div class="linha-botoes"><button id="pasta-abrir2" class="secundario" type="button">📁 Escolher pasta de saves</button><button id="backup-restaurar2" class="secundario" type="button">📂 Carregar um arquivo</button></div>
+      <p id="aviso-storage2" class="dica" hidden></p>
+      <label class="m-semia" style="display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px dashed var(--latao);border-radius:10px"><input type="checkbox" id="m-sem-ia" style="margin-top:4px"> <span><b>🚫 Jogar sem IA (offline)</b><br><span class="dica">Tudo passa por você: cada ação dos jogadores fica aguardando até você responder. Não precisa de chave de IA nem de créditos.</span></span></label>
+      <details><summary>🕵️ Segredos (só você e a IA sabem)</summary><div>
+        <div id="m-segredos"></div>
+        <label>Novo segredo <input id="m-seg-novo" type="text" maxlength="600" placeholder="Ex.: A espada é amaldiçoada: quem a empunha sonha com o vilão."></label>
+        <button id="m-seg-add" class="secundario">Adicionar</button>
+      </div></details>
+      <details><summary>🌍 História do mundo (resumo para a IA)</summary><div>
+        <label>Resumo do mundo (até 1500 caracteres)
+          <textarea id="m-mundo" maxlength="1500" placeholder="Ex.: O reino de Valdor vive sob a sombra da Guerra dos Três Tronos. As florestas do norte são assombradas…"></textarea></label>
+        <p class="dica">A IA usa este resumo como pano de fundo ao narrar, sem contradizê-lo.</p>
+        <div class="linha-botoes"><button id="m-exportar-mestre" class="secundario">⬇ Exportar mundo e monstros</button><button id="m-importar-mestre" class="secundario">⬆ Importar</button></div>
+        <input type="file" id="m-arquivo-mestre" accept=".json,application/json" hidden>
+      </div></details>
+    </section>
   </div>
 </div>
 
@@ -9380,7 +9420,7 @@ function cartaMestre(titulo, texto, botoes, extras) {   // cartão de decisão n
 }
 canal.addEventListener("message", ev => {
   const m = ev.data || {};
-  if (m.de === "jogador" && m.tipo === "caiu" && EH_MESTRE) { atualizarSalva(); $("m-salva-alvo").value = m.id; logMestre(`💔 ${m.nome || "Um jogador"} caiu a 0 PV (${m.causa}). Use “🛟 Salvar da morte” para dar uma última chance, ou ele beberá uma poção ou morrerá.`, "sistema"); $("m-salva-box").open = true; return; }
+  if (m.de === "jogador" && m.tipo === "caiu" && EH_MESTRE) { atualizarSalva(); $("m-salva-alvo").value = m.id; avisoAbaMestre("jogadores"); logMestre(`💔 ${m.nome || "Um jogador"} caiu a 0 PV (${m.causa}). Use “🛟 Salvar da morte” (aba 🧙 Jogadores) para dar uma última chance, ou ele beberá uma poção ou morrerá.`, "sistema"); $("m-salva-box").open = true; return; }
   if (m.de === "jogador" && m.tipo === "pede_ajuda" && EH_MESTRE) { cartaMestre(`💀 ${m.nome || "Um jogador"} falhou na salvaguarda contra a morte (${m.causa}).`, "Há algum aliado por perto que consiga ajudá-lo a tempo? Você decide.",
       [["🤝 Um aliado ajuda (fica com 1 PV)", () => canal.postMessage({ de: "mestre", para: m.id, tipo: "ajuda_aliado", ok: true })], ["☠ Ninguém ajuda", () => canal.postMessage({ de: "mestre", para: m.id, tipo: "ajuda_aliado", ok: false })]]); return; }
   if (m.de === "jogador" && m.tipo === "saque_corpo" && EH_MESTRE) {
@@ -10361,7 +10401,7 @@ function descMonstro(m) {
     dadosMestre.monstros.push(...novos); gravarMestre(); renderMonstros();
     const ids = new Set(novos.map(n => n.id));
     document.querySelectorAll("#m-cena input").forEach(i => { if (ids.has(i.value)) i.checked = true; });
-    atualizarSinergia();
+    atualizarSinergia(); atualizarCenaVisual();
     logMestre(`⚔ Adicionado à batalha: ${novos.length}× ${base.nome} (ocultos para os jogadores).`, "sistema");
   });
   $("m-cat-limpar").addEventListener("click", () => {
@@ -11238,16 +11278,117 @@ function iniciarMundoEMonstros() {
 }
 $("m-mundo").addEventListener("input", e => { dadosMestre.mundo = e.target.value.slice(0, 1500); gravarMestre(); });
 
+// ----- Abas da Mesa do Mestre (Narrar / Cena e Monstros / Jogadores / Mundo) -----
+const ABA_MESTRE_KEY = "rpg-aba-mestre";
+function abrirAbaMestre(nome) {
+  if (!document.querySelector(`#m-abas button[data-aba="${nome}"]`)) nome = "narrar";
+  document.querySelectorAll("#m-abas button").forEach(b => {
+    const ativa = b.dataset.aba === nome;
+    b.setAttribute("aria-selected", ativa ? "true" : "false");
+    if (ativa) { const bd = b.querySelector(".m-badge"); bd.hidden = true; bd.textContent = ""; }
+  });
+  document.querySelectorAll("#mesa-mestre .m-aba").forEach(s => { s.hidden = s.dataset.aba !== nome; });
+  try { localStorage.setItem(ABA_MESTRE_KEY, nome); } catch {}
+}
+// mostra um alerta numa aba que não está aberta (ex.: nova ação para aprovar, jogador caído)
+function avisoAbaMestre(nome) {
+  const b = document.querySelector(`#m-abas button[data-aba="${nome}"]`);
+  if (!b || b.getAttribute("aria-selected") === "true") return;
+  const bd = b.querySelector(".m-badge"); bd.textContent = String((Number(bd.textContent) || 0) + 1); bd.hidden = false;
+}
+document.querySelectorAll("#m-abas button").forEach(b => b.addEventListener("click", () => abrirAbaMestre(b.dataset.aba)));
+try { abrirAbaMestre(localStorage.getItem(ABA_MESTRE_KEY) || "narrar"); } catch { abrirAbaMestre("narrar"); }
+new MutationObserver(ms => { if (ms.some(m => m.addedNodes.length)) avisoAbaMestre("narrar"); }).observe($("m-fila"), { childList: true });
+
+// ----- Monstros da cena agrupados pelo nome ("Zumbi ×6") -----
+function grupoChave(m, i) { return norm(m.nome || letraCriatura(i)); }
+function renderCena(marcados) {
+  const grupos = new Map();
+  dadosMestre.monstros.forEach((m, i) => {
+    const k = grupoChave(m, i);
+    if (!grupos.has(k)) grupos.set(k, { nome: m.nome || letraCriatura(i), itens: [] });
+    grupos.get(k).itens.push(m);
+  });
+  const el = (tag, props) => Object.assign(document.createElement(tag), props || {});
+  const caixa = m => el("input", { type: "checkbox", value: m.id, checked: marcados.has(m.id) });
+  const cartoes = [...grupos.values()].map(g => {
+    const div = el("div", { className: "m-grupo" }); div.dataset.busca = norm(g.nome + " " + g.itens.map(m => m.tipo || "").join(" "));
+    const topo = el("div", { className: "m-grupo-topo" });
+    const ocultas = g.itens.filter(m => !m.revelado).length, vistas = g.itens.length - ocultas;
+    const conta = el("span", { className: "m-gconta", textContent: [ocultas && `🙈 ${ocultas}`, vistas && `👁 ${vistas}`].filter(Boolean).join("  "), title: "🙈 = oculta (os jogadores não sabem o que é) · 👁 = identificada" });
+    const lixo = el("button", { type: "button", className: "secundario", textContent: "🗑", title: "Excluir do bestiário" });
+    lixo.onclick = () => {
+      const n = g.itens.length;
+      if (!confirm(`Excluir ${n > 1 ? n + " fichas de " : "a ficha de "}“${g.nome}” do bestiário? Isso não pode ser desfeito.`)) return;
+      const ids = new Set(g.itens.map(m => m.id));
+      dadosMestre.monstros = dadosMestre.monstros.filter(m => !ids.has(m.id)); ids.forEach(id => expandidos.delete(id));
+      gravarMestre(); renderMonstros();
+    };
+    if (g.itens.length === 1) {
+      const l = el("label", { className: "opcao" }); l.append(caixa(g.itens[0]), g.nome);
+      topo.append(l, conta, lixo); div.append(topo);
+    } else {
+      const todos = el("button", { type: "button", className: "secundario" });
+      todos.onclick = () => {
+        const cx = [...div.querySelectorAll(".m-grupo-itens input")], marcar = !cx.every(c => c.checked);
+        cx.forEach(c => { c.checked = marcar; });
+        $("m-cena").dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      topo.append(el("span", { className: "m-gnome", textContent: `${g.nome} ×${g.itens.length}` }), conta, todos, lixo);
+      const itens = el("div", { className: "m-grupo-itens" });
+      g.itens.forEach((m, k) => { const l = el("label", { className: "opcao", title: m.revelado ? "Identificada" : "Oculta" }); l.append(caixa(m), `#${k + 1} ${m.revelado ? "👁" : "🙈"}`); itens.append(l); });
+      div.append(topo, itens);
+    }
+    return div;
+  });
+  $("m-cena").replaceChildren(...cartoes);
+  if (!dadosMestre.monstros.length) $("m-cena").textContent = "Nenhum monstro ainda. Adicione pelo Catálogo ou crie no Bestiário, aqui embaixo.";
+  filtrarCena(); atualizarCenaVisual();
+}
+// marca visualmente os grupos, ajusta o botão “marcar grupo” e o resumo mostrado na aba Narrar
+function atualizarCenaVisual() {
+  document.querySelectorAll("#m-cena .m-grupo").forEach(div => {
+    const cx = [...div.querySelectorAll("input[type=checkbox]")], n = cx.filter(c => c.checked).length;
+    div.classList.toggle("marcado", n > 0);
+    const b = div.querySelector(".m-grupo-topo button:not([title])");
+    if (b) b.textContent = n === cx.length ? "☐ Desmarcar" : `☑ Marcar todos${n ? ` (${n}/${cx.length})` : ""}`;
+  });
+  const cont = new Map();
+  dadosMestre.monstros.forEach((m, i) => {
+    if (!document.querySelector(`#m-cena input[value="${CSS.escape(m.id)}"]`)?.checked) return;
+    const nome = m.nome || letraCriatura(i); cont.set(nome, (cont.get(nome) || 0) + 1);
+  });
+  const r = $("m-cena-resumo");
+  r.textContent = cont.size ? "🐉 Na cena: " + [...cont].map(([n, q]) => q > 1 ? `${n} ×${q}` : n).join(", ") + "  (troque na aba Cena e Monstros)"
+                            : "🐉 Nenhum monstro marcado na cena (marque na aba Cena e Monstros).";
+}
+function filtrarCena() {
+  const q = norm($("m-cena-busca").value || "");
+  document.querySelectorAll("#m-cena .m-grupo").forEach(div => { div.hidden = !!q && !div.dataset.busca.includes(q); });
+}
+$("m-cena-busca").addEventListener("input", filtrarCena);
+for (const [id, valor] of [["m-cena-todos", true], ["m-cena-nenhum", false]])
+  $(id).addEventListener("click", () => {
+    document.querySelectorAll("#m-cena .m-grupo:not([hidden]) input[type=checkbox]").forEach(c => { c.checked = valor; });
+    $("m-cena").dispatchEvent(new Event("change", { bubbles: true }));
+  });
+$("m-cena").addEventListener("change", atualizarCenaVisual);
+
+// ----- Busca no bestiário -----
+function filtrarBestiario() {
+  const q = norm($("m-mon-busca").value || "");
+  [...$("m-monstros-lista").children].forEach((c, i) => {
+    const m = dadosMestre.monstros[i];
+    c.hidden = !!q && !!m && !norm(`${m.nome} ${m.tipo || ""}`).includes(q);
+  });
+}
+$("m-mon-busca").addEventListener("input", filtrarBestiario);
+
 function renderMonstros() {
   const marcados = new Set([...document.querySelectorAll("#m-cena input:checked")].map(i => i.value));
   $("m-monstros-lista").replaceChildren(...dadosMestre.monstros.map(cartaoMonstro));
-  $("m-cena").replaceChildren(...dadosMestre.monstros.map((m, i) => {
-    const l = document.createElement("label"); l.className = "opcao";
-    l.append(Object.assign(document.createElement("input"), { type: "checkbox", value: m.id, checked: marcados.has(m.id) }),
-             `${m.nome || letraCriatura(i)} (${m.revelado ? "identificada" : "oculta"})`);
-    return l;
-  }));
-  if (!dadosMestre.monstros.length) $("m-cena").textContent = "Nenhum monstro criado ainda.";
+  filtrarBestiario();
+  renderCena(marcados);
   $("m-salvo").textContent = `💾 ${dadosMestre.monstros.length} ficha(s) salva(s) permanentemente neste aparelho. Use Exportar para ter um backup.`;
   atualizarSinergia();
 }
