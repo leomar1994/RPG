@@ -3397,16 +3397,21 @@ function chamadasDoTexto(texto) {
 /* Item que a narração entrega ao jogador ("lhe entrega um saco de suplemento", "você encontra uma chave") mas que a IA esqueceu de registrar na bolsa. */
 function itensNarrados(texto) {
   const frases = String(texto).replace(/\n[ \t]*\**OP[ÇC][ÕO]ES[\s\S]*$/, "").split(/(?<=[.!?…])\s+|\n+/).map(f => f.replace(/\*+/g, ""));
-  const verbo = /(?:\bvoc[eê]\s+(?:\p{L}+\s+)?(?:recebe|ganha|encontra|acha|pega|recolhe|apanha|guarda|ganhou|recebeu|encontrou|achou|pegou|recolheu|apanhou|guardou)|\b(?:te|lhe)\s+(?:entrega|d[aá]|oferece|passa|estende|entregou|deu|ofereceu|passou|joga|atira)|\bentrega\s+(?:a\s+voc[eê]|ao\s+aventureiro))\s+((?:um|uma|dois|duas|tr[eê]s|quatro|cinco|\d{1,2})\s+[^,.;:!?()]{2,60})/iu;
+  const PEGAR = "pega|pegou|recolhe|recolheu|apanha|apanhou|guarda|guardou|enfia|enfiou|embolsa|embolsou|toma|tomou|junta|juntou";
+  const verbo = new RegExp("(?:\\bvoc[eê]\\s+(?:\\p{L}+\\s+)?(?:recebe|ganha|encontra|acha|ganhou|recebeu|encontrou|achou|" + PEGAR + ")|\\b(?:te|lhe)\\s+(?:entrega|d[aá]|oferece|passa|estende|entregou|deu|ofereceu|passou|joga|atira)|\\bentrega\\s+(?:a\\s+voc[eê]|ao\\s+aventureiro))\\s+((?:um pouco de|um|uma|dois|duas|tr[eê]s|quatro|cinco|\\d{1,2}|alguns|algumas|uns|umas|o|a|os|as)\\s+[^,.;:!?()]{2,60})", "iu");
+  const pegou = new RegExp("\\bvoc[eê]\\s+(?:\\p{L}+\\s+)?(?:" + PEGAR + ")\\s+(?:o|a|os|as)\\s", "iu");
   const qtds = { um: 1, uma: 1, dois: 2, duas: 2, "três": 3, tres: 3, quatro: 4, cinco: 5 }, achados = [];
+  const ABSTRATO = /^(?:caminho|estrada|trilha|porta|m[aã]o|m[aã]os|f[oô]lego|lado|dire[cç][aã]o|iniciativa|vez|rumo|ch[aã]o|ar\b|frente|decis[aã]o|risco|tempo|precau|cuidado|fuga|ponto|posi[cç]|resposta|conversa|chance|oportunidade|palavra|nota de|aviso|sil[eê]ncio|dianteira|lideran|controle|espada|arma\b|escudo|armadura|machado|arco\b|adaga)/i;
   for (const f of frases) {
     if (/\b(se|caso|talvez|poderia|poder[aá]|pode|quer|deseja|gostaria|n[aã]o)\b/i.test(f)) continue;
     const m = f.match(verbo); if (!m) continue;
-    let [, bruto] = m; const q = bruto.match(/^(\S+)\s+(.*)$/u); if (!q) continue;
-    const n = qtds[q[1].toLowerCase()] || Number(q[1]) || 1;
-    let nome = q[2].replace(/\s+(?:que|com|para|pra|e|ao|à|na|no|nas|nos|enquanto|depois|antes|quando|onde|como|em|por|sobre|de volta|do chão|da mesa)\b.*$/iu, "").trim();
+    let [, bruto] = m; const q = bruto.match(/^(um pouco de|\S+)\s+(.*)$/u); if (!q) continue;
+    const art = q[1].toLowerCase(), definido = /^(o|a|os|as)$/.test(art);
+    if (definido && !pegou.test(f) && !/\b(te|lhe)\s+(?:entrega|d[aá]|passa|entregou|deu|passou)\b/i.test(f)) continue;     // "o/a" só vale com verbo de pegar ou entregar
+    const n = qtds[art] || Number(art) || 1;
+    let nome = q[2].replace(/\s+(?:que|com|para|pra|e|ao|à|na|no|nas|nos|enquanto|depois|antes|quando|onde|como|em|por|sobre|de volta|do chão|da mesa|da prateleira|do chão|dentro|e o|e a)\b.*$/iu, "").trim();
     nome = nome.split(/\s+/).slice(0, 5).join(" ");
-    if (nome.length < 3 || /xp|experi|\bvida\b|\bpv\b|\bhp\b|ouro|prata|cobre|moeda|(?<![\p{L}])po(?![\p{L}])|^(?:pouco|momento|olhar|olhada|sorriso|aceno|dica|informa|resposta|aviso|b[eê]n[cç][aã]o|vantagem|sensa|golpe|ferimento|dano|ponto|b[oô]nus|desconto|tapa|empurr|abra[cç]o|chance|oportunidade|miss[aã]o|tarefa|conselho|ordem|pista|sinal|susto|suspiro|gole|mordida|bolsa de moedas)/iu.test(nome)) continue;
+    if (nome.length < 3 || ABSTRATO.test(nome) || /xp|experi|\bvida\b|\bpv\b|\bhp\b|ouro|prata|cobre|moeda|(?<![\p{L}])po(?![\p{L}])|^(?:pouco|momento|olhar|olhada|sorriso|aceno|dica|informa|resposta|aviso|b[eê]n[cç][aã]o|vantagem|sensa|golpe|ferimento|dano|ponto|b[oô]nus|desconto|tapa|empurr|abra[cç]o|chance|oportunidade|miss[aã]o|tarefa|conselho|ordem|pista|sinal|susto|suspiro|gole|mordida|bolsa de moedas)/iu.test(nome)) continue;
     nome = nome.charAt(0).toUpperCase() + nome.slice(1);
     if (!achados.some(a => norm(a.nome) === norm(nome))) achados.push({ nome, qtd: Math.min(20, n) });
   }
