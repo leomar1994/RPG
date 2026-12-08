@@ -9701,6 +9701,7 @@ const MESA_IA = (() => {
 })();
 const sala = Rede.canal("rpg-sala");
 const presentes = new Map();             // id -> { id, papel: "jogador" | "mestre", nome, classe, ... }
+let mestreJornadaAtiva = false;          // Mestre humano: a jornada já começou (quem chega depois entra direto)
 let salaAtiva = false, jornadaIniciada = false, souMestreNaSala = false, campanhaMestre = "", apresentacaoMestre = "", mestreProntoLocal = false;
 const jogadoresPresentes = () => [...presentes.values()].filter(x => x.papel === "jogador");
 let retomadaTs = 0, anfitriaoAtivo = false, forcarInicio = false;
@@ -9789,6 +9790,11 @@ sala.onmessage = ev => {
     if (mestreProntoLocal) sala.postMessage({ tipo: "presenca", id: "mestre", papel: "mestre", nome: "Mestre" });
   } else if (m.tipo === "presenca") {
     presentes.set(m.id, m); atualizarSala(); try { MISSAO_GRUPO.aoChegar(m); } catch (e) {}
+    if (souMestreNaSala && mestreJornadaAtiva && m.papel === "jogador") {   // chegou depois do começo: entra direto na história em andamento
+      const ult = lerMLog().filter(l => l.k === "mestre").slice(-2).map(l => l.t).join("\n\n");
+      sala.postMessage({ tipo: "iniciar", para: m.id, apresentacao: `▶ ${m.nome || "Você"} entrou na mesa. A história já está em andamento.` + (ult ? "\n\n" + ult : "") });
+      try { logMestre(`👋 ${m.nome || "Um jogador"} entrou na mesa com a jornada em andamento.`, "sistema"); } catch (e) {}
+    }
     // quem chega depois que a história começou: o anfitrião manda a retomada e a IA encaixa o personagem
     if (anfitriaoAtivo && !salaAtiva && m.papel === "jogador" && m.id !== ficha.id && !recebeuRetomada.has(m.id) && !MESTRE_HUMANO) {
       recebeuRetomada.add(m.id); enviarRetomada();
@@ -9797,7 +9803,7 @@ sala.onmessage = ev => {
     }
   }
   else if (m.tipo === "saiu") { try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
-  else if (m.tipo === "iniciar" && salaAtiva && MESTRE_HUMANO) iniciarJogadorSala(m.apresentacao, true);
+  else if (m.tipo === "iniciar" && salaAtiva && MESTRE_HUMANO && (!m.para || m.para === ficha.id)) iniciarJogadorSala(m.apresentacao, true);
   else if (m.tipo === "morreu" && m.reg) { gravarCemiterio(m.reg); try { addMsg(`☠ ${m.reg.nome} morreu (${m.reg.causa}). O corpo ficará no mundo.`, "sistema"); } catch {} }
   else if (m.tipo === "ia-pedido" || m.tipo === "ia-resposta") MESA_IA.msg(m);
   else if (m.tipo === "retomar" && salaAtiva && !MESTRE_HUMANO) {
@@ -10111,13 +10117,22 @@ function abrirCampanhaMestre() {
   sala.postMessage({ tipo: "quem" });
   verificarInicioMestre();
 }
+let forcarInicioMestre = false;
 function verificarInicioMestre() {
   const jog = jogadoresPresentes(), esperados = Math.max(1, ...jog.map(x => x.esperados || 1));
   preencherLista($("m-camp-lista"), esperados, false);
   $("m-camp-iniciar").disabled = mestreProntoLocal || !$("m-camp-adapt").value.trim();
   if (!mestreProntoLocal) return;
-  if (jog.length < esperados) { $("m-camp-status").textContent = `Campanha pronta. Aguardando jogadores (${jog.length}/${esperados})…`; return; }
+  if (jog.length < esperados && !forcarInicioMestre) {
+    $("m-camp-status").textContent = `Campanha pronta. Aguardando jogadores (${jog.length}/${esperados})…`;
+    let bt = $("m-camp-forcar");
+    if (!bt) { bt = Object.assign(document.createElement("button"), { id: "m-camp-forcar", type: "button", className: "secundario", textContent: "▶ Começar agora com quem está na sala" });
+      bt.onclick = () => { forcarInicioMestre = true; mestreProntoLocal = true; verificarInicioMestre(); }; $("m-camp-status").after(bt); }
+    bt.hidden = false; return;
+  }
+  forcarInicioMestre = false; if ($("m-camp-forcar")) $("m-camp-forcar").hidden = true;
   mestreProntoLocal = false;                              // todos presentes: libera a jornada
+  mestreJornadaAtiva = true;
   sala.postMessage({ tipo: "iniciar", apresentacao: apresentacaoMestre });
   $("campanha-mestre").hidden = true;
   logMestre(apresentacaoMestre, "mestre");
@@ -11265,6 +11280,10 @@ function continuarPersonagem(reg) {
   enviarFichaAoMestre();
   if (!MESTRE_HUMANO && GRUPO.jogadores >= 2) {        // grupo com Mestre IA: volta para a sala e retoma junto com os outros
     addMsg("👥 Campanha de grupo: aguardando os companheiros na sala para retomar a história juntos.", "sistema");
+    entrarNaSala(); return;
+  }
+  if (MESTRE_HUMANO) {                                   // mesa com Mestre humano: entra na sala para o Mestre ver e começar (ou já entra, se a jornada estiver em andamento)
+    addMsg("📖 Mesa com Mestre humano: aguardando o Mestre na sala.", "sistema");
     entrarNaSala(); return;
   }
   travarChat(false);
