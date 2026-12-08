@@ -141,6 +141,9 @@
   #ficha-tela .acao { padding: 12px; background: var(--latao); color: #2a2010; font-weight: 700; font-size: 1.05rem; }
 
   /* ---------- Sala de espera e campanha do Mestre ---------- */
+  .camp-salva { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 10px; background: var(--painel); }
+  .camp-salva.aberta { border-color: var(--latao); box-shadow: inset 3px 0 0 var(--latao); }
+  .camp-salva .linha-botoes button { padding: 5px 10px; font-size: .85rem; }
   #espera, #campanha-mestre { position: fixed; inset: 0; z-index: 35; overflow-y: auto; background: var(--fundo); padding: 20px 16px; }
   .caixa-sala { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
   .caixa-sala h2 { margin: 0; font: 700 2rem "Cormorant Garamond", Georgia, serif; color: var(--latao); }
@@ -851,6 +854,12 @@
     <h2>Campanha do Mestre</h2>
     <div class="m-sala-barra" aria-live="polite"></div>
     <label style="display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px dashed var(--latao);border-radius:10px"><input type="checkbox" id="m-sem-ia2" style="margin-top:4px"> <span><b>🚫 Jogar sem IA (offline)</b><br><span class="dica">Você escreve a apresentação e responde cada ação dos jogadores. Não precisa de chave de IA.</span></span></label>
+    <details id="m-camps-box" open><summary>📚 Campanhas salvas</summary><div style="display:grid;gap:8px">
+      <p class="dica">Cada campanha guarda o texto, a apresentação e o diário do Mestre. Quando um jogador entra com o personagem de uma campanha, ela abre sozinha aqui.</p>
+      <div id="m-camps-lista"></div>
+      <div class="linha-botoes"><button id="m-camp-nova" type="button" class="secundario">➕ Nova campanha</button></div>
+    </div></details>
+    <label>Nome da campanha <input id="m-camp-nome" type="text" maxlength="60" placeholder="Ex.: A Seita de Pedravale"></label>
     <p class="dica">Digite a campanha que você quer mestrar ou importe um arquivo (.txt, .md ou .json). A IA vai adaptá-la aos jogadores presentes, sem revelar seus segredos.</p>
     <details id="m-mundos-box" open><summary>🌍 Escolher mundo e tipo de campanha</summary><div style="display:grid;gap:8px">
       <label>Mundo <select id="m-mundo-sel"></select></label>
@@ -5348,7 +5357,7 @@ $("form-ficha").addEventListener("submit", e => {
   GRUPO.modo = grupo ? "grupo" : "solo";
   GRUPO.jogadores = grupo ? Number($("f-tamanho").value) : 1;
 
-  ficha.id = Date.now().toString(36);
+  ficha.id = Date.now().toString(36); mesaCamp = null;
   campanha = []; resumoRetomada = ""; resumoCampanha = ""; pendentesResumo = []; aventuraSolo = null;
   MESTRE_HUMANO = document.querySelector("input[name=mestre]:checked").value === "humano";
   RODADA.cfg.modo = grupo && !MESTRE_HUMANO ? $("f-rodada").value : "off"; RODADA.cfg.seg = Number($("f-rodada-seg").value);
@@ -9701,13 +9710,14 @@ const MESA_IA = (() => {
 })();
 const sala = Rede.canal("rpg-sala");
 const presentes = new Map();             // id -> { id, papel: "jogador" | "mestre", nome, classe, ... }
-let mestreJornadaAtiva = false;          // Mestre humano: a jornada já começou (quem chega depois entra direto)
+let mestreJornadaAtiva = false;
+let mesaCamp = null;                     // jogador: campanha do Mestre humano em que este personagem joga ({ id, nome })          // Mestre humano: a jornada já começou (quem chega depois entra direto)
 let salaAtiva = false, jornadaIniciada = false, souMestreNaSala = false, campanhaMestre = "", apresentacaoMestre = "", mestreProntoLocal = false;
 const jogadoresPresentes = () => [...presentes.values()].filter(x => x.papel === "jogador");
 let retomadaTs = 0, anfitriaoAtivo = false, forcarInicio = false;
 const recebeuRetomada = new Set();
 const perfilJogador = () => ({ tipo: "presenca", id: ficha.id, papel: "jogador", nome: ficha.nome, classe: ficha.classe, raca: ficha.raca,
-  historia: (ficha.historia || "").slice(0, 500), avatar: ficha.avatar, esperados: GRUPO.jogadores,
+  historia: (ficha.historia || "").slice(0, 500), avatar: ficha.avatar, esperados: GRUPO.jogadores, mesaCamp: mesaCamp || null,
   retoma: campanha.length && aventuraSolo ? { n: campanha.length, ts: retomadaTs || Date.now() } : null, ia: MESTRE_HUMANO ? MESA_IA.emprestaMestre() : MESA_IA.empresta() });
 // Anfitrião: quem tem a campanha salva mais recente (retoma a história); sem campanha, o de menor código
 function anfitriao(jog) {
@@ -9790,9 +9800,10 @@ sala.onmessage = ev => {
     if (mestreProntoLocal) sala.postMessage({ tipo: "presenca", id: "mestre", papel: "mestre", nome: "Mestre" });
   } else if (m.tipo === "presenca") {
     presentes.set(m.id, m); atualizarSala(); try { MISSAO_GRUPO.aoChegar(m); } catch (e) {}
+    if (souMestreNaSala && !mestreJornadaAtiva && m.papel === "jogador" && m.mesaCamp?.id) campanhaDoJogador(m);
     if (souMestreNaSala && mestreJornadaAtiva && m.papel === "jogador") {   // chegou depois do começo: entra direto na história em andamento
       const ult = lerMLog().filter(l => l.k === "mestre").slice(-2).map(l => l.t).join("\n\n");
-      sala.postMessage({ tipo: "iniciar", para: m.id, apresentacao: `▶ ${m.nome || "Você"} entrou na mesa. A história já está em andamento.` + (ult ? "\n\n" + ult : "") });
+      sala.postMessage({ tipo: "iniciar", para: m.id, camp: campInfo(), apresentacao: `▶ ${m.nome || "Você"} entrou na mesa. A história já está em andamento.` + (ult ? "\n\n" + ult : "") });
       try { logMestre(`👋 ${m.nome || "Um jogador"} entrou na mesa com a jornada em andamento.`, "sistema"); } catch (e) {}
     }
     // quem chega depois que a história começou: o anfitrião manda a retomada e a IA encaixa o personagem
@@ -9803,7 +9814,10 @@ sala.onmessage = ev => {
     }
   }
   else if (m.tipo === "saiu") { try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
-  else if (m.tipo === "iniciar" && salaAtiva && MESTRE_HUMANO && (!m.para || m.para === ficha.id)) iniciarJogadorSala(m.apresentacao, true);
+  else if (m.tipo === "iniciar" && salaAtiva && MESTRE_HUMANO && (!m.para || m.para === ficha.id)) {
+    if (m.camp?.id) mesaCamp = { id: String(m.camp.id).slice(0, 40), nome: String(m.camp.nome || "").slice(0, 60) };
+    iniciarJogadorSala(m.apresentacao, true); salvarPersonagem();
+  }
   else if (m.tipo === "morreu" && m.reg) { gravarCemiterio(m.reg); try { addMsg(`☠ ${m.reg.nome} morreu (${m.reg.causa}). O corpo ficará no mundo.`, "sistema"); } catch {} }
   else if (m.tipo === "ia-pedido" || m.tipo === "ia-resposta") MESA_IA.msg(m);
   else if (m.tipo === "retomar" && salaAtiva && !MESTRE_HUMANO) {
@@ -10113,10 +10127,79 @@ function abrirCampanhaMestre() {
   souMestreNaSala = true; mestreProntoLocal = false;
   try { $("m-camp").value = localStorage.getItem("rpg-mesa:campanha") || ""; $("m-camp-adapt").value = localStorage.getItem("rpg-mesa:apresentacao") || ""; } catch {}
   $("m-camp-retomar").hidden = !lerMLog().length;
+  try { const c = campsLer().find(x => x.id === campAtualId); $("m-camp-nome").value = c?.nome || "";
+    if (c) { if (c.campanha && !$("m-camp").value.trim()) $("m-camp").value = c.campanha; if (c.apresentacao && !$("m-camp-adapt").value.trim()) $("m-camp-adapt").value = c.apresentacao; } } catch {}
+  renderCampanhasMestre();
   $("campanha-mestre").hidden = false;
   sala.postMessage({ tipo: "quem" });
   verificarInicioMestre();
 }
+// ----- Campanhas salvas do Mestre (texto, apresentação e diário de cada uma) -----
+const CAMPS_CHAVE = "rpg-mesa:campanhas", CAMP_ID_CHAVE = "rpg-mesa:campanha-id";
+let campAtualId = (() => { try { return localStorage.getItem(CAMP_ID_CHAVE) || ""; } catch { return ""; } })();
+const campsLer = () => { try { const a = JSON.parse(localStorage.getItem(CAMPS_CHAVE)); return Array.isArray(a) ? a : []; } catch { return []; } };
+const campsGravar = l => { try { localStorage.setItem(CAMPS_CHAVE, JSON.stringify(l.sort((a, b) => b.atualizado - a.atualizado).slice(0, 20))); } catch (e) { console.warn("campanhas", e); } };
+function nomeCampanhaAtual() {
+  const n = $("m-camp-nome").value.trim(); if (n) return n.slice(0, 60);
+  const t = $("m-camp").value.trim().split("\n").find(l => l.trim()) || ""; return (t.replace(/^[#*\s]+/, "").slice(0, 50) || "Campanha sem nome");
+}
+const campInfo = () => campAtualId ? { id: campAtualId, nome: nomeCampanhaAtual() } : null;
+function garantirCampanhaMestre() { if (!campAtualId) { campAtualId = novoId(); try { localStorage.setItem(CAMP_ID_CHAVE, campAtualId); } catch {} } salvarCampanhaMestre(); }
+function salvarCampanhaMestre() {
+  if (!campAtualId) return;
+  const l = campsLer(), i = l.findIndex(c => c.id === campAtualId), ant = l[i] || {};
+  const jog = new Set([...(ant.jogadores || []), ...[...jogadoresMesa.values()].map(f => f.nome).filter(Boolean)]);
+  const c = { id: campAtualId, nome: nomeCampanhaAtual(), campanha: $("m-camp").value, apresentacao: $("m-camp-adapt").value, mlog: lerMLog(), jogadores: [...jog].slice(0, 8), atualizado: Date.now() };
+  if (i >= 0) l[i] = c; else l.push(c);
+  campsGravar(l); if (!$("campanha-mestre").hidden) renderCampanhasMestre();
+}
+let campTimer = 0;
+const agendarSalvarCampanha = () => { if (!campAtualId) return; clearTimeout(campTimer); campTimer = setTimeout(salvarCampanhaMestre, 1500); };
+function carregarCampanhaMestre(id, aviso) {
+  const c = campsLer().find(x => x.id === id); if (!c) return false;
+  if (campAtualId && campAtualId !== id) salvarCampanhaMestre();   // guarda a que estava aberta antes de trocar
+  campAtualId = id; try { localStorage.setItem(CAMP_ID_CHAVE, id); } catch {}
+  $("m-camp-nome").value = c.nome || ""; $("m-camp").value = c.campanha || ""; $("m-camp-adapt").value = c.apresentacao || "";
+  try { localStorage.setItem("rpg-mesa:campanha", c.campanha || ""); localStorage.setItem("rpg-mesa:apresentacao", c.apresentacao || ""); localStorage.setItem(MLOG_CHAVE, JSON.stringify(c.mlog || [])); } catch {}
+  $("m-log").replaceChildren();
+  $("m-camp-retomar").hidden = !(c.mlog || []).length;
+  $("m-camp-status").textContent = aviso || `📚 Campanha “${c.nome}” aberta.` + ((c.mlog || []).length ? " Toque em “↩ Retomar campanha anterior” para continuar de onde parou." : "");
+  verificarInicioMestre(); renderCampanhasMestre();
+  return true;
+}
+function campanhaDoJogador(m) {                           // o personagem que chegou pertence a uma campanha salva: abre ela
+  const id = m.mesaCamp.id, nome = m.mesaCamp.nome || "sem nome";
+  if (id === campAtualId) { $("m-camp-status").textContent = `📚 ${m.nome || "Um jogador"} entrou com o personagem desta campanha (“${nome}”).`; return; }
+  if (!carregarCampanhaMestre(id, `📚 ${m.nome || "Um jogador"} entrou com o personagem da campanha “${nome}”: ela foi aberta. Toque em “↩ Retomar campanha anterior” para continuar de onde pararam.`))
+    $("m-camp-status").textContent = `📚 ${m.nome || "Um jogador"} joga a campanha “${nome}”, que não está salva neste aparelho. Escolha uma campanha ou crie outra.`;
+}
+function renderCampanhasMestre() {
+  const l = campsLer(), box = $("m-camps-lista"); box.replaceChildren();
+  if (!l.length) { box.append(Object.assign(document.createElement("p"), { className: "dica", textContent: "Nenhuma campanha salva ainda. Ela é salva sozinha quando a jornada começa." })); return; }
+  for (const c of l) {
+    const el = (t, o) => Object.assign(document.createElement(t), o || {});
+    const d = el("div", { className: "camp-salva" + (c.id === campAtualId ? " aberta" : "") });
+    const cenas = (c.mlog || []).filter(x => x.k === "mestre").length;
+    d.append(el("strong", { textContent: (c.id === campAtualId ? "✔ " : "") + (c.nome || "Campanha sem nome") }),
+             el("div", { className: "dica", textContent: `${new Date(c.atualizado).toLocaleString("pt-BR")} · ${cenas} cena(s)` + ((c.jogadores || []).length ? ` · ${c.jogadores.join(", ")}` : "") }));
+    const bar = el("div", { className: "linha-botoes" });
+    const abrir = el("button", { type: "button", textContent: c.id === campAtualId ? "Aberta" : "▶ Abrir", disabled: c.id === campAtualId });
+    abrir.onclick = () => carregarCampanhaMestre(c.id);
+    const lixo = el("button", { type: "button", className: "secundario", textContent: "🗑" });
+    lixo.onclick = () => { if (!confirm(`Excluir a campanha “${c.nome}”? O texto e o diário dela serão apagados deste aparelho.`)) return;
+      campsGravar(campsLer().filter(x => x.id !== c.id)); if (c.id === campAtualId) { campAtualId = ""; try { localStorage.removeItem(CAMP_ID_CHAVE); } catch {} } renderCampanhasMestre(); };
+    bar.append(abrir, lixo); d.append(bar); box.append(d);
+  }
+}
+$("m-camp-nova").addEventListener("click", () => {
+  if (campAtualId) salvarCampanhaMestre();
+  campAtualId = novoId(); try { localStorage.setItem(CAMP_ID_CHAVE, campAtualId); localStorage.setItem(MLOG_CHAVE, "[]"); localStorage.setItem("rpg-mesa:campanha", ""); localStorage.setItem("rpg-mesa:apresentacao", ""); } catch {}
+  $("m-camp-nome").value = ""; $("m-camp").value = ""; $("m-camp-adapt").value = ""; $("m-log").replaceChildren(); $("m-camp-retomar").hidden = true;
+  $("m-camp-status").textContent = "➕ Nova campanha: dê um nome, escreva ou escolha a base e toque em “Iniciar jornada”.";
+  salvarCampanhaMestre(); verificarInicioMestre(); renderCampanhasMestre();
+});
+for (const id of ["m-camp-nome", "m-camp", "m-camp-adapt"]) $(id).addEventListener("input", agendarSalvarCampanha);
+
 let forcarInicioMestre = false;
 function verificarInicioMestre() {
   const jog = jogadoresPresentes(), esperados = Math.max(1, ...jog.map(x => x.esperados || 1));
@@ -10133,7 +10216,8 @@ function verificarInicioMestre() {
   forcarInicioMestre = false; if ($("m-camp-forcar")) $("m-camp-forcar").hidden = true;
   mestreProntoLocal = false;                              // todos presentes: libera a jornada
   mestreJornadaAtiva = true;
-  sala.postMessage({ tipo: "iniciar", apresentacao: apresentacaoMestre });
+  garantirCampanhaMestre();
+  sala.postMessage({ tipo: "iniciar", apresentacao: apresentacaoMestre, camp: campInfo() });
   $("campanha-mestre").hidden = true;
   logMestre(apresentacaoMestre, "mestre");
   logMestre("▶ A jornada começou. Use o Bestiário para colocar monstros na cena: a IA só os descreve e só revela o nome depois de um teste bem-sucedido.", "sistema");
@@ -10214,7 +10298,7 @@ const lerMLog = () => { try { const a = JSON.parse(localStorage.getItem(MLOG_CHA
 const logMestre = (texto, tipo, naoSalvar) => {
   const d = document.createElement("div"); d.className = "msg " + tipo; d.textContent = texto;
   $("m-log").appendChild(d); $("m-log").scrollTop = $("m-log").scrollHeight;
-  if (!naoSalvar) try { localStorage.setItem(MLOG_CHAVE, JSON.stringify([...lerMLog(), { t: String(texto).slice(0, 1500), k: tipo }].slice(-80))); } catch {}   // a mesa sobrevive a recarregar a página
+  if (!naoSalvar) { try { localStorage.setItem(MLOG_CHAVE, JSON.stringify([...lerMLog(), { t: String(texto).slice(0, 1500), k: tipo }].slice(-80))); } catch {} try { if (mestreJornadaAtiva) agendarSalvarCampanha(); } catch {} }   // a mesa sobrevive a recarregar a página
 };
 
 let ultimoPedido = null;                                    // quem pediu por último (a decisão do Mestre volta a ele)
@@ -11250,7 +11334,7 @@ function salvarPersonagem() {
   const saves = lerSaves();
   const registro = { id: ficha.id, ficha: { ...ficha }, grupo: { modo: GRUPO.modo, jogadores: GRUPO.jogadores },
                      mestreHumano: MESTRE_HUMANO, campanha, resumo: resumoCampanha, aventura: aventuraSolo, atualizadoEm: Date.now(),
-                     rodada: { ...RODADA.cfg }, laco: RODADA.E.laco || "", local: RODADA.E.local || "" };
+                     rodada: { ...RODADA.cfg }, laco: RODADA.E.laco || "", local: RODADA.E.local || "", mesaCamp: mesaCamp || null };
   const i = saves.findIndex(x => x.id === ficha.id);
   if (i >= 0) saves[i] = registro; else saves.push(registro);
   gravarSaves(saves);
@@ -11258,6 +11342,7 @@ function salvarPersonagem() {
 
 function continuarPersonagem(reg) {
   Object.assign(ficha, completarFicha({ ...reg.ficha }));
+  mesaCamp = reg.mesaCamp || null;
   GRUPO.modo = reg.grupo.modo; GRUPO.jogadores = reg.grupo.jogadores;
   MESTRE_HUMANO = reg.mestreHumano || (Rede.estado.online && !Rede.estado.anfitriao && Rede.estado.mestreSala);
   campanha = reg.campanha || [];
