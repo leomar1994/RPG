@@ -6254,18 +6254,19 @@ const SAQUE_CB = (() => {
     adaga: `<path d="M16 3 L20 8 L18 20 L14 20 L12 8Z" fill="#c8d0d8" ${S}/><rect x="9" y="20" width="14" height="3.5" rx="1" fill="#8a6a2a" ${S}/><rect x="14" y="23.5" width="4" height="6" rx="1" fill="#5a3a1e" ${S}/>`,
     racao: `<path d="M5 18 Q5 9 16 9 Q27 9 27 18 Q27 24 16 24 Q5 24 5 18Z" fill="#d8a05a" ${S}/><path d="M11 13 l2 4 M16 12 l2 4 M21 13 l2 4" stroke="#8a5a2a" stroke-width="2"/>`,
     gema: `<path d="M8 12 L12 6 H20 L24 12 L16 27Z" fill="#7ac8ff" ${S}/><path d="M8 12 H24 M12 6 L16 12 L20 6 M16 12 V27" stroke="#3a7ab0" stroke-width="1.3" fill="none"/>`,
+    flecha: `<path d="M5 27 L25 7" stroke="#5a3a1e" stroke-width="2.6" stroke-linecap="round"/><path d="M25 7 L19 8 L24 13Z" fill="#c8d0d8" ${S}/><path d="M5 27 L5 20 M5 27 L12 27 M8 24 L8 18 M8 24 L14 24" stroke="#c8342a" stroke-width="2" stroke-linecap="round"/>`,
     pena: `<path d="M24 4 Q6 8 8 26 Q22 22 24 4Z" fill="#c8a86a" ${S}/><path d="M8 26 L22 7" stroke="#6a4a2a" stroke-width="1.8"/>`,
     erva: `<path d="M16 28 V14" stroke="#3a6a2a" stroke-width="3"/><path d="M16 16 Q6 14 6 6 Q14 6 16 14 Q18 6 26 6 Q26 14 16 16Z" fill="#5aa03a" ${S}/>`,
   };
   const icone = (k, px = 26) => `<svg viewBox="0 0 32 32" width="${px}" height="${px}" aria-hidden="true">${ICONE[k] || ICONE.carta}</svg>`;
   // [nome, ícone, chance, quantidade, peso (kg), descrição]; {N} = nome do inimigo
-  const H = [["Moeda de ouro", "moedas", 0.8, "moedas", 0.01, ""], ["Poção de cura", "pocao", 0.14, 1, 0.25, "Recupera 2d4+2 PV."], ["Ração de viagem (1 dia)", "racao", 0.25, 1, 0.9, ""], ["Adaga enferrujada", "adaga", 0.12, 1, 0.5, "Adaga gasta (1d4)."], ["Bilhete amassado", "carta", 0.1, 1, 0, "Um recado dobrado que estava com {N}."]];
+  const H = [["Moeda de ouro", "moedas", 0.8, "moedas", 0.01, ""], ["Poção de cura", "pocao", 0.14, 1, 0.25, "Recupera 2d4+2 PV."], ["Ração de viagem (1 dia)", "racao", 0.25, 1, 0.9, ""], ["Adaga enferrujada", "adaga", 0.12, 1, 0.5, "Adaga gasta (1d4)."], ["Bilhete amassado", "carta", 0.1, 1, 0, "Um recado dobrado que estava com {N}."], ["Flechas", "flecha", 0.25, "2d4", 0.05, "Flechas ainda aproveitáveis (munição de arco)."]];
   const ANIMAL = [["Pele de {N}", "pele", 0.6, 1, 2, "Pode ser vendida no mercado."], ["Presa de {N}", "presa", 0.45, "1d2", 0.05, ""]];
   const TAB = {
     goblin: H, orc: H, humano: H, vampiro: [["Moeda de ouro", "moedas", 0.9, "moedas", 0.01, ""], ["Gema escura", "gema", 0.3, 1, 0.01, "Vale bom dinheiro."], ...H.slice(1)], reptil: [["Escamas de {N}", "escama", 0.5, "1d3", 0.1, ""], ...H.slice(0, 3)],
     bruto: [["Moeda de ouro", "moedas", 0.85, "moedas", 0.01, ""], ["Presa de {N}", "presa", 0.4, 1, 0.1, ""], ["Poção de cura", "pocao", 0.18, 1, 0.25, "Recupera 2d4+2 PV."]],
     demonio: [["Moeda de ouro", "moedas", 0.5, "moedas", 0.01, ""], ["Chifre de {N}", "presa", 0.5, 1, 0.2, ""], ["Gema escura", "gema", 0.2, 1, 0.01, ""]],
-    caveira: [["Osso", "osso", 0.7, "1d3", 0.2, ""], ["Moeda de ouro", "moedas", 0.35, "moedas", 0.01, ""]], zumbi: [["Osso", "osso", 0.5, 1, 0.2, ""], ["Moeda de ouro", "moedas", 0.3, "moedas", 0.01, ""], ["Bilhete amassado", "carta", 0.08, 1, 0, "Restos de um bilhete antigo que estava com {N}."]],
+    caveira: [["Osso", "osso", 0.7, "1d3", 0.2, ""], ["Moeda de ouro", "moedas", 0.35, "moedas", 0.01, ""], ["Flechas", "flecha", 0.2, "1d6", 0.05, "Flechas antigas, ainda aproveitáveis."]], zumbi: [["Osso", "osso", 0.5, 1, 0.2, ""], ["Moeda de ouro", "moedas", 0.3, "moedas", 0.01, ""], ["Bilhete amassado", "carta", 0.08, 1, 0, "Restos de um bilhete antigo que estava com {N}."]],
     espectro: [["Essência espectral", "gosma", 0.5, 1, 0.1, "Brilha fraco no escuro."]],
     lobo: ANIMAL, urso: ANIMAL, felino: ANIMAL, rato: [["Rabo de {N}", "presa", 0.5, 1, 0.05, ""]], touro: [["Couro de {N}", "pele", 0.6, 1, 3, ""], ["Chifre de {N}", "presa", 0.4, 1, 0.4, ""]],
     aranha: [["Seda de aranha", "seda", 0.65, "1d2", 0.1, ""], ["Glândula de veneno", "gosma", 0.35, 1, 0.1, "Usada por boticários."]], inseto: [["Carapaça de {N}", "escama", 0.5, 1, 0.5, ""], ["Glândula de veneno", "gosma", 0.25, 1, 0.1, ""]],
@@ -6330,7 +6331,7 @@ const SAQUE_CB = (() => {
     const l = cb?.saque?.get(`${x},${y}`); if (!l) return "";
     return `<span class="saque-chao" title="${esc(l.map(i => i.nome).join(", "))}">${l.slice(0, 2).map((i, n) => `<span class="sq-i sq-${n}">${icone(i.icone)}</span>`).join("")}${l.length > 2 ? `<b class="sq-n">+${l.length - 2}</b>` : ""}</span>`;
   }
-  return { iniciar, pegar, sair, celula, icone };
+  return { iniciar, pegar, sair, celula, icone, sortear };
 })();
 
 /* =====================================================================
