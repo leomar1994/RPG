@@ -7202,7 +7202,7 @@ function renderCb() {
     if (e !== P && e.emboscada && escondidoDe(e, P)) return "";
     if (e !== P && escondidoDe(e, P)) return `<div class="cb-card escondido ${e === vez ? "vez" : ""}"><span class="tkn">🌿</span><div><b>${esc(e.letra)} · escondido</b><div class="dica">Some nas áreas escuras. Use 👁 Procurar (Percepção) para achar.</div></div></div>`;
     return `<div class="cb-card ${pv <= 0 ? "morto" : ""} ${e === vez ? "vez" : ""}">${imgToken(e) ? `<img src="${imgToken(e)}" alt="">` : `<span class="tkn">${esc(e.letra)}</span>`}` +
-      `<div><b>${esc(e === P ? ficha.nome : e.letra + " · " + nomeCb(e))}</b><div class="dica">${pv}/${max} PV${e === P ? " · CA " + caBase() : ""}${e !== P && e.info?.ca ? " · CA " + e.ca : ""}${e !== P && e.info?.tipo ? " · " + (e.tipo || inferirTipo(e.nome)) : ""}${e.cond ? " · " + ({ dormir: "😴 dormindo", paralisar: "⛓ preso", debilitar: "😵 debilitado", enfeiticar: "💫 enfeitiçado" }[e.cond.c] || "") : ""}</div><div class="cb-pv"><span style="width:${max ? pv / max * 100 : 0}%"></span></div></div></div>`;
+      `<div><b>${esc(e === P ? ficha.nome : e.letra + " · " + nomeCb(e))}</b><div class="dica">${pv}/${max} PV${e === P ? " · CA " + caBase() : ""}${e !== P && e.info?.ca ? " · CA " + e.ca : ""}${e !== P && e.info?.tipo ? " · " + (e.tipo || inferirTipo(e.nome)) : ""}${e.medo ? " · " + (e.medo.panico ? "😱 em pânico" : "😠 amedrontado") + ` (${Math.max(0, e.medo.turnos)} t)` : ""}${e.desarmado ? " · 🗡 desarmado" : ""}${e.cond ? " · " + ({ dormir: "😴 dormindo", paralisar: "⛓ preso (perde o turno)", debilitar: "😵 debilitado", enfeiticar: "💫 enfeitiçado" }[e.cond.c] || "") : ""}</div><div class="cb-pv"><span style="width:${max ? pv / max * 100 : 0}%"></span></div></div></div>`;
   }).join("");
   ["cb-correr", "cb-fim", "cb-fugir"].forEach(id => $(id).disabled = !minhaVez);
   $("cb-procurar").disabled = !minhaVez || !cb.acao;
@@ -7269,7 +7269,20 @@ async function avancarCb() {
     cb.i = (cb.i + 1) % cb.ordem.length; if (cb.i === 0) cb.rodada++;
     const e = cb.ordem[cb.i]; if (e.hp <= 0) continue;
     if (e === cb.ents[0]) { cb.mov = Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5); cb.mov = Math.max(0, cb.mov - REGRAS.penForca()); if (e.caido) { cb.mov = Math.floor(cb.mov / 2); e.caido = false; logCb("🧎 Você estava caído: gasta metade do movimento para se levantar."); } cb.base = cb.mov; cb.acao = true; cb.esquiva = false; iniciarTurnoJogador(); renderCb(); setTimeout(() => centrarNoJogador(), 60); return; }
-    if (e.cond && e.cond.turnos > 0 && e.cond.c !== "debilitar") { e.cond.turnos--; logCb(`${nomeCb(e)} está ${e.cond.c === "dormir" ? "dormindo" : e.cond.c === "enfeiticar" ? "enfeitiçado" : "imobilizado"} e perde o turno.`); if (!e.cond.turnos) e.cond = null; renderCb(); await esperar(350); continue; }
+    if (e.cond && e.cond.turnos > 0 && e.cond.c !== "debilitar") { e.cond.turnos--; logCb(`${nomeCb(e)} está ${e.cond.c === "dormir" ? "dormindo" : e.cond.c === "enfeiticar" ? "enfeitiçado" : e.caido ? "caído no chão" : "imobilizado"} e perde o turno.`); if (!e.cond.turnos) e.cond = null; renderCb(); await esperar(350); continue; }
+    if (e.medo) {                                                             // amedrontado/pânico: dura poucos turnos DELE e depois passa
+      const P0 = cb.ents[0]; e.medo.turnos--;
+      if (e.medo.panico) {
+        logCb(`😱 ${nomeCb(e)} está em pânico e foge!`);
+        for (let m = e.mov; m > 0; m--) {
+          const pass = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([dx, dy]) => ({ x: e.x + dx, y: e.y + dy })).filter(q => livreCb(q.x, q.y)).sort((a, b) => distCb(b, P0) - distCb(a, P0))[0];
+          if (!pass || distCb(pass, P0) <= distCb(e, P0)) break;
+          e.x = pass.x; e.y = pass.y; aoMover(e); renderCb(); await esperar(250);
+        }
+        if (e.medo.turnos <= 0) { e.medo = null; logCb(`💪 ${nomeCb(e)} recupera a coragem.`); }
+        renderCb(); await esperar(350); continue;
+      }
+    }
     if (e.regen && e.hp < e.max && !e.semRegen) { const c = Math.min(e.regen, e.max - e.hp); e.hp += c; logCb(`${nomeCb(e)} regenera ${c} PV.`); }
     renderCb(); await esperar(500);
     const P = cb.ents[0], alcQ = Math.max(1, Math.round(e.alc / 1.5));
@@ -7281,7 +7294,7 @@ async function avancarCb() {
       else logCb(escondidoDe(e, P) ? `🌿 Algo vasculha as sombras (Percepção ${per} contra CD ${cdP}), mas não te acha.` : `🌿 ${nomeCb(e)} procura você (Percepção ${per} contra CD ${cdP}), mas não te acha.`);
       renderCb(); await esperar(650); continue;
     }
-    for (let m = e.mov; m > 0 && distCb(e, P) > alcQ; m--) {
+    for (let m = e.medo ? 0 : e.mov; m > 0 && distCb(e, P) > alcQ; m--) {   // amedrontado não se aproxima
       const pass = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([dx, dy]) => ({ x: e.x + dx, y: e.y + dy })).filter(q => livreCb(q.x, q.y)).sort((a, b) => distCb(a, P) - distCb(b, P))[0];
       if (!pass || distCb(pass, P) >= distCb(e, P)) break;
       e.x = pass.x; e.y = pass.y; aoMover(e); renderCb(); await esperar(250);
@@ -7296,6 +7309,7 @@ async function avancarCb() {
         if (n < (e.mult || 1) - 1) { cb.fx.set(e, { atq: P }); cb.fx.set(P, { dano: d1 }); renderCb(); await esperar(450); }
       }
       if (e.cond?.c === "debilitar") { e.cond.turnos--; if (e.cond.turnos <= 0) e.cond = null; } e.desvProx = false;
+      if (e.medo && e.medo.turnos <= 0) { e.medo = null; logCb(`💪 ${nomeCb(e)} recupera a coragem.`); }
       if (emboscada) revelar(e);
       cb.fx.set(e, { atq: P }); cb.fx.set(P, { dano }); renderCb(); await esperar(650);
     } else {
@@ -8663,7 +8677,7 @@ function modoJogador(alvo, desv) {                       // vantagem / desvantag
   return v && !d ? "vant" : d && !v ? "desv" : null;
 }
 const modoInimigo = e => HABIL.modoInimigo(modoInimigoBase(e));
-const modoInimigoBase = e => (efAtivos("desvIni").length || cb.esquiva || e.cond?.c === "debilitar" || e.desvProx) ? "desv" : ((cb.surpresaIni && cb.rodada <= 1) || (cb.ents[0].caido && distCb(e, cb.ents[0]) <= 1) || (e.matilha && vivosCb().some(o => o !== e && o !== cb.ents[0] && distCb(o, cb.ents[0]) <= 1))) ? "vant" : null;
+const modoInimigoBase = e => (efAtivos("desvIni").length || cb.esquiva || e.cond?.c === "debilitar" || (e.medo && !e.medo.panico) || e.desvProx) ? "desv" : ((cb.surpresaIni && cb.rodada <= 1) || (cb.ents[0].caido && distCb(e, cb.ents[0]) <= 1) || (e.matilha && vivosCb().some(o => o !== e && o !== cb.ents[0] && distCb(o, cb.ents[0]) <= 1))) ? "vant" : null;
 const somaDados = (d, up, k) => { if (!up || k <= 0 || typeof up !== "string") return d; const a = String(d).match(/^(\d+)d(\d+)(.*)$/), b = String(up).match(/^(\d+)d(\d+)$/); if (!a || !b || a[2] !== b[2]) return d; return `${Number(a[1]) + Number(b[1]) * k}d${a[2]}${a[3]}`; };
 const escalaTruque = d => { const l = ficha.nivel || 1, n = l >= 17 ? 4 : l >= 11 ? 3 : l >= 5 ? 2 : 1; return String(d).replace(/^(\d+)d/, (m, q) => `${Number(q) * n}d`); };
 const alvosVivos = () => vivosCb().filter(e => e !== cb.ents[0]);
@@ -8867,7 +8881,18 @@ async function acaoTaticaBase(tipo, alvo) {
       if (t.ok) { alvo.caido = true; alvo.cond = { c: "paralisar", turnos: 1 }; logCb(`💪 ${nomeCb(alvo)} cai no chão: perde o próximo turno e seu próximo ataque tem vantagem.`); } else logCb(`💪 ${nomeCb(alvo)} não se move.`);
     } else if (tipo === "intimidacao") {
       t = await testeCb("intimidacao", `Intimidação (${nomeCb(alvo)})`, dcAlvo);
-      if (t.ok) { alvo.cond = { c: "debilitar", turnos: 3 }; logCb(`😠 ${nomeCb(alvo)} hesita: ataca com desvantagem por 3 turnos.`); } else logCb(`😠 ${nomeCb(alvo)} ri da sua ameaça.`);
+      if (t.ok) {
+        const panico = alvo.hp <= alvo.max / 2 || t.total >= dcAlvo + 5 || t.r === 20;     // muito ferido ou ameaça muito convincente: foge
+        alvo.medo = { turnos: panico ? 2 : 3, panico };
+        logCb(panico ? `😱 ${nomeCb(alvo)} entra em PÂNICO: foge de você por 2 turnos, sem atacar, e depois recupera a coragem.` : `😠 ${nomeCb(alvo)} fica AMEDRONTADO por 3 turnos: não chega mais perto e ataca com desvantagem.`);
+      } else logCb(`😠 ${nomeCb(alvo)} ri da sua ameaça.`);
+    } else if (tipo === "desarmar") {
+      if (!/humanoide/i.test(String(alvo.tipo || inferirTipo(alvo.nome)))) { logCb(`🗡 ${nomeCb(alvo)} ataca com garras, presas ou o corpo: não há arma para tirar.`); }
+      else if (alvo.desarmado) logCb(`🗡 ${nomeCb(alvo)} já está desarmado.`);
+      else {
+        t = await testeCb("atletismo", `Atletismo (desarmar ${nomeCb(alvo)})`, dcAlvo + 1);
+        if (t.ok) { alvo.desarmado = true; alvo.danoOrig = alvo.dano; alvo.dano = "1"; logCb(`🗡 A arma de ${nomeCb(alvo)} voa longe! Ele luta desarmado (dano 1) pelo resto do combate.`); } else logCb(`🗡 ${nomeCb(alvo)} segura firme a arma.`);
+      }
     } else if (tipo === "enganacao") {
       t = await testeCb("enganacao", `Enganação (finta contra ${nomeCb(alvo)})`, dcAlvo);
       if (t.ok) { cb.vantProx = true; logCb(`🎭 A finta funciona: vantagem no próximo ataque.`); } else logCb("🎭 A finta não engana ninguém.");
@@ -8974,7 +8999,8 @@ function abrirPainel(qual) {
     A(`🤸 Acrobacia (${sinal(bonusPericia("acrobacia"))}) — esquiva ágil`, () => acaoTatica("acrobacia"));
     A(`🔎 Investigação (${sinal(bonusPericia("investigacao"))}) — revela CA e +2 no ataque`, () => acaoTatica("investigacao"));
     A(`💪 Atletismo (${sinal(bonusPericia("atletismo"))}) — derrubar um inimigo adjacente…`, () => painelEscolherAlvo("Derrubar quem?", e => { if (distCb(cb.ents[0], e) > 1) return logCb("O alvo precisa estar adjacente."); acaoTatica("atletismo", e); }, "tatica"));
-    A(`😠 Intimidação (${sinal(bonusPericia("intimidacao"))}) — deixa o alvo hesitante…`, () => painelEscolherAlvo("Intimidar quem?", e => acaoTatica("intimidacao", e), "tatica"));
+    A(`🗡 Desarmar (Atletismo ${sinal(bonusPericia("atletismo"))}) — tira a arma de um humanoide adjacente…`, () => painelEscolherAlvo("Desarmar quem?", e => { if (distCb(cb.ents[0], e) > 1) return logCb("O alvo precisa estar adjacente."); acaoTatica("desarmar", e); }, "tatica"));
+    A(`😠 Intimidação (${sinal(bonusPericia("intimidacao"))}) — amedronta o alvo; se estiver muito ferido, ele foge em pânico…`, () => painelEscolherAlvo("Intimidar quem?", e => acaoTatica("intimidacao", e), "tatica"));
     A(`🎭 Enganação (${sinal(bonusPericia("enganacao"))}) — finta: vantagem no ataque…`, () => painelEscolherAlvo("Enganar quem?", e => acaoTatica("enganacao", e), "tatica"));
     A(`🩹 Medicina (${sinal(bonusPericia("medicina"))}) — primeiros socorros (1× por combate)`, () => acaoTatica("medicina"));
     p.append(btn("✖ Fechar", fecharPainel));
