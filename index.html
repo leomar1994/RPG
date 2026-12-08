@@ -4389,6 +4389,7 @@ const HABIL = (() => {
   // ---------- descansos ----------
   let ultRec = { curto: 0, longo: 0 };
   function descanso(tipo) {
+    if (tipo === "longo" && ficha) ficha.salvasDoDia = 0;                 // a CD das salvaguardas volta ao normal
     if (!ficha?.id) return; if (Date.now() - ultRec[tipo] < 4000) return; ultRec[tipo] = Date.now();
     const h = est(); let algo = false;
     for (const d of DADOS[C()] || []) { if (!d.usos || !h.usos[d.id]) continue; const rec = typeof d.rec === "function" ? d.rec() : d.rec; if (tipo === "longo" || rec === "curto") { delete h.usos[d.id]; algo = true; } }
@@ -4786,7 +4787,7 @@ function descansoLongoLocal() {                         // descanso longo tranqu
     if ((ficha.desdeDescanso ?? 99) < 6 || Math.random() < 0.15) return false;   // descansou agora há pouco, ou algo pode interromper: a IA narra
     const cura = ficha.vidaMaxima - ficha.vidaAtual;
     if (cura > 0) aplicarVida({ variacao: cura, motivo: "descanso longo" });
-    ficha.desdeDescanso = 0; ficha.curtosHoje = 0;
+    ficha.desdeDescanso = 0; ficha.curtosHoje = 0; ficha.salvasDoDia = 0;
     const frases = ["Você monta acampamento, reveza a vigília com o próprio cansaço e dorme oito horas sem ser incomodado.", "A noite passa em silêncio. Você acorda dolorido, mas inteiro e descansado.", "Você encontra um canto abrigado e dorme profundamente. Nada perturba o seu sono."];
     addMsg(`😴 ${frases[Math.floor(Math.random() * frases.length)]} Vida, magias e habilidades recuperadas.`, "sistema");
     notasParaIA.push(`[APLICATIVO: o personagem fez um descanso longo de 8 horas sem interrupção; vida cheia (${ficha.vidaAtual}/${ficha.vidaMaxima}), magias e habilidades recuperadas.]`);
@@ -4901,6 +4902,8 @@ async function executarTeste({ pericia_atributo, cd, motivo }) {
   const base = calcularBonus(pericia_atributo), rotulo = base.rotulo, conhecido = base.conhecido;
   const resist = /^(resist|salvaguarda)/.test(norm(rotulo)) || /^(resist|salvaguarda)/.test(norm(pericia_atributo));
   cd = ajustarCD(cd, pericia_atributo, resist);
+  const humano = typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO, cdBase = cd, nSalvas = ficha.salvasDoDia || 0;
+  if (resist && !humano) { cd = Math.min(30, cd + 2 * nSalvas); ficha.salvasDoDia = nSalvas + 1; }   // regra da casa: cada salvaguarda seguida sobe a CD em +2 (zera no descanso longo)
   const traco = null;
   const hb = (() => { try { return HABIL.bonusTeste(pericia_atributo, resist); } catch (e) { return { bonus: 0, notas: [] }; } })();   // habilidades de classe
   const vant = !!traco || hb.modo === "vant";
@@ -4928,7 +4931,7 @@ async function executarTeste({ pericia_atributo, cd, motivo }) {
   $("resultado").className = sucesso ? "sucesso" : "falha";
   await esperar(2600);
   fecharDado();
-  addMsg(`🎲 ${pericia_atributo}: ${dado} ${sinal} ${Math.abs(bonus)} = ${total} contra CD ${cd} — ${g.rotulo}${g.extra ? ` (${g.extra})` : ""}`, "sistema");
+  addMsg(`🎲 ${pericia_atributo}: ${dado} ${sinal} ${Math.abs(bonus)} = ${total} contra CD ${cd}${cd !== cdBase ? ` (CD base ${cdBase} +${cd - cdBase}: ${nSalvas} salvaguarda(s) desde o último descanso longo)` : ""} — ${g.rotulo}${g.extra ? ` (${g.extra})` : ""}`, "sistema");
   try { CODEX.log("teste", `${pericia_atributo} CD ${cd}: ${total} — ${sucesso ? "sucesso" : "falha"} (${motivo || ""})`, { pericia: pericia_atributo, cd, sucesso }); } catch (e) {}
 
   let avisoApp = ""; try { avisoApp = COMBATE_AUTO.aposTeste({ pericia: pericia_atributo, motivo, sucesso }); } catch (e) { console.warn(e); }
@@ -6880,7 +6883,7 @@ function descansoLongoPago(motivo) {                     // aplica as regras do 
   ficha.cochilos = null;                                 // dormiu de verdade: os cochilos grátis voltam
   try { MAGIA.descansoLongo(); } catch (e) {} try { HABIL.descanso("longo"); } catch (e) {}
   const cura = ficha.vidaMaxima - ficha.vidaAtual; if (cura > 0) aplicarVida({ variacao: cura, motivo });
-  ficha.desdeDescanso = 0; ficha.curtosHoje = 0; try { FOME.descanso(true); } catch (e) {} try { mostrarFicha(); } catch (e) {}
+  ficha.desdeDescanso = 0; ficha.curtosHoje = 0; ficha.salvasDoDia = 0; try { FOME.descanso(true); } catch (e) {} try { mostrarFicha(); } catch (e) {}
 }
 function descansoCurtoApp(onde, naTaverna) {             // até 2 por dia (na taverna o limite é por taverna): recupera 1/4 da vida máxima
   if (!naTaverna && (ficha.curtosHoje || 0) >= 2) return "Você já descansou o quanto dava hoje: só um descanso longo vai ajudar agora.";
