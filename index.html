@@ -1283,6 +1283,8 @@ FUNÇÕES (use sempre; nunca narre o resultado no lugar delas):
 - alterar_vida: SEMPRE que o personagem sofrer dano (armadilha, queda, golpe, veneno) ou se curar. variacao negativa para dano (1d6 a 2d6 nos níveis 1 a 5, ex.: -4) e motivo. Se a narração diz que ele se feriu, a função DEVE ser chamada.
 - conceder_xp: ao fim de combate, enigma ou missão. atualizar_inventario: item ganho, perdido ou consumido. iniciar_combate: quando uma luta começar (sem narrar a luta). registrar_mapa_local: ao apresentar vila ou cidade. mudar_local: sempre que o personagem chegar a um lugar (nome estável; saidas = lugares ligados). registrar_fato: mudança permanente. alterar_morto: corpo do MUNDO que mudou. saquear_morto: o jogador pega item de um corpo. Obedeça o bloco MUNDO PERSISTENTE.
 Depois de um teste, narre exatamente o VEREDITO recebido em no máximo 2 parágrafos curtos (sucesso com complicação = consegue mas a complicação acontece; falha com avanço = não consegue mas ganha o que foi indicado; falha = custo ou dano); se vier sucesso_excepcional, acrescente UMA dica extra concreta, sem citar números nem bônus. Nunca decida ações do jogador nem invente números de vida. Vida 0 = caído: 1 frase, sem opções (o app decide entre poção e morte definitiva); se o app avisar que morreu, narre a morte em 2 frases.`;
+// Separa as regras (iguais em toda jogada) da situação atual: no Claude, só a parte fixa vai para o cache e custa ~10%.
+const MARCA_DINAMICO = "\n\n=== SITUAÇÃO ATUAL (muda a cada jogada) ===\n\n";
 function enxugar(c) {
   const t = c.systemInstruction?.parts?.[0]?.text || "";
   if (!t.startsWith(SYSTEM_PROMPT)) return c;            // só o Mestre IA do modo solo/grupo usa a versão curta
@@ -2413,7 +2415,7 @@ function addMsg(texto, tipo) {
   if (!caixaAtual) document.querySelectorAll(".opcoes").forEach(e => e.remove());   // só as opções da última narração ficam ativas
   if (caixaAtual) $("chat").insertBefore(d, caixaAtual); else $("chat").appendChild(d);
   // a IA mandou menos de 4 opções: pede à IA (tarefa leve) as que faltam, tiradas desta narração; as genéricas só se a IA falhar
-  const faltam = tipo === "mestre" && !restaurando && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando() && !chatLivre() && !cb?.ativo
+  const faltam = tipo === "mestre" && !restaurando && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO) && !salaAguardando() && !chatLivre() && !cb?.ativo
     && !(typeof SEM_IA_MESA !== "undefined" && SEM_IA_MESA) && typeof texto === "string" && texto.length > 40 ? Math.max(0, 4 - opcoes.length) : 0;
   if (!faltam && tipo === "mestre" && opcoes.length && opcoes.length < 3 && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando())
     for (const p of OPCOES_GENERICAS) if (opcoes.length < 3) opcoes.push(p);   // sem como pedir à IA: completa
@@ -2518,7 +2520,8 @@ function paraOpenAI(corpo, modelo, orc = true) {
   const teto = orc ? MAX_TOKENS : 1300, pensa = /gpt-oss|gemini-(?:2\.5|[3-9])|qwen3|qwq|deepseek-r1|r1-distill|magistral|think|reason/i.test(modelo);
   const req = { model: modelo, messages: msgs, max_tokens: corpo.maxTokens ? Math.min(teto, corpo.maxTokens + (pensa ? 700 : 0)) : teto };   // Groq/Cerebras contam o máximo pedido no limite por minuto
   if (!orc && /gpt-oss/i.test(modelo)) req.reasoning_effort = "low";
-  if (!orc && /^(models\/)?gemini-(3|[4-9])/i.test(modelo)) req.reasoning_effort = "low";   // Gemini 3+: pensa pouco = responde rápido (aceita none/low/medium/high)
+  if (!orc && /^(models\/)?gemini-(3|[4-9])/i.test(modelo)) req.reasoning_effort = "low";
+  if (!orc && /^(models\/)?gemini-2\.5-flash(?!-lite)/i.test(modelo)) req.reasoning_effort = "none";   // 2.5 Flash pensa por padrão e o raciocínio é cobrado: desliga   // Gemini 3+: pensa pouco = responde rápido (aceita none/low/medium/high)
   if (orc) req.reasoning = { effort: "low" };   // raciocínio curto: respostas mais rápidas e sem esgotar o limite
   const decls = corpo.tools?.flatMap(t => t.functionDeclarations || []) || [];
   if (decls.length) req.tools = decls.map(d => ({ type: "function", function: { name: d.name, description: d.description, parameters: esquemaMinusculo(d.parameters) } }));
@@ -2634,7 +2637,11 @@ const CLAUDE = {
     }
     while (msgs.length && msgs[0].role !== "user") msgs.shift();
     const p = { model: req.model, max_tokens: req.max_tokens || 1300, messages: msgs };
-    if (sistema) p.system = [{ type: "text", text: sistema, cache_control: { type: "ephemeral" } }];
+    if (sistema) {
+      const i = sistema.indexOf(MARCA_DINAMICO);
+      p.system = i > 0 ? [{ type: "text", text: sistema.slice(0, i), cache_control: { type: "ephemeral" } }, { type: "text", text: sistema.slice(i).trim() }]
+                       : [{ type: "text", text: sistema, cache_control: { type: "ephemeral" } }];
+    }
     if (req.tools?.length) { p.tools = req.tools.map(t => ({ name: t.function.name, description: t.function.description || "", input_schema: t.function.parameters || { type: "object", properties: {} } })); p.tools[p.tools.length - 1].cache_control = { type: "ephemeral" }; }
     return p;
   },
@@ -2656,7 +2663,8 @@ function contextoCurto(c) {
 function corpoPara(x, corpo, reserva) {                    // o que cada provedor recebe
   if (x.local) return x.ctx >= 24000 ? corpo : reduzirParaLimite(reserva ? enxugar(corpo) : corpo, Math.round(x.ctx * 0.7));
   if (x.orc) return reserva ? enxugar(corpo) : corpo;     // OpenRouter conta PEDIDOS, não tokens
-  if (x.prov === "gemini" || x.prov === "mistral" || x.prov === "sambanova" || x.prov === "anthropic") return reduzirParaLimite(reserva ? enxugar(corpo) : corpo, 30000);   // Gemini aceita muito texto por minuto
+  if (x.prov === "gemini" || x.prov === "mistral" || x.prov === "sambanova" || x.prov === "anthropic")   // cobram por token: bestiário e mapas em forma curta (nomes e ids)
+    return reduzirParaLimite(contextoCurto(reserva ? enxugar(corpo) : corpo), x.prov === "anthropic" ? 14000 : 30000);
   // Groq / Cerebras: limite de tokens por minuto (6 a 12 mil). Prompt completo só se couber; senão versão enxuta e funções curtas
   corpo = contextoCurto(corpo);
   const alvo = modeloMinimo.has(x.id) ? 2600 : 3600;    // o limite por minuto do Groq conta também a resposta: 3600 + 1300 cabe nos 6–8 mil
@@ -3538,7 +3546,7 @@ async function chamarIAInterna() {
   iaDesde = Date.now();
   try {
     const dados = await chamarAPI({ principal: true,
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT + "\n\n" + (CENA.contexto() ? CENA.contexto() + "\n\n" : "") + (HABIL.contexto() ? HABIL.contexto() + "\n\n" : "") + contextoGrupo() + (resumoCampanha ? "\n\nRESUMO DA CAMPANHA (fatos principais até agora; mantenha a coerência com eles):\n" + resumoCampanha : "") + resumoRetomada + contextoAventura() + contextoCemiterio() + Mundo.contexto() + CODEX.contexto() + avisoHomonimo() }] },
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT + MARCA_DINAMICO + (CENA.contexto() ? CENA.contexto() + "\n\n" : "") + (HABIL.contexto() ? HABIL.contexto() + "\n\n" : "") + contextoGrupo() + (resumoCampanha ? "\n\nRESUMO DA CAMPANHA (fatos principais até agora; mantenha a coerência com eles):\n" + resumoCampanha : "") + resumoRetomada + contextoAventura() + contextoCemiterio() + Mundo.contexto() + CODEX.contexto() + avisoHomonimo() }] },
       tools: FERRAMENTAS,
       contents: recorteDeHistorico(historico)
     }, $("chat"));
