@@ -1211,7 +1211,7 @@ function obterChave() {                                  // sem chave: abre o as
 
 // Prompt de Sistema completo (já incluso). Edite aqui para mudar o comportamento do Mestre.
 const SYSTEM_PROMPT = `Você é o Mestre de um jogo de D&D 5e (Dungeons & Dragons, 5ª edição). Narre em português do Brasil, em segunda pessoa, com tom imersivo, mas seja o MAIS RESUMIDO possível, ordenando por importância: diga primeiro o que muda a situação (perigo, pista, resultado da ação, quem fala e o que quer) e omita o resto. Sem enfeites nem repetição do que o jogador já sabe, mas nunca corte informação necessária para ele decidir. Não há número fixo de linhas: use só o que a cena exige (costuma bastar 2 a 4 frases curtas).
-OPÇÕES DE AÇÃO: ao final de toda narração em que o jogador precise agir, escreva uma linha contendo somente OPÇÕES: e, abaixo, de 3 a 4 linhas numeradas no formato "1) ação curta" (até 8 palavras cada). O jogador NÃO digita: ele só escolhe entre as suas opções, então inclua sempre as ações mais úteis (falar, investigar, avançar, lutar, fugir, usar item) e nunca deixe de dar opções. Dê ações simples e diretas (falar, olhar, andar, atacar, usar um item, fugir) para guiar o jogador sem exigir planos complexos. Cada opção é uma única ação. Quando a ação exigir um teste de dado, coloque a perícia ou atributo e a CD entre parênteses no fim da opção, ex.: "2) Seguir os rastros até a mata (Sobrevivência CD 12)", "3) Escalar o muro (Atletismo CD 15)", "4) Convencer o guarda (Persuasão CD 13)"; ações sem teste ficam sem parênteses. O aplicativo rola esse dado sozinho quando o jogador escolhe a opção e manda a ação com "[TESTE JÁ ROLADO PELO APLICATIVO: …]": nesse caso NÃO chame solicitar_teste_dado, apenas narre a consequência do resultado (sucesso, falha ou crítico). Mensagens com "[APLICATIVO: …]" informam o que o app já resolveu (poção, descanso): considere como fato, sem chamar funções para repetir. Não explique as opções, não repita a narração nelas e não escreva "O que você faz?" além delas. O jogador também pode digitar outra ação livre. Não escreva OPÇÕES quando estiver pedindo um teste de dado. Nunca quebre a imersão nem fale de regras, funções ou código.
+OPÇÕES DE AÇÃO: ao final de toda narração em que o jogador precise agir, escreva uma linha contendo somente OPÇÕES: e, abaixo, EXATAMENTE 4 linhas numeradas no formato "1) ação curta" (até 8 palavras cada). O jogador NÃO digita: ele só escolhe entre as suas opções, então nunca deixe de dar as 4. AS OPÇÕES TÊM DE SAIR DA NARRAÇÃO QUE VOCÊ ACABOU DE ESCREVER: cada uma cita algo concreto dessa cena (o NPC pelo nome, o objeto, a porta, a trilha, a criatura, a pista, o pedido que alguém fez) e é uma reação natural ao que acabou de acontecer. Proibido usar opções genéricas que serviriam para qualquer cena, como "Observar o ambiente", "Seguir adiante com cautela", "Ficar em guarda" ou "Falar com quem estiver por perto". Varie o tipo: em geral uma de conversa, uma de investigação, uma de movimento e uma arriscada ou de ação (lutar, fugir, usar item), sempre ligadas à cena. Dê ações simples e diretas (falar, olhar, andar, atacar, usar um item, fugir) para guiar o jogador sem exigir planos complexos. Cada opção é uma única ação. Quando a ação exigir um teste de dado, coloque a perícia ou atributo e a CD entre parênteses no fim da opção, ex.: "2) Seguir os rastros até a mata (Sobrevivência CD 12)", "3) Escalar o muro (Atletismo CD 15)", "4) Convencer o guarda (Persuasão CD 13)"; ações sem teste ficam sem parênteses. O aplicativo rola esse dado sozinho quando o jogador escolhe a opção e manda a ação com "[TESTE JÁ ROLADO PELO APLICATIVO: …]": nesse caso NÃO chame solicitar_teste_dado, apenas narre a consequência do resultado (sucesso, falha ou crítico). Mensagens com "[APLICATIVO: …]" informam o que o app já resolveu (poção, descanso): considere como fato, sem chamar funções para repetir. Não explique as opções, não repita a narração nelas e não escreva "O que você faz?" além delas. O jogador também pode digitar outra ação livre. Não escreva OPÇÕES quando estiver pedindo um teste de dado. Nunca quebre a imersão nem fale de regras, funções ou código.
 
 TAMANHO: no máximo 4 frases curtas (cerca de 70 palavras) por narração, mais as opções. Vá direto ao ponto, sem preâmbulo nem floreio, e SEMPRE termine a última frase: se faltar espaço, corte detalhes do começo ou do meio, nunca deixe uma frase pela metade.
 
@@ -1277,7 +1277,7 @@ VIDA:
 
 // Versão curta do prompt para as IAs reservas (limites pequenos, seguem pior um texto longo): respostas diretas, opções e funções sempre.
 const SYSTEM_ENXUTO = `Você é o Mestre de D&D 5e (português do Brasil, segunda pessoa). MODO ENXUTO: seja DIRETO, seja o MAIS RESUMIDO possível, ordenando por importância: diga primeiro o que muda a situação (perigo, pista, resultado da ação, quem fala e o que quer) e omita o resto. Nunca corte informação necessária para ele decidir. TAMANHO: no máximo 4 frases curtas (cerca de 70 palavras) por narração, mais as opções. Vá direto ao ponto, sem preâmbulo nem floreio, e SEMPRE termine a última frase: se faltar espaço, corte detalhes do começo ou do meio, nunca deixe uma frase pela metade.
-OBRIGATÓRIO: toda resposta que não chame função termina com uma linha só "OPÇÕES:" e, abaixo, 3 a 4 linhas "1) ação curta" (até 8 palavras cada), com a perícia e a CD entre parênteses quando a ação pedir teste, ex.: "1) Seguir os rastros (Sobrevivência CD 13)". A perícia tem de combinar com a ação (força bruta, quebrar, empurrar = Atletismo; esconder-se = Furtividade; abrir fechadura = Prestidigitação). CDs: 12 fácil, 15 média, 18 difícil, 20+ muito difícil; nunca abaixo de 12 (o aplicativo sobe CDs menores). Se a mensagem do jogador trouxer "[TESTE JÁ ROLADO PELO APLICATIVO", NÃO peça teste: narre o resultado.
+OBRIGATÓRIO: toda resposta que não chame função termina com uma linha só "OPÇÕES:" e, abaixo, EXATAMENTE 4 linhas "1) ação curta" (até 8 palavras cada), todas ligadas ao que a narração acabou de mostrar (nada de opções genéricas), com a perícia e a CD entre parênteses quando a ação pedir teste, ex.: "1) Seguir os rastros (Sobrevivência CD 13)". A perícia tem de combinar com a ação (força bruta, quebrar, empurrar = Atletismo; esconder-se = Furtividade; abrir fechadura = Prestidigitação). CDs: 12 fácil, 15 média, 18 difícil, 20+ muito difícil; nunca abaixo de 12 (o aplicativo sobe CDs menores). Se a mensagem do jogador trouxer "[TESTE JÁ ROLADO PELO APLICATIVO", NÃO peça teste: narre o resultado.
 FUNÇÕES (use sempre; nunca narre o resultado no lugar delas):
 - solicitar_teste_dado: ação arriscada ou incerta e armadilhas (pericia_atributo, cd 12/15/18/20, motivo). NUNCA para atacar: o ataque é rolado no tabuleiro, depois da iniciativa. Um teste por vez, no máximo 1 frase antes, sem narrar o desfecho e sem rolar dados.
 - alterar_vida: SEMPRE que o personagem sofrer dano (armadilha, queda, golpe, veneno) ou se curar. variacao negativa para dano (1d6 a 2d6 nos níveis 1 a 5, ex.: -4) e motivo. Se a narração diz que ele se feriu, a função DEVE ser chamada.
@@ -2377,6 +2377,19 @@ function extrairOpcoes(texto) {
   if (!antes || opcoes.length < 1) return null;
   return { texto: antes, opcoes };
 }
+const OPCOES_GENERICAS = ["🔍 Observar o ambiente", "🗣 Falar com quem estiver por perto", "➡ Seguir adiante com cautela", "🛡 Ficar em guarda e esperar"];
+// Pede à IA (modelo leve) opções de ação tiradas da última narração, quando o Mestre IA mandou menos de 4.
+async function gerarOpcoesDaCena(narracao, existentes, n) {
+  const sys = `Você sugere ações para um jogador de RPG de mesa (D&D 5e), em português do Brasil. Leia a narração e escreva exatamente ${n} ação(ões) que o personagem pode fazer AGORA, cada uma numa linha no formato "1) ação curta" (até 8 palavras). `
+    + `Cada ação tem de citar algo concreto DESTA narração (o NPC pelo nome, o objeto, o lugar, a criatura, a pista, o pedido que alguém fez). Proibido: ações genéricas que serviriam para qualquer cena (observar o ambiente, seguir adiante, ficar em guarda, falar com quem estiver por perto). `
+    + `Não repita as opções que já existem. Varie: conversa, investigação, movimento, ação arriscada. Quando a ação pedir teste, ponha a perícia e a CD no fim entre parênteses, ex.: "(Percepção CD 13)"; CD mínima 12. Responda só com as linhas numeradas.`;
+  const usuario = `NARRAÇÃO:\n${String(narracao).slice(-1800)}\n\nOPÇÕES QUE JÁ EXISTEM: ${existentes.length ? existentes.join(" | ") : "(nenhuma)"}`
+    + (typeof ficha !== "undefined" && ficha ? `\nPERSONAGEM: ${ficha.nome || ""} (${ficha.classe || ""}, nível ${ficha.nivel || 1})` : "");
+  const d = await chamarAPI({ leve: true, systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: usuario }] }] }, null);
+  const t = d?.candidates?.[0]?.content?.parts?.filter(p => p.text).map(p => p.text).join("\n") || "";
+  return t.split("\n").map(l => (l.match(/^\s*\**\s*(?:\d+|[-•*])[\).:\-]?\s+(.+?)\s*$/) || [])[1]).filter(Boolean)
+    .map(o => o.replace(/\*+/g, "").replace(/^["“]|["”]$/g, "").trim()).filter(o => o && o.length <= 90).slice(0, n);
+}
 function addMsg(texto, tipo) {
   let opcoes = [];                                       // opções de ação sugeridas pela IA (até 6), viram botões
   let padrao = false;
@@ -2394,19 +2407,39 @@ function addMsg(texto, tipo) {
   const caixaAtual = tipo === "sistema" ? $("chat").querySelector(".opcoes:last-child") : null;   // avisos do app (vida, XP, itens) não apagam as opções
   if (!caixaAtual) document.querySelectorAll(".opcoes").forEach(e => e.remove());   // só as opções da última narração ficam ativas
   if (caixaAtual) $("chat").insertBefore(d, caixaAtual); else $("chat").appendChild(d);
-  if (tipo === "mestre" && opcoes.length && opcoes.length < 3 && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando())
-    for (const p of ["🔍 Observar o ambiente", "➡ Seguir adiante com cautela", "🛡 Ficar em guarda e esperar"]) if (opcoes.length < 3) opcoes.push(p);   // a IA mandou poucas opções: completa
-  if (tipo === "mestre" && !opcoes.length && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando()) { opcoes = ["🔍 Observar o ambiente", "🗣 Falar com quem estiver por perto", "➡ Seguir adiante com cautela", "🛡 Ficar em guarda e esperar"]; padrao = true; }   // sem chat livre: nunca fica sem ação
+  // a IA mandou menos de 4 opções: pede à IA (tarefa leve) as que faltam, tiradas desta narração; as genéricas só se a IA falhar
+  const faltam = tipo === "mestre" && !restaurando && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando() && !chatLivre() && !cb?.ativo
+    && !(typeof SEM_IA_MESA !== "undefined" && SEM_IA_MESA) && typeof texto === "string" && texto.length > 40 ? Math.max(0, 4 - opcoes.length) : 0;
+  if (!faltam && tipo === "mestre" && opcoes.length && opcoes.length < 3 && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando())
+    for (const p of OPCOES_GENERICAS) if (opcoes.length < 3) opcoes.push(p);   // sem como pedir à IA: completa
+  if (!faltam && tipo === "mestre" && !opcoes.length && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando()) { opcoes = [...OPCOES_GENERICAS]; padrao = true; }   // sem chat livre: nunca fica sem ação
   if (tipo === "mestre" && opcoes.length && !(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO)) opcoes = opcoes.map(rotularOpcao);
   if (tipo === "mestre" && opcoes.length && !restaurando && !cb?.ativo && !(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO) && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE)) try { opcoes = COMBATE_AUTO.comAtacar(opcoes, texto); } catch (e) {}   // criatura ou interlocutor na cena: sempre há a opção de atacar
-  if (opcoes.length) {
+  if (opcoes.length || faltam) {
     const caixa = document.createElement("div");
     caixa.className = "opcoes" + (padrao ? " padrao" : "");
-    for (const o of opcoes) {
+    const botao = o => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = o;
       b.addEventListener("click", () => { if ($("entrada").disabled) return; caixa.remove(); escolherOpcao(o); });   // sugestão: a IA responde sozinha; o Mestre só é avisado
-      caixa.appendChild(b);
+      return b;
+    };
+    for (const o of opcoes) caixa.appendChild(botao(o));
+    if (faltam) {
+      const esp = document.createElement("span"); esp.className = "dica opcoes-gerando"; esp.textContent = "⏳ Pensando nas opções desta cena…";
+      caixa.appendChild(esp);
+      const jaTem = [...opcoes];
+      gerarOpcoesDaCena(texto, jaTem, faltam).catch(() => []).then(novas => {
+        esp.remove();
+        if (!caixa.isConnected) return;
+        let lista = (novas || []).filter(o => !jaTem.some(x => norm(x) === norm(o))).slice(0, faltam);
+        try { if (!(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO)) lista = ITEM_MISSAO.filtrarOpcoes(lista); } catch (e) {}
+        if (lista.length + jaTem.length < 3) for (const g of OPCOES_GENERICAS) if (lista.length + jaTem.length < 4 && !jaTem.includes(g) && !lista.includes(g)) lista.push(g);
+        if (!(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO)) lista = lista.map(rotularOpcao);
+        for (const o of lista) caixa.appendChild(botao(o));
+        try { if (lista.length) CODEX.log("opcoes", [...jaTem, ...lista].join(" | "), { opcoes: [...jaTem, ...lista] }); } catch (e) {}
+        $("chat").scrollTop = $("chat").scrollHeight;
+      });
     }
     $("chat").appendChild(caixa);
   }
@@ -2418,8 +2451,10 @@ function esperarMestre(on) {                                // pedido digitado v
   travarChat(on ? true : false);
 }
 $("aguarda-cancela")?.addEventListener("click", () => { addMsg("Você cancelou a espera. Escolha uma sugestão ou envie outro pedido.", "sistema"); esperarMestre(false); });
+function chatLivre() { return typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO && typeof SEM_IA_MESA !== "undefined" && SEM_IA_MESA; }
+function atualizarChatLivre() { document.body.classList.toggle("sem-chat", !chatLivre()); }
 function travarChat(travado) {
-  document.body.classList.toggle("sem-chat", !MESTRE_HUMANO);   // sem digitação: o jogador só escolhe entre as sugestões (exceto mesa com Mestre humano)
+  atualizarChatLivre();   // sem digitação quando a IA narra: o jogador só escolhe entre as opções (o chat só existe na mesa sem IA)
   try { if (ficha.morto) travado = true; } catch {}
   if (aguardaMestre) travado = true;                       // texto digitado: só segue depois que o Mestre humano responder
   $("entrada").disabled = travado; $("enviar").disabled = travado; if (!travado) $("entrada").focus();
@@ -5833,7 +5868,9 @@ canal.addEventListener("message", async ev => {
     if (document.querySelectorAll(".msg.mestre").length === antes) addMsg(m.texto, "mestre");   // a IA falhou: mostra a resposta do Mestre como está
     esperarMestre(false);
   }
-  else if (m.tipo === "modo") { const antes = SEM_IA_MESA; SEM_IA_MESA = !!m.semIA; if (SEM_IA_MESA && !antes) addMsg("🎲 Mesa sem IA: o Mestre responde cada ação. Escreva o que seu personagem faz e aguarde a resposta dele.", "sistema"); }
+  else if (m.tipo === "modo") { const antes = SEM_IA_MESA; SEM_IA_MESA = !!m.semIA; atualizarChatLivre();
+    if (SEM_IA_MESA && !antes) addMsg("🎲 Mesa sem IA: o Mestre responde cada ação. Escreva o que seu personagem faz e aguarde a resposta dele.", "sistema");
+    else if (!SEM_IA_MESA && antes) addMsg("🤖 A IA voltou a narrar: escolha entre as opções de cada narração.", "sistema"); }
   else if (m.tipo === "narracao") { addMsg(m.texto, "mestre"); if (aguardaMestre && (!m.para || m.para === "todos" || m.para === ficha?.id)) esperarMestre(false); }
   else if (m.tipo === "item") canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "resultado_item", r: aplicarInventario(m.args) });
   else if (m.tipo === "vida") canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "resultado_vida", args: m.args, r: aplicarVida(m.args) });
@@ -7598,7 +7635,35 @@ $("cb-img-arq").addEventListener("change", ev => {
 $("cb-img-padrao").addEventListener("click", () => { const nome = $("cb-img-quem").value; if (!nome) return; ARTE_MON.guardar(nome, null); $("cb-img-msg").textContent = `${nome} voltou ao retrato padrão.`; if (cb && !cb.mesa) renderCb(); else if (mc) renderMc(); });
 
 
-async function executarCombate({ inimigos, mapa, ambiente, surpresa }) {
+// Mesa com Mestre humano: o combate não roda sozinho no aparelho do jogador. O pedido vai ao Mestre, que abre o
+// tabuleiro da mesa, controla os inimigos e vê a luta. Se o Mestre não abrir em 25 s, o combate segue aqui (solo).
+const COMBATE_MESA = { esperando: null };
+function combateNaMesa(args) {
+  const lista = (Array.isArray(args.inimigos) ? args.inimigos : []).slice(0, 12);
+  if (!lista.length) return Promise.resolve({ erro: "Informe pelo menos um inimigo." });
+  const mp = achaMapa(args.mapa) || achaMapa(Mundo.mapaAtual());
+  canal.postMessage({ de: "jogador", id: ficha.id, nome: ficha.nome, tipo: "combate", mapa: mp?.id || "", ambiente: String(args.ambiente || "").slice(0, 700),
+    inimigos: lista.map(q => ({ nome: String(q.nome || "Criatura").slice(0, 40), rotulo: String(q.rotulo || "").slice(0, 30), bestiario: String(q.bestiario || "").slice(0, 40),
+      vida: q.vida, ca: q.ca, ataque_bonus: q.ataque_bonus, dano: q.dano, oculto: q.oculto })) });
+  addMsg("⚔ Combate! O Mestre está abrindo o tabuleiro: ele controla os inimigos e acompanha a luta com você.", "sistema");
+  travarChat(true);
+  if (COMBATE_MESA.esperando) { clearTimeout(COMBATE_MESA.esperando.timer); COMBATE_MESA.esperando.resolve({ resultado: "substituido" }); }
+  return new Promise(resolve => {
+    const esp = { resolve, abriu: false };
+    esp.timer = setTimeout(() => {
+      if (COMBATE_MESA.esperando !== esp || esp.abriu) return;
+      COMBATE_MESA.esperando = null;
+      addMsg("O Mestre não abriu o tabuleiro a tempo: o combate segue aqui, com os inimigos agindo sozinhos.", "sistema");
+      executarCombateSolo(args).then(resolve, () => resolve({ resultado: "erro" }));
+    }, 25000);
+    COMBATE_MESA.esperando = esp;
+  });
+}
+function executarCombate(args) {
+  if (typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE)) return combateNaMesa(args || {});
+  return executarCombateSolo(args || {});
+}
+async function executarCombateSolo({ inimigos, mapa, ambiente, surpresa }) {
   fecharLoja();
   const lista = (Array.isArray(inimigos) ? inimigos : []).slice(0, 6);
   if (!lista.length) return { erro: "Informe pelo menos um inimigo." };
@@ -9203,6 +9268,33 @@ function mcAbrir() {
   mcEnviarIni(); mcEstado();
   logMestre(`⚔ Tabuleiro aberto: ${pjs.length} jogador(es) × ${monstros.length} monstro(s).`, "sistema");
 }
+// Um jogador entrou em combate: os inimigos entram no bestiário, ficam marcados na cena e o tabuleiro abre no Mestre.
+function mestreCombateDoJogador(m) {
+  const lista = (Array.isArray(m.inimigos) ? m.inimigos : []).slice(0, 12);
+  const cont = {}; lista.forEach(q => { cont[q.nome] = (cont[q.nome] || 0) + 1; });
+  const resumo = Object.entries(cont).map(([n, q]) => q > 1 ? `${n} ×${q}` : n).join(", ") || "inimigos";
+  avisoAbaMestre("cena");
+  if (mc?.ativo) { logMestre(`⚔ ${nomeJ(m)} entrou em combate (${resumo}), mas já há um tabuleiro aberto. Encerre o atual e abra outro se precisar.`, "sistema"); return; }
+  logMestre(`⚔ ${nomeJ(m)} entrou em combate: ${resumo}. O tabuleiro abriu para você controlar os inimigos.`, "sistema");
+  if (m.ambiente) logMestre("🗺 Cena do combate: " + m.ambiente, "sistema");
+  const livres = 60 - dadosMestre.monstros.length;
+  if (livres < lista.length) logMestre(`⚠ O bestiário está quase cheio (60 fichas): só ${Math.max(0, livres)} inimigo(s) couberam. Exclua fichas antigas na aba Cena e Monstros.`, "sistema");
+  const fichas = lista.slice(0, Math.max(0, livres)).map(q => {
+    const base = catMonstro(q.bestiario) || catMonstro(q.nome);
+    if (base) return { ...base, nome: q.nome || base.nome, id: novoId(), revelado: false };
+    return { nome: q.nome || "Criatura", tipo: "", aparencia: q.rotulo || "Criatura hostil", ca: String(Number(q.ca) || 12), dv: `${Number(q.vida) || 7} PV`,
+             ataques: `Ataque ${(Number(q.ataque_bonus) || 3) >= 0 ? "+" : ""}${Number(q.ataque_bonus) || 3} (${q.dano || "1d6"})`, id: novoId(), revelado: false };
+  });
+  const novos = saneiarMestre({ monstros: fichas }).monstros;
+  if (!novos.length) return;
+  dadosMestre.monstros.push(...novos); gravarMestre(); renderMonstros();
+  const ids = new Set(novos.map(n => n.id));
+  document.querySelectorAll("#m-cena input[type=checkbox]").forEach(i => { i.checked = ids.has(i.value); });
+  atualizarSinergia(); atualizarCenaVisual();
+  if (m.mapa && achaMapa(m.mapa)) listarMapas(achaMapa(m.mapa).id);
+  abrirAbaMestre("cena");
+  mcAbrir();
+}
 function mcFimCond() {
   if (!mc.ents.some(e => e.pj && mcVivo(e))) return "derrota";
   if (!mc.ents.some(e => !e.pj && mcVivo(e))) return "vitoria";
@@ -9443,6 +9535,7 @@ canal.addEventListener("message", ev => {
       mc = { mestre: false, ativo: true, comecou: novo ? false : mc.comecou, meuId: ficha.id, ents: m.ents.map(e => ({ ...e, visto: !!e.visto, vistoAli: !!e.vistoAli, furtivo: !!e.furtivo, furtCd: e.furtCd || undefined, real: e.real || undefined })), vezIdx: novo ? -1 : mc.vezIdx, rodada: novo ? 0 : mc.rodada, turno: novo ? 0 : mc.turno, mov: 0, acao: false, fx: new Map(), prev: new Map(), mapaId: m.mapaId || "", ...(novo ? {} : cdAnt) };
       terrenoCb(mc.mapaId, mc); setTimeout(() => centrarNoJogador(), 150);
       if (novo) { $("cb-log").replaceChildren(); $("cb-cena").hidden = true; addMsg("⚔ O Mestre abriu o tabuleiro de combate.", "sistema"); }
+      if (COMBATE_MESA.esperando) { COMBATE_MESA.esperando.abriu = true; clearTimeout(COMBATE_MESA.esperando.timer); }
       mcUI("jogador"); $("combate").hidden = false; renderMc();
     } else if (m.tipo === "cb_estado" && mc && !mc.mestre) {
       m.ents.forEach((d, k) => { const e = mc.ents[k]; if (e) { e.x = d[0]; e.y = d[1]; e.hp = d[2]; e.max = d[3]; e.fugiu = !!d[4]; if (d[5] !== undefined) { e.arma = d[5]; e.esc = d[6]; } e.visto = !!d[7]; e.vistoAli = !!d[8]; e.furtivo = !!d[9]; e.furtCd = d[10] || undefined; } });
@@ -9456,6 +9549,10 @@ canal.addEventListener("message", ev => {
       const r = { vitoria: "vitória", derrota: "derrota", encerrado: "encerrado pelo Mestre" }[m.resultado] || m.resultado;
       addMsg(`⚔ Combate encerrado: ${r}${m.rodadas ? " em " + m.rodadas + " rodada(s)" : ""}.`, "sistema");
       $("combate").hidden = true; mcUI(null); mc = null; fecharDado(); travarChat(false);
+      if (COMBATE_MESA.esperando) {   // o combate que este jogador provocou acabou: devolve o resultado a quem esperava (XP fica com o Mestre)
+        const esp = COMBATE_MESA.esperando; COMBATE_MESA.esperando = null; clearTimeout(esp.timer);
+        esp.resolve({ resultado: m.resultado === "vitoria" ? "vitoria_na_mesa" : (m.resultado || "encerrado"), rodadas: m.rodadas, inimigos: [] });
+      }
     }
     return;
   }
@@ -9816,7 +9913,7 @@ RESOLUÇÃO DE CONFLITOS
 - Dano de armadilhas, quedas e ataques surpresa vai em "efeitos.vida" (negativo); cura, positivo. Itens encontrados ou gastos vão em "efeitos.itens" (qtd negativa para remover). XP só em "xp" e dentro do teto informado.
 FORMATO: responda SOMENTE com um objeto JSON válido (sem markdown, sem texto fora dele):
 {"narracao":"no máximo 5 frases curtas: o que todos veem","individual":{"Nome":"1 a 3 frases só para este jogador: a resposta do NPC a ele e o resultado da ação dele"},"laco_do_grupo":"","local_atual":"nome curto do local","efeitos":[{"jogador":"Nome","vida":0,"motivo":"","itens":[{"nome":"","qtd":1,"peso_kg":0.5}]}],"testes":[{"jogador":"Nome","pericia_atributo":"Percepção","cd":12,"motivo":""}],"xp":{"quantidade":0,"motivo":"","tipo":"combate|enigma|missao|narrativa"},"combate":{"ambiente":"","inimigos":[{"rotulo":"Criatura A","nome":"","ca":12,"vida":11,"ataque_bonus":3,"dano":"1d6+1","tipo":"","fraqueza":""}]},"opcoes":{"Nome":["ação sugerida 1","ação 2","ação 3"]},"proximo_turno":"todos"}
-Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador vivo. "opcoes": 2 a 4 sugestões curtas por jogador. "proximo_turno": "todos" ou o nome de quem deve agir primeiro na próxima rodada.`;
+Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador vivo. "opcoes": EXATAMENTE 4 sugestões curtas por jogador, todas tiradas da narração desta rodada (citam o NPC, o objeto, o lugar ou a ameaça da cena; nada de opções genéricas como "observar o ambiente"). "proximo_turno": "todos" ou o nome de quem deve agir primeiro na próxima rodada.`;
 
   function homonimosGrupo() {                             // jogador do grupo com o nome de alguém que morreu
     try {
@@ -10093,6 +10190,7 @@ function iniciarMestre() {
       if (SEM_IA_MESTRE) canal.postMessage({ de: "mestre", tipo: "modo", semIA: true });
     } else if (m.tipo === "acao") { ultimoPedido = { id: m.id, nome: nomeJ(m), texto: m.texto }; logMestre(`${nomeJ(m)}: ${m.texto}`, "jogador"); if ($("m-cumplice").checked) enfileirarIA({ quem: nomeJ(m), rotulo: m.texto, usuario: `${nomeJ(m)}${jogadoresMesa.get(m.id) ? " (" + jogadoresMesa.get(m.id).classe + ")" : ""} age: ${m.texto}`, alvo: m.id }); }
     else if (m.tipo === "sug") logMestre(`${nomeJ(m)} escolheu a sugestão (a IA responde): ${m.texto}`, "jogador");
+    else if (m.tipo === "combate") mestreCombateDoJogador(m);
     else if (m.tipo === "resultado_teste") {
       const r = m.r;
       logMestre(`🎲 ${nomeJ(m)} · ${m.args.pericia_atributo}: ${r.dado_bruto} ${r.bonus_aplicado >= 0 ? "+" : "−"} ${Math.abs(r.bonus_aplicado)} = ${r.total} contra CD ${r.cd} — ${r.resultado.toUpperCase()}${r.critico !== "nenhum" ? " (" + r.critico.replace("_", " ") + ")" : ""}`, "sistema");
