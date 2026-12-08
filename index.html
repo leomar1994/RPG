@@ -310,7 +310,9 @@
 
   /* ---------- Chaves de IA ---------- */
   #morte { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: rgba(0,0,0,.88); padding: 20px; } #morte[hidden] { display: none; }
-  #chaves-ia, #chave-indep, #chave-guia, #aventura-solo, #mundo-dlg, #oficio-dlg, #mundomapa-dlg { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--fundo); padding: 20px 16px; }
+  #ajuda-dlg a { color: #e0b85a; }
+  #ajuda-dlg summary { cursor: pointer; padding: 6px 0; }
+  #chaves-ia, #chave-indep, #chave-guia, #ajuda-dlg, #aventura-solo, #mundo-dlg, #oficio-dlg, #mundomapa-dlg { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--fundo); padding: 20px 16px; }
   .ch-linha { display: grid; gap: 6px; margin: 14px 0; } .ch-linha input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--painel); color: var(--texto); font: inherit; }
   .cg-passos { padding-left: 20px; line-height: 1.6; } .cg-passos code { background: var(--painel); padding: 1px 5px; border-radius: 4px; }
   .ch-linha small { color: var(--suave); } .ch-ok { color: var(--ok); }
@@ -690,6 +692,43 @@
     
     <div class="linha-botoes"><button type="button" id="av-pular" class="secundario" hidden>⏭ Escolher depois (ir para os personagens)</button></div>
     <div class="linha-botoes"><button type="button" id="av-herdar" hidden>↩ Continuar no mesmo mundo (seus mortos continuam nele)</button></div>
+  </div>
+</div>
+<button id="ajuda-btn" type="button" title="Ajuda: como usar o aplicativo" aria-label="Ajuda: como usar o aplicativo" style="position:fixed;right:14px;bottom:14px;z-index:150;width:44px;height:44px;border-radius:50%;font-size:22px;font-weight:700;padding:0;box-shadow:0 2px 10px #0008">?</button>
+<div id="ajuda-dlg" role="dialog" aria-modal="true" aria-label="Como usar o aplicativo" hidden>
+  <div class="caixa-sala"><button type="button" class="voltar-btn" id="ajuda-fechar">↩ Voltar</button><h2>❓ Como usar o aplicativo</h2>
+    <p class="dica">Bem-vindo à Mesa de RPG! Aqui o Mestre é uma IA e as regras são as do D&amp;D 5ª edição. Toque num assunto para abrir.</p>
+    <details open><summary><b>🔑 1. Gerar a chave de IA (grátis)</b></summary>
+      <p class="dica">A IA do Mestre só responde com uma chave sua. É grátis, leva cerca de 1 minuto e você não precisa pôr dinheiro. Escolha uma das opções:</p>
+      <p><b>Opção A — OpenRouter (mais simples):</b></p>
+      <ol class="cg-passos"><li>Toque em <b>Abrir o guia da chave</b> abaixo.</li><li>Toque em <b>Conectar com o OpenRouter</b> (entra com o Google e volta com a chave salva) ou em <b>Abrir o OpenRouter</b>, clique em <b>Create Key</b> e copie a chave (começa com <code>sk-or-v1-</code>).</li><li>Cole no campo e toque em <b>Testar e salvar</b>.</li></ol>
+      <p><b>Opção B — Google Gemini:</b></p>
+      <ol class="cg-passos"><li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> e entre com a sua conta Google.</li><li>Clique em <b>Criar chave de API</b> (Create API key) e copie a chave (começa com <code>AIza</code>).</li><li>Volte aqui, toque em <b>🔑 Chaves de IA</b>, cole no campo do Gemini e salve.</li></ol>
+      <p class="dica">Dica: coloque mais de uma chave. Quando a cota de uma acaba, o jogo passa sozinho para a próxima. Se você entrar na conta (☁), as chaves ficam salvas e valem em qualquer aparelho. Nunca mostre sua chave a outras pessoas.</p>
+      <div class="linha-botoes"><button type="button" id="aj-guia">🔑 Abrir o guia da chave</button><button type="button" id="aj-chaves" class="secundario">🔑 Minhas chaves de IA</button></div>
+    </details>
+    <details><summary><b>🎲 2. Começar a jogar</b></summary>
+      <ol class="cg-passos"><li>Na tela inicial toque em <b>🎲 Quero jogar</b>.</li><li>Crie o personagem: raça, classe, atributos e, se quiser, a <b>história</b> dele.</li><li>Escolha o mundo e a campanha (a IA pode criar uma, ou você escolhe uma pronta). Deixe marcada a opção <b>Encaixar a história do meu personagem</b> para o Mestre usar o seu passado na aventura.</li><li>Para <b>mestrar</b> (ser o Mestre humano) ou entrar na sala de um amigo, use os outros botões da tela inicial.</li></ol>
+    </details>
+    <details><summary><b>🗣 3. Como jogar</b></summary>
+      <p class="dica">Escreva o que o seu personagem faz na caixa de texto, ou toque numa das <b>OPÇÕES</b> que o Mestre sugere. Quando uma ação é arriscada, o Mestre pede um dado: o jogo rola e calcula o bônus da sua ficha. Descansar, comprar, usar itens e ganhar XP são resolvidos pelo aplicativo.</p>
+    </details>
+    <details><summary><b>⚔ 4. Combate no tabuleiro</b></summary>
+      <p class="dica">Todo ataque abre o tabuleiro. Toque num quadrado <b>verde</b> para andar e num inimigo com contorno <b>vermelho</b> para atacar. Use <b>Correr</b>, <b>Magias</b>, <b>Habilidades</b> e <b>Mochila</b> quando precisar e <b>Encerrar turno</b> para passar a vez. Se o alvo estiver caído ou surpreso, não há iniciativa: quem começou a luta age primeiro, com vantagem.</p>
+    </details>
+    <details><summary><b>🏰 5. Masmorras</b></summary>
+      <p class="dica">O botão <b>🏰 Masmorras</b> oferece expedições em fases: cada fase é uma sala de mapa nova, com inimigos, e a última tem um chefe. O progresso fica salvo e você pode descansar entre as fases.</p>
+    </details>
+    <details><summary><b>📜 6. Ficha, bolsa e diário</b></summary>
+      <p class="dica"><b>📜 Ficha</b>: atributos, perícias e magias. <b>🎒 Bolsa</b>: itens (equipe armas e armaduras ali). <b>📖 Codex</b>: tudo o que você descobriu. <b>🎬 Cena</b>: o estado da cena atual. <b>⚔ Habilidades</b>: o que a sua classe faz.</p>
+    </details>
+    <details><summary><b>☁ 7. Salvar e jogar em outro aparelho</b></summary>
+      <p class="dica">O jogo salva sozinho neste aparelho. Para continuar em outro (celular, computador), toque em <b>☁ Entrar / Criar conta</b> na tela inicial: personagens, mundo e chaves ficam guardados na conta. <b>🏠 Menu</b> salva e volta ao início.</p>
+    </details>
+    <details><summary><b>🆘 8. Algo deu errado?</b></summary>
+      <p class="dica">Se a IA não responde, confira se há uma chave válida em <b>🔑 Chaves de IA</b>. Se disser que o limite acabou, espere um pouco ou adicione outra chave. Se ela travar por mais de 2 minutos, aparece o botão <b>Reenviar a última</b>. Este guia fica sempre no botão <b>?</b> no canto da tela.</p>
+    </details>
+    <div class="linha-botoes" style="margin-top:12px"><button type="button" id="ajuda-ok">Entendi, vamos jogar</button></div>
   </div>
 </div>
 <div id="chave-guia" role="dialog" aria-modal="true" aria-label="Criar chave de IA grátis" hidden>
@@ -3112,6 +3151,11 @@ $("oficio-corpo").addEventListener("click", async e => {
   if (erro) $("of-erro").textContent = erro; else $("of-erro").textContent = "";
   oficioRender();
 });
+const abrirAjuda = () => { const d = $("ajuda-dlg"); d.hidden = false; d.scrollTop = 0; };
+const fecharAjuda = () => { $("ajuda-dlg").hidden = true; try { localStorage.setItem("ajuda_vista", "1"); } catch (e) {} };
+$("ajuda-btn").addEventListener("click", abrirAjuda); $("ajuda-fechar").addEventListener("click", fecharAjuda); $("ajuda-ok").addEventListener("click", fecharAjuda);
+$("aj-guia").addEventListener("click", () => { fecharAjuda(); abrirGuiaChave(); }); $("aj-chaves").addEventListener("click", () => { fecharAjuda(); $("abrir-chaves").click(); });
+setTimeout(() => { try { if (!lerLS("ajuda_vista") && !montarFila().length) abrirAjuda(); } catch (e) {} }, 900);   // jogador novo (sem chave ainda): o guia abre sozinho uma vez
 $("abrir-chaves").addEventListener("click", () => { montarChaves(); $("chaves-ia").hidden = false; $("chaves-ia").scrollTop = 0; });
 $("ch-fechar").addEventListener("click", () => { $("chaves-ia").hidden = true; });
 $("abrir-indep").addEventListener("click", () => { try { mostrarLocal(); } catch (e) {} $("ch-local-status").textContent = ""; $("chave-indep").hidden = false; $("chave-indep").scrollTop = 0; });
