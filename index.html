@@ -4962,6 +4962,7 @@ async function executarConcessaoXp({ quantidade, motivo, tipo_resolucao }) {
   let pedido = Math.max(0, Math.round(Number(quantidade)) || 0);   // protege contra valores inválidos
   const tipo = tipo_resolucao || "combate";
   const mis = tipo === "missao" && ficha.missao ? ficha.missao : null;   // missão da taverna: vale a recompensa combinada
+  if (mis?.ingrediente) { const i = (ficha.inventario || []).findIndex(x => norm(x.nome) === norm(mis.ingrediente)); if (i >= 0) { if ((ficha.inventario[i].qtd || 1) > 1) ficha.inventario[i].qtd--; else ficha.inventario.splice(i, 1); } }
   if (mis) { pedido = mis.xp * GRUPO.jogadores; ficha.missao = null; try { ECO.darOuro(mis.ouro); } catch (e) {} addMsg(`📜 Missão concluída: ${mis.titulo}! Recompensa: ${mis.xp} XP e ${po(mis.ouro)}.`, "sistema"); motivo = motivo || "concluir a missão"; try { MISSAO_GRUPO.aoConcluir(mis); } catch (e) {} }
   const teto = tetoXp(tipo);                                             // teto calculado ANTES de subir de nível
   const xpGrupo = Math.min(pedido, teto);                            // corta qualquer excesso (XP total do grupo)
@@ -6837,7 +6838,12 @@ function novaMissaoTaverna(tipo = "taverna") {
   const lugarEsc = lugares.length && Math.random() < .6 ? sorte(lugares) : null;
   const onde = lugarEsc ? "em " + lugarEsc.nome : sorte(["na floresta ao norte", "nas ruínas da colina", "na mina abandonada", "na estrada do leste", "no pântano ao sul", "na velha torre de vigia", "nas cavernas do rio"]);
   const ini = sorte(INIMIGOS_TIER[tier]), i = Math.random() < .25 ? 0 : Math.random() < .7 ? 1 : 2, dific = ["fácil", "média", "difícil"][i];
-  const T = tipo === "igreja" ? sorte([
+  const ING = sorte([["Cogumelo-lua", "cogumelos-lua, que brotam só na penumbra"], ["Raiz de mandrágora", "raízes de mandrágora"], ["Flor-de-sangue", "flores-de-sangue, de pétalas vermelhas"], ["Musgo luminoso", "musgo luminoso das pedras úmidas"], ["Veneno de aranha", "glândulas de veneno de aranhas gigantes"], ["Escama de basilisco menor", "escamas de lagarto das cavernas"], ["Orvalho de lótus negro", "orvalho do lótus negro dos pântanos"]]);
+  const T = tipo === "boticario" ? sorte([
+    [`Ingrediente raro: ${ING[0]}`, `O alquimista precisa de ${ING[1]} para uma poção encomendada. Só crescem ${onde}, e ${ini} rondam o lugar. Colha o ingrediente e traga-o.`],
+    [`Estoque esgotado: ${ING[0]}`, `As prateleiras do boticário ficaram sem ${ING[1]}. Dizem que há um bom estoque ${onde}, mas ${ini} o guardam. Traga uma porção.`],
+    [`Fórmula de cura`, `Para a nova poção de cura o alquimista precisa de ${ING[1]}, encontrados ${onde}. Cuidado com ${ini}.`]])
+  : tipo === "igreja" ? sorte([
     [`Purificar solo sagrado`, `O sacerdote teme que ${ini} estejam profanando o solo sagrado (${onde}). Expulse-os e abençoe o lugar.`],
     [`Relíquia roubada`, `Uma relíquia do templo foi levada por ${ini}; dizem que está ${onde}. Recupere-a.`],
     [`Escolta de peregrinos`, `Um grupo de peregrinos precisa atravessar a região (${onde}), onde há ${ini} à espreita. Leve-os em segurança.`],
@@ -6855,11 +6861,11 @@ function novaMissaoTaverna(tipo = "taverna") {
     [`Escolta da caravana`, `Um mercador precisa levar a mercadoria ao povoado vizinho por um caminho que passa (${onde}), onde há ${ini} à espreita.`],
     [`Luzes estranhas`, `Luzes estranhas e gritos à noite (${onde}). Descubra o que está acontecendo (suspeitam de ${ini}).`],
     [`Relíquia perdida`, `O templo paga por uma relíquia escondida (${onde}), guardada por ${ini}.`]]);
-  return { titulo: T[0], desc: T[1], onde, ondeId: lugarEsc?.id || "", inimigos: ini, dific, nivel: n, xp: XP_ENCONTRO[n - 1][i], ouro: Math.round(n * [5, 10, 20][i] * (0.8 + Math.random() * .4)) };
+  return { titulo: T[0], desc: T[1], onde, ondeId: lugarEsc?.id || "", inimigos: ini, ...(tipo === "boticario" ? { ingrediente: ING[0] } : {}), dific, nivel: n, xp: XP_ENCONTRO[n - 1][i], ouro: Math.round(n * [5, 10, 20][i] * (0.8 + Math.random() * .4)) };
 }
 // Igreja/templo e estábulo: também têm quadro de missões do nível do personagem (XP pela tabela de encontros do D&D 5e)
 let SV = { nome: "", tipo: "", oferta: null };
-const SV_INFO = { igreja: { ic: "✝", txt: "O sacerdote acena em meio ao cheiro de incenso e cera.", quem: "O sacerdote", quadro: "Pedidos ao templo" }, estabulo: { ic: `<svg viewBox="0 0 32 32" width="1.1em" height="1.1em" style="vertical-align:-.15em" aria-hidden="true">${ICONE_LUGAR_SVG.ferradura}</svg>`, txt: "O tratador escova um cavalo entre fardos de feno.", quem: "O tratador", quadro: "Serviços do estábulo" } };
+const SV_INFO = { boticario: { ic: "⚗", txt: "O alquimista mexe em frascos borbulhantes e ergue os olhos para você.", quem: "O alquimista", quadro: "Pedidos do alquimista" }, igreja: { ic: "✝", txt: "O sacerdote acena em meio ao cheiro de incenso e cera.", quem: "O sacerdote", quadro: "Pedidos ao templo" }, estabulo: { ic: `<svg viewBox="0 0 32 32" width="1.1em" height="1.1em" style="vertical-align:-.15em" aria-hidden="true">${ICONE_LUGAR_SVG.ferradura}</svg>`, txt: "O tratador escova um cavalo entre fardos de feno.", quem: "O tratador", quadro: "Serviços do estábulo" } };
 function servicoHtml(aviso = "") {
   const inf = SV_INFO[SV.tipo], m = ficha.missao;
   const q = MISSAO_GRUPO.ativo() ? MISSAO_GRUPO.quadro(SV.oferta || (SV.oferta = novaMissaoTaverna(SV.tipo)), "sv-aceitar", "sv-outra", "sv-desistir") : m ? `<div class="fx-item"><div><b>📜 ${esc(m.titulo)}</b> <span class="eq-tag">${m.grupo ? "missão do grupo" : "em andamento"}</span><br><small>${esc(m.desc)}<br>Recompensa${m.grupo ? " para cada um" : ""}: <b>${m.xp} XP</b> e <b>${po(m.ouro)}</b> · dificuldade ${m.dific}${m.grupo ? `<br>Aceita por ${esc(m.por || "um aliado")}. Vale para todos do grupo.` : ""}</small></div><div class="fx-itbtn"><button data-tav="sv-desistir">${m.grupo ? "Desistir (grupo)" : "Desistir"}</button></div></div>`
@@ -6880,7 +6886,7 @@ function acaoServico(a) {
     ficha.missao = { ...m, de: nome, quando: Date.now() }; try { salvarPersonagem(); } catch (e) {}
     fecharRegras();
     addMsg(`📜 Missão aceita: ${m.titulo}. Recompensa: ${m.xp} XP e ${po(m.ouro)} ao concluir.`, "sistema");
-    const nota = `[APLICATIVO: o personagem aceitou em ${nome} (${inf.quem.toLowerCase()}) a missão "${m.titulo}" (${m.dific}, nível ${m.nivel}): ${m.desc} Onde: ${m.onde}. Inimigos: ${m.inimigos}. Recompensa combinada: ${m.xp} XP e ${po(m.ouro)}, pagos pelo app quando você chamar conceder_xp com tipo_resolucao "missao". Faça ${inf.quem.toLowerCase()} explicar o pedido em 2 ou 3 frases e dê as opções para partir.]`;
+    const nota = `[APLICATIVO: o personagem aceitou em ${nome} (${inf.quem.toLowerCase()}) a missão "${m.titulo}" (${m.dific}, nível ${m.nivel}): ${m.desc} Onde: ${m.onde}. Inimigos: ${m.inimigos}. Recompensa combinada: ${m.xp} XP e ${po(m.ouro)}, pagos pelo app quando você chamar conceder_xp com tipo_resolucao "missao". Faça ${inf.quem.toLowerCase()} explicar o pedido em 2 ou 3 frases e dê as opções para partir.${m.ingrediente ? ` O ingrediente (${m.ingrediente}) só é obtido no local, depois de enfrentar os inimigos: o app o coloca na mochila ao vencer o combate lá, então NÃO o dê antes; só conceda a missão (conceder_xp tipo_resolucao \"missao\") quando o jogador voltar e entregar.` : ""}]`;
     if ($("entrada").disabled) { notasParaIA.push(nota); return; }
     enviarJogador(`Aceito o pedido: ${m.titulo}.`, { forcarIA: true, ia: nota });
   }
@@ -6906,6 +6912,7 @@ function descansoCurtoApp(onde, naTaverna) {             // até 2 por dia (na t
   return "";
 }
 function acaoEstalagem(a) {
+  if (a === "sv-abrir-boticario") return abrirServicoMissao(lojaAtiva?.npc || "Boticário", "boticario");
   if (String(a).startsWith("sv-")) return acaoServico(a);
   const nome = estalagemAtual || "Estalagem";
   if (a === "sair") { fecharRegras(); notasParaIA.push(`[APLICATIVO: o personagem saiu da ${nome}.]`); return; }
@@ -7267,6 +7274,10 @@ function encerrarCb(resultado) {
   if (resultado === "vitoria" && !cb.saque && SAQUE_CB.iniciar()) return;   // fica no tabuleiro para pegar os itens do chão
   cb.ativo = false; $("combate").hidden = true; fecharPainel(); SKILL.cancelar(); SKILL.render(); const perdaXp = resultado === "fuga" ? penalidadeFuga() : 0;
   const inimigos = cb.ents.slice(1).map(e => ({ nome: e.nome, estado: e.hp > 0 ? `vivo (${e.hp}/${e.max} PV)` : "derrotado" }));
+  if (resultado === "vitoria" && ficha.missao?.ingrediente && !ficha.missao.coletado && !emPovoado()) {
+    ficha.missao.coletado = true; aplicarInventario({ nome: ficha.missao.ingrediente, quantidade: 1, peso_kg: 0.1, descricao: "Ingrediente da missão do alquimista" });
+    addMsg(`🌿 Com o perigo afastado, você colhe: ${ficha.missao.ingrediente}. Leve ao alquimista!`, "sistema"); try { salvarPersonagem(); } catch (e) {}
+  }
   addMsg(`⚔ Combate encerrado: ${{ vitoria: "vitória", derrota: "derrota", fuga: "fuga" }[resultado]} em ${cb.rodada} rodada(s).`, "sistema");
   cb.resolve({ resultado, rodadas: cb.rodada, ...(perdaXp ? { penalidade_xp: `O jogador fugiu e perdeu ${perdaXp} XP (50% do XP acumulado no nível).` } : {}), inimigos, vida_do_jogador: `${ficha.vidaAtual}/${ficha.vidaMaxima}`,
     ultimos_eventos: cb.log.slice(-8), ...(cb.saqueFim ? { saque_do_chao: cb.saqueFim } : {}),
@@ -9202,7 +9213,7 @@ function lojaHtml() {
     const arm = (lista, tipo) => lista.map(x => `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(x) : (x.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(x, 26))} <b>${x.nome}</b> <small>${tipo === "arma" ? `${x.dano} ${x.tdano}` : x.tipo === "E" ? "+2 CA" : "CA " + x.ca + (x.dexMax === -1 ? " + Des" : x.dexMax ? " + Des (máx. 2)" : "")} · ${x.peso} kg${(tipo === "arma" ? !REGRAS.profArma(x) : !REGRAS.profArm(x)) ? " · sem proficiência" : ""}</small></div><div class="fx-itbtn"><button data-compra="${tipo}:${x.nome}" ${ouro < x.preco ? "disabled" : ""}>${x.preco} po</button></div></div>`).join("");
     corpo = consertoHtml() + `<h3>Armas</h3><div class="fx-itens">${arm(REGRAS.ARMAS, "arma")}</div><h3>Armaduras e escudo</h3><div class="fx-itens">${arm(REGRAS.ARMADURAS, "arm")}</div>`;
   } else corpo = `<div class="fx-itens">${L.itens.map(([n, pr, pe]) => `<div class="fx-item"><div><b>${esc(n)}</b> <small>${pe} kg</small></div><div class="fx-itbtn"><button data-compra-it="${esc(n)}" ${ouro < pr ? "disabled" : ""}>${fx(pr)}</button></div></div>`).join("")}</div>`;
-  return `<div class="caixa-rg"><div class="rg-cab">${RETRATO_NPC.tag(lojaAtiva.tipo)}<h2>🛒 ${L.titulo} — ${esc(lojaAtiva.npc)}</h2></div><div class="fx-tracos">${L.sub} · você tem <b>${ouro}</b> po</div>${corpo}<button class="acao" data-loja-sair>Despedir-se</button> <button class="acao" data-fechar-rg>Fechar</button></div>`;
+  return `<div class="caixa-rg"><div class="rg-cab">${RETRATO_NPC.tag(lojaAtiva.tipo)}<h2>🛒 ${L.titulo} — ${esc(lojaAtiva.npc)}</h2></div><div class="fx-tracos">${L.sub} · você tem <b>${ouro}</b> po</div>${corpo}${lojaAtiva.tipo === "alquimista" ? `<button class="acao" data-tav="sv-abrir-boticario">📜 Pedidos do alquimista</button> ` : ""}<button class="acao" data-loja-sair>Despedir-se</button> <button class="acao" data-fechar-rg>Fechar</button></div>`;
 }
 function atualizarBotaoLoja() { const b = $("abrir-loja"); if (b) { b.hidden = !lojaAtiva; b.textContent = lojaAtiva ? "🛒 Loja — " + (LOJAS[lojaAtiva.tipo]?.titulo || "") : "🛒 Loja"; } }
 function abrirLoja(a) {
