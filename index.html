@@ -855,7 +855,7 @@
     <div class="m-sala-barra" aria-live="polite"></div>
     <label style="display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px dashed var(--latao);border-radius:10px"><input type="checkbox" id="m-sem-ia2" style="margin-top:4px"> <span><b>🚫 Jogar sem IA (offline)</b><br><span class="dica">Você escreve a apresentação e responde cada ação dos jogadores. Não precisa de chave de IA.</span></span></label>
     <details id="m-camps-box" open><summary>📚 Campanhas salvas</summary><div style="display:grid;gap:8px">
-      <p class="dica">Cada campanha guarda o texto, a apresentação e o diário do Mestre. Quando um jogador entra com o personagem de uma campanha, ela abre sozinha aqui.</p>
+      <p class="dica">Cada campanha guarda o texto, a apresentação e o diário do Mestre, na sua conta no servidor (abre em qualquer aparelho em que você entrar). Quando um jogador entra com o personagem de uma campanha, ela abre sozinha aqui.</p>
       <div id="m-camps-lista"></div>
       <div class="linha-botoes"><button id="m-camp-nova" type="button" class="secundario">➕ Nova campanha</button></div>
     </div></details>
@@ -10130,6 +10130,7 @@ function abrirCampanhaMestre() {
   try { const c = campsLer().find(x => x.id === campAtualId); $("m-camp-nome").value = c?.nome || "";
     if (c) { if (c.campanha && !$("m-camp").value.trim()) $("m-camp").value = c.campanha; if (c.apresentacao && !$("m-camp-adapt").value.trim()) $("m-camp-adapt").value = c.apresentacao; } } catch {}
   renderCampanhasMestre();
+  try { if (NUVEM.logado()) NUVEM.enviar(true); } catch (e) {}   // traz as campanhas salvas no servidor (de qualquer aparelho)
   $("campanha-mestre").hidden = false;
   sala.postMessage({ tipo: "quem" });
   verificarInicioMestre();
@@ -10152,7 +10153,23 @@ function salvarCampanhaMestre() {
   const c = { id: campAtualId, nome: nomeCampanhaAtual(), campanha: $("m-camp").value, apresentacao: $("m-camp-adapt").value, mlog: lerMLog(), jogadores: [...jog].slice(0, 8), atualizado: Date.now() };
   if (i >= 0) l[i] = c; else l.push(c);
   campsGravar(l); if (!$("campanha-mestre").hidden) renderCampanhasMestre();
+  campNuvem();                                            // vai para o servidor (conta do Mestre) em poucos segundos
 }
+const CAMPS_EXCL = "rpg-mesa:campanhas-excluidas";
+const campsExclLer = () => { try { return new Set(JSON.parse(localStorage.getItem(CAMPS_EXCL)) || []); } catch { return new Set(); } };
+function juntarCampanhasMestre(remotas, excluidas) {
+  const ex = campsExclLer(); for (const id of excluidas || []) ex.add(String(id));
+  try { localStorage.setItem(CAMPS_EXCL, JSON.stringify([...ex].slice(-200))); } catch {}
+  const l = campsLer().filter(c => !ex.has(String(c.id)));
+  for (const r of Array.isArray(remotas) ? remotas : []) {
+    if (!r?.id || ex.has(String(r.id))) continue;
+    const i = l.findIndex(c => c.id === r.id);
+    if (i < 0) l.push(r); else if ((l[i].atualizado || 0) < (r.atualizado || 0)) l[i] = r;
+  }
+  campsGravar(l);
+  try { if (!$("campanha-mestre").hidden) renderCampanhasMestre(); } catch {}
+}
+const campNuvem = agora => { try { if (NUVEM.logado()) NUVEM.enviar(agora); } catch (e) {} };
 let campTimer = 0;
 const agendarSalvarCampanha = () => { if (!campAtualId) return; clearTimeout(campTimer); campTimer = setTimeout(salvarCampanhaMestre, 1500); };
 function carregarCampanhaMestre(id, aviso) {
@@ -10171,10 +10188,12 @@ function campanhaDoJogador(m) {                           // o personagem que ch
   const id = m.mesaCamp.id, nome = m.mesaCamp.nome || "sem nome";
   if (id === campAtualId) { $("m-camp-status").textContent = `📚 ${m.nome || "Um jogador"} entrou com o personagem desta campanha (“${nome}”).`; return; }
   if (!carregarCampanhaMestre(id, `📚 ${m.nome || "Um jogador"} entrou com o personagem da campanha “${nome}”: ela foi aberta. Toque em “↩ Retomar campanha anterior” para continuar de onde pararam.`))
-    $("m-camp-status").textContent = `📚 ${m.nome || "Um jogador"} joga a campanha “${nome}”, que não está salva neste aparelho. Escolha uma campanha ou crie outra.`;
+    $("m-camp-status").textContent = (NUVEM.logado() ? `📚 ${m.nome || "Um jogador"} joga a campanha “${nome}”, que não está na sua conta (talvez outro Mestre). Escolha uma campanha ou crie outra.` : `📚 ${m.nome || "Um jogador"} joga a campanha “${nome}”. Entre na sua conta (☁) para as campanhas do servidor aparecerem aqui.`);
 }
 function renderCampanhasMestre() {
   const l = campsLer(), box = $("m-camps-lista"); box.replaceChildren();
+  let semConta = false; try { semConta = !NUVEM.logado(); } catch {}
+  if (semConta) box.append(Object.assign(document.createElement("p"), { className: "aviso", textContent: "☁ Entre na sua conta para guardar as campanhas no servidor. Sem conta elas ficam só neste aparelho." }));
   if (!l.length) { box.append(Object.assign(document.createElement("p"), { className: "dica", textContent: "Nenhuma campanha salva ainda. Ela é salva sozinha quando a jornada começa." })); return; }
   for (const c of l) {
     const el = (t, o) => Object.assign(document.createElement(t), o || {});
@@ -10187,7 +10206,8 @@ function renderCampanhasMestre() {
     abrir.onclick = () => carregarCampanhaMestre(c.id);
     const lixo = el("button", { type: "button", className: "secundario", textContent: "🗑" });
     lixo.onclick = () => { if (!confirm(`Excluir a campanha “${c.nome}”? O texto e o diário dela serão apagados deste aparelho.`)) return;
-      campsGravar(campsLer().filter(x => x.id !== c.id)); if (c.id === campAtualId) { campAtualId = ""; try { localStorage.removeItem(CAMP_ID_CHAVE); } catch {} } renderCampanhasMestre(); };
+      try { const ex = campsExclLer(); ex.add(String(c.id)); localStorage.setItem(CAMPS_EXCL, JSON.stringify([...ex].slice(-200))); } catch {}
+      campsGravar(campsLer().filter(x => x.id !== c.id)); campNuvem(true); if (c.id === campAtualId) { campAtualId = ""; try { localStorage.removeItem(CAMP_ID_CHAVE); } catch {} } renderCampanhasMestre(); };
     bar.append(abrir, lixo); d.append(bar); box.append(d);
   }
 }
@@ -10984,7 +11004,9 @@ const NUVEM = (() => {
     try { mods = (await CODEX.tudo("mod")).map(m => ({ ...m, codex: Object.fromEntries(Object.entries(m.codex || {}).map(([k, e]) => [k, { ...e, img: "" }])) })); } catch (e) {}   // sem imagens (ficam leves)
     let excluidos = []; try { excluidos = [...lerExcluidos()]; } catch (e) {}
     let extras = {}; for (const k of ["rpg-editor-campanha"]) { const v = lerLS(k); if (v) extras[k] = v; }
-    return { ...bk, mods, excluidos, extras };
+    let campanhasMestre = [], campsExcluidas = [];
+    try { campanhasMestre = campsLer().map(c => ({ ...c, mlog: (c.mlog || []).slice(-60) })); campsExcluidas = [...campsExclLer()]; } catch (e) {}
+    return { ...bk, mods, excluidos, extras, campanhasMestre, campsExcluidas };
   }
   function chavesLocais() { const o = {}; for (const k of CHAVES_LS()) { const v = lerLS(k); if (v) o[k] = v; } return o; }
   // Chaves de IA na conta: vale a MAIS NOVA de cada uma (deste aparelho ou da conta). A conta guarda quando cada chave
@@ -11023,6 +11045,7 @@ const NUVEM = (() => {
     if (d && typeof d === "object") {
       try { for (const id of d.excluidos || []) marcarExcluido(id, true); const ex = new Set((d.excluidos || []).map(String)); if (ex.size) { const l = lerSaves(), f = l.filter(r => !ex.has(String(r.id))); if (f.length !== l.length) gravarSaves(f); } } catch (e) {}
       try { if (Array.isArray(d.saves)) n = restaurarBackup(d, true); } catch (e) { console.warn("nuvem: personagens", e); }
+      try { juntarCampanhasMestre(d.campanhasMestre, d.campsExcluidas); } catch (e) { console.warn("nuvem: campanhas do Mestre", e); }
       try { for (const m of d.mods || []) { const a = await CODEX.get("mod", m.id); if (!a || (a.atualizado || a.criado || 0) < (m.atualizado || m.criado || 0)) await CODEX.put("mod", m.id, a ? { ...m, codex: Object.fromEntries(Object.entries(m.codex || {}).map(([k, e]) => [k, { ...e, img: a.codex?.[k]?.img || "" }])) } : m); } } catch (e) {}
       try { for (const [k, v] of Object.entries(d.extras || {})) if (!lerLS(k)) localStorage.setItem(k, v); } catch (e) {}
     }
