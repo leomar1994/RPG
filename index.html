@@ -563,7 +563,7 @@
 <div id="rd-barra" hidden></div>
 <div id="npc-retrato" hidden><img alt=""><div><span class="npc-nome"></span><small></small></div></div>
 <main id="chat" aria-live="polite"></main>
-<div id="aguarda-mestre" hidden>⏳ Aguardando o Mestre analisar e responder ao que você pediu… <button type="button" id="aguarda-cancela" class="secundario">Cancelar espera</button></div>
+<div id="aguarda-mestre" hidden><span id="aguarda-txt">⏳ Aguardando o Mestre analisar e responder ao que você pediu…</span> <button type="button" id="aguarda-cancela" class="secundario">Cancelar espera</button></div>
 <form id="barra" onsubmit="return false">
   <input id="entrada" placeholder="O que você faz?" autocomplete="off">
   <button id="enviar" type="submit">Enviar</button>
@@ -2446,8 +2446,9 @@ function addMsg(texto, tipo) {
   $("chat").scrollTop = $("chat").scrollHeight;
 }
 let aguardaMestre = false;
-function esperarMestre(on) {                                // pedido digitado vai ao Mestre humano: o jogo espera a resposta dele
+function esperarMestre(on, txt) {                           // pedido vai ao Mestre humano: o jogo espera a resposta dele
   aguardaMestre = !!on; $("aguarda-mestre").hidden = !on;
+  if (on) $("aguarda-txt").textContent = txt || "⏳ Aguardando o Mestre analisar e responder ao que você pediu…";
   travarChat(on ? true : false);
 }
 $("aguarda-cancela")?.addEventListener("click", () => { addMsg("Você cancelou a espera. Escolha uma sugestão ou envie outro pedido.", "sistema"); esperarMestre(false); });
@@ -4889,6 +4890,16 @@ function rotularOpcao(o) {                              // a opção mostra a pe
   } catch (e) { return o; }
 }
 async function escolherOpcao(o) {
+  // Mesa com Mestre humano e IA: a escolha entra na RODADA DO GRUPO; quando todos escolhem, a IA narra uma cena só para todos
+  if (MESTRE_HUMANO && !SEM_IA_MESA && !cb?.ativo && !ficha?.morto && !opcaoDeAtaque(o)) {
+    const t = testeDaOpcao(o);
+    addMsg(o, "jogador");
+    let texto = o;
+    if (t) { const r = await executarTeste(t); texto += ` [🎲 ${t.pericia_atributo} ${r.total} contra CD ${r.cd}: ${String(r.grau || r.resultado || "").replace(/_/g, " ")}${r.critico && r.critico !== "nenhum" ? " (" + String(r.critico).replace("_", " ") + ")" : ""}]`; }
+    canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "sug", rodada: true, texto });
+    esperarMestre(true, "⏳ Escolha enviada. Aguardando os outros jogadores; depois a IA narra a cena para o grupo todo…");
+    return;
+  }
   if (MESTRE_HUMANO) canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "sug", texto: o });
   const observar = /^🔍\s*Observar o ambiente/i.test(o);
   if (observar && !MESTRE_HUMANO && obsCache && obsCache.local === (ficha?.localAtual || "") && obsCache.n === contMestre) {
@@ -5853,6 +5864,7 @@ canal.addEventListener("message", async ev => {
   if (m.de === "jogador") {                              // os colegas de mesa veem as ações e as rolagens uns dos outros
     if (!m.id || m.id === ficha?.id) return;
     if (m.tipo === "acao") addMsg(`${m.nome || "Jogador"}: ${m.texto}`, "sistema");
+    else if (m.tipo === "sug" && m.rodada) addMsg(`🎯 ${m.nome || "Jogador"} escolheu: ${m.texto}`, "sistema");
     else if (m.tipo === "resultado_teste" && m.r) addMsg(`🎲 ${m.nome || "Jogador"} — ${m.args?.pericia_atributo}: ${m.r.total} (${m.r.resultado})`, "sistema");
     return;
   }
@@ -5871,6 +5883,7 @@ canal.addEventListener("message", async ev => {
   else if (m.tipo === "modo") { const antes = SEM_IA_MESA; SEM_IA_MESA = !!m.semIA; atualizarChatLivre();
     if (SEM_IA_MESA && !antes) addMsg("🎲 Mesa sem IA: o Mestre responde cada ação. Escreva o que seu personagem faz e aguarde a resposta dele.", "sistema");
     else if (!SEM_IA_MESA && antes) addMsg("🤖 A IA voltou a narrar: escolha entre as opções de cada narração.", "sistema"); }
+  else if (m.tipo === "rodada_status") { if (aguardaMestre) $("aguarda-txt").textContent = `⏳ ${m.feitos.length} de ${m.total} escolheram (${m.feitos.join(", ")}). A IA narra para o grupo quando todos escolherem.`; }
   else if (m.tipo === "narracao") { addMsg(m.texto, "mestre"); if (aguardaMestre && (!m.para || m.para === "todos" || m.para === ficha?.id)) esperarMestre(false); }
   else if (m.tipo === "item") canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "resultado_item", r: aplicarInventario(m.args) });
   else if (m.tipo === "vida") canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "resultado_vida", args: m.args, r: aplicarVida(m.args) });
@@ -10189,6 +10202,7 @@ function iniciarMestre() {
       jogadoresMesa.set(m.id || "?", { ...m.ficha, id: m.id }); renderJogadoresMesa();
       if (SEM_IA_MESTRE) canal.postMessage({ de: "mestre", tipo: "modo", semIA: true });
     } else if (m.tipo === "acao") { ultimoPedido = { id: m.id, nome: nomeJ(m), texto: m.texto }; logMestre(`${nomeJ(m)}: ${m.texto}`, "jogador"); if ($("m-cumplice").checked) enfileirarIA({ quem: nomeJ(m), rotulo: m.texto, usuario: `${nomeJ(m)}${jogadoresMesa.get(m.id) ? " (" + jogadoresMesa.get(m.id).classe + ")" : ""} age: ${m.texto}`, alvo: m.id }); }
+    else if (m.tipo === "sug" && m.rodada) receberEscolhaRodada(m);
     else if (m.tipo === "sug") logMestre(`${nomeJ(m)} escolheu a sugestão (a IA responde): ${m.texto}`, "jogador");
     else if (m.tipo === "combate") mestreCombateDoJogador(m);
     else if (m.tipo === "resultado_teste") {
@@ -10323,16 +10337,16 @@ REGRAS:
 - Não ofereça listas de opções nem fale de regras: mantenha o ritmo da cena.`;
 const DECL_CUMPLICE = [{ functionDeclarations: [
   { name: "solicitar_teste_dado", description: "Pede um teste D20 a um jogador quando a ação tem risco ou resultado incerto.", parameters: { type: "OBJECT", properties: {
-      pericia_atributo: { type: "STRING", description: "Perícia ou atributo, ex.: 'Furtividade', 'Força', 'Resistência de Destreza'." }, cd: { type: "INTEGER", description: "Classe de Dificuldade, entre 5 e 30." }, motivo: { type: "STRING", description: "Frase curta do que o jogador tenta." } }, required: ["pericia_atributo", "cd", "motivo"] } },
+      jogador: { type: "STRING", description: "OPCIONAL na rodada do grupo: nome do personagem afetado. Sem ele, vale para quem agiu." }, pericia_atributo: { type: "STRING", description: "Perícia ou atributo, ex.: 'Furtividade', 'Força', 'Resistência de Destreza'." }, cd: { type: "INTEGER", description: "Classe de Dificuldade, entre 5 e 30." }, motivo: { type: "STRING", description: "Frase curta do que o jogador tenta." } }, required: ["pericia_atributo", "cd", "motivo"] } },
   { name: "propor_loot", description: "Propõe um item que o personagem encontra ou ganha. O Mestre aprova, troca ou edita antes de o jogador ver.", parameters: { type: "OBJECT", properties: {
-      nome: { type: "STRING", description: "Nome do item como o jogador o verá." }, descricao: { type: "STRING", description: "Descrição curta (até 120 caracteres) visível ao jogador." }, quantidade: { type: "INTEGER" }, peso_kg: { type: "NUMBER" },
+      jogador: { type: "STRING", description: "OPCIONAL na rodada do grupo: nome do personagem afetado. Sem ele, vale para quem agiu." }, nome: { type: "STRING", description: "Nome do item como o jogador o verá." }, descricao: { type: "STRING", description: "Descrição curta (até 120 caracteres) visível ao jogador." }, quantidade: { type: "INTEGER" }, peso_kg: { type: "NUMBER" },
       segredo: { type: "STRING", description: "OPCIONAL. Propriedade oculta, maldição ou gatilho que só o Mestre e você conhecem." } }, required: ["nome", "descricao", "quantidade", "peso_kg"] } },
   { name: "conceder_xp", description: "Propõe XP ao fim de combate, enigma importante ou missão.", parameters: { type: "OBJECT", properties: {
       quantidade: { type: "INTEGER" }, motivo: { type: "STRING", description: "Verbo no infinitivo + complemento." }, tipo_resolucao: { type: "STRING", enum: ["combate", "enigma", "missao", "narrativa"] } }, required: ["quantidade", "motivo", "tipo_resolucao"] } },
   { name: "salvar_da_morte", description: "Propõe dar a um jogador a 0 de vida uma última chance: salvaguarda de Constituição (sucesso = 1 PV). O Mestre sempre aprova antes.", parameters: { type: "OBJECT", properties: {
-      cd: { type: "INTEGER", description: "5 a 20." }, motivo: { type: "STRING", description: "Por que há uma chance, em poucas palavras." } }, required: ["cd", "motivo"] } },
+      jogador: { type: "STRING", description: "OPCIONAL na rodada do grupo: nome do personagem afetado. Sem ele, vale para quem agiu." }, cd: { type: "INTEGER", description: "5 a 20." }, motivo: { type: "STRING", description: "Por que há uma chance, em poucas palavras." } }, required: ["cd", "motivo"] } },
   { name: "alterar_vida", description: "Dano sofrido ou cura recebida pelo personagem da ação.", parameters: { type: "OBJECT", properties: {
-      variacao: { type: "INTEGER", description: "Negativo = dano, positivo = cura." }, motivo: { type: "STRING" } }, required: ["variacao", "motivo"] } },
+      jogador: { type: "STRING", description: "OPCIONAL na rodada do grupo: nome do personagem afetado. Sem ele, vale para quem agiu." }, variacao: { type: "INTEGER", description: "Negativo = dano, positivo = cura." }, motivo: { type: "STRING" } }, required: ["variacao", "motivo"] } },
   { name: "anotar_segredo", description: "Guarda uma informação que só o Mestre e você devem saber.", parameters: { type: "OBJECT", properties: { texto: { type: "STRING" } }, required: ["texto"] } }
 ] }];
 
@@ -10359,6 +10373,60 @@ const vazamentos = texto => { const o = []; for (const { m } of monstrosDaCena()
 const nomeAlvo = id => id === "todos" || !id ? "todos" : (jogadoresMesa.get(id)?.nome || "jogador");
 const filaIA = []; let iaOcupada = 0, testesDaIA = 0;
 function enfileirarIA(item) { if (SEM_IA_MESTRE) return; filaIA.push(item); rodarFilaIA(); }
+function alvoPorNome(nome) {
+  const n = norm(nome || ""); if (!n) return "";
+  const fs = [...jogadoresMesa.values()];
+  const f = fs.find(x => norm(x.nome || "") === n) || fs.find(x => n.length > 2 && norm(x.nome || "").includes(n)) || fs.find(x => norm(x.nome || "").length > 2 && n.includes(norm(x.nome || "")));
+  return f ? f.id : "";
+}
+
+// ----- Rodada do grupo: cada jogador escolhe a sua opção; quando todos escolhem (ou o tempo acaba), a IA narra UMA cena para todos -----
+const RODADA_MESA = { escolhas: new Map(), timer: null, fim: 0, TEMPO: 90000 };
+function vivosDaMesa() { return [...jogadoresMesa.values()].filter(f => (Number(f.vidaAtual) || 0) > 0); }
+function receberEscolhaRodada(m) {
+  const nome = nomeJ(m);
+  if (SEM_IA_MESTRE) { logMestre(`${nome}: ${m.texto}`, "jogador"); return; }
+  RODADA_MESA.escolhas.set(m.id || nome, { id: m.id, nome, texto: String(m.texto || "").slice(0, 300) });
+  logMestre(`🎯 ${nome} escolheu: ${m.texto}`, "jogador");
+  canal.postMessage({ de: "mestre", tipo: "rodada_status", feitos: [...RODADA_MESA.escolhas.values()].map(e => e.nome), total: Math.max(vivosDaMesa().length, RODADA_MESA.escolhas.size) });
+  if (vivosDaMesa().every(f => RODADA_MESA.escolhas.has(f.id))) { fecharRodadaMesa(); return; }
+  if (!RODADA_MESA.timer) { RODADA_MESA.fim = Date.now() + RODADA_MESA.TEMPO; RODADA_MESA.timer = setInterval(() => { if (Date.now() >= RODADA_MESA.fim) fecharRodadaMesa(); else renderRodadaMesa(); }, 1000); }
+  renderRodadaMesa(); avisoAbaMestre("narrar");
+}
+function fecharRodadaMesa() {
+  clearInterval(RODADA_MESA.timer); RODADA_MESA.timer = null;
+  const esc = [...RODADA_MESA.escolhas.values()];
+  if (!esc.length) { renderRodadaMesa(); return; }
+  if (!$("m-cumplice").checked) {   // IA cúmplice desligada: o Mestre narra; a rodada fica à vista até ele enviar
+    logMestre("🎲 Rodada fechada. A IA cúmplice está desligada: escreva a narração do grupo e envie a todos.", "sistema"); renderRodadaMesa(true); return;
+  }
+  RODADA_MESA.escolhas.clear(); renderRodadaMesa();
+  const agiram = new Set(esc.map(e => e.id));
+  const linhas = [...esc.map(e => `- ${e.nome}: ${e.texto}`), ...vivosDaMesa().filter(f => !agiram.has(f.id)).map(f => `- ${f.nome || "Jogador"}: (não agiu nesta rodada — dê a ele um gancho)`)];
+  enfileirarIA({ quem: "o grupo", rotulo: "rodada do grupo", alvo: "todos", usuario:
+    `RODADA DO GRUPO — os jogadores escolheram ao mesmo tempo:\n${linhas.join("\n")}\n\n` +
+    `Narre UMA cena para o grupo inteiro (até 3 parágrafos curtos): resolva todas as ações na mesma cena, na ordem lógica em que acontecem; se duas ações se chocam, diga qual prevalece. ` +
+    `Dê um trecho a cada personagem, citando o NOME dele (o resultado da ação dele ou a reação dos NPCs a ele). O grupo pode se separar por no máximo uma rodada. ` +
+    `Ao chamar alterar_vida, propor_loot, solicitar_teste_dado ou salvar_da_morte, preencha "jogador" com o nome do personagem afetado. ` +
+    `Termine com uma linha só "OPÇÕES:" e EXATAMENTE 4 linhas "1) ação curta" para o grupo, todas tiradas desta cena (nada genérico).` });
+}
+function renderRodadaMesa(pendente) {
+  let box = $("m-rodada");
+  if (!box) { box = Object.assign(document.createElement("div"), { id: "m-rodada", className: "fila-card" }); $("m-fila").before(box); }
+  const esc = [...RODADA_MESA.escolhas.values()];
+  box.hidden = !esc.length; if (!esc.length) return;
+  const total = Math.max(vivosDaMesa().length, esc.length), seg = RODADA_MESA.timer ? Math.max(0, Math.ceil((RODADA_MESA.fim - Date.now()) / 1000)) : 0;
+  box.replaceChildren();
+  const el = (t, o) => Object.assign(document.createElement(t), o || {});
+  box.append(el("strong", { textContent: `🎲 Rodada do grupo: ${esc.length} de ${total} escolheram` + (seg ? ` · a IA narra em ${seg}s ou quando todos escolherem` : pendente ? " · narre e envie a todos" : "") }));
+  for (const e of esc) box.append(el("div", { className: "dica", textContent: `• ${e.nome}: ${e.texto}` }));
+  const faltam = vivosDaMesa().filter(f => !RODADA_MESA.escolhas.has(f.id)).map(f => f.nome || "Jogador");
+  if (faltam.length) box.append(el("div", { className: "dica", textContent: `Aguardando: ${faltam.join(", ")}` }));
+  const bar = el("div", { className: "linha-botoes" });
+  const narrar = el("button", { type: "button", textContent: $("m-cumplice").checked ? "▶ A IA narra agora" : "✔ Já narrei (limpar)" });
+  narrar.onclick = () => { if ($("m-cumplice").checked) fecharRodadaMesa(); else { RODADA_MESA.escolhas.clear(); renderRodadaMesa(); } };
+  bar.append(narrar); box.append(bar);
+}
 async function rodarFilaIA() {
   if (iaOcupada) return; iaOcupada = 1;
   try { while (filaIA.length) await responderComIA(filaIA.shift()); } finally { iaOcupada = 0; }
@@ -10384,14 +10452,15 @@ async function responderComIA(it) {
   const texto = partes.filter(p => p.text).map(p => p.text).join("\n").trim(), efeitos = [];
   for (const { functionCall: c } of partes.filter(p => p.functionCall)) {
     const a = c.args || {};
+    const alvoC = alvoPorNome(a.jogador) || it.alvo;   // rodada do grupo: a IA diz qual personagem foi afetado
     if (c.name === "anotar_segredo") { addSegredo(a.texto); logMestre(`🕵️ Segredo anotado: ${String(a.texto).slice(0, 120)}`, "sistema"); }
-    else if (c.name === "propor_loot") efeitos.push({ tipo: "loot", ap: true, para: it.alvo, args: { nome: String(a.nome || "").slice(0, 60), descricao: String(a.descricao || "").slice(0, 120), quantidade: Math.round(Number(a.quantidade)) || 1, peso_kg: Number(a.peso_kg) || 0 }, segredo: String(a.segredo || "").slice(0, 600) });
+    else if (c.name === "propor_loot") efeitos.push({ tipo: "loot", ap: true, para: alvoC, args: { nome: String(a.nome || "").slice(0, 60), descricao: String(a.descricao || "").slice(0, 120), quantidade: Math.round(Number(a.quantidade)) || 1, peso_kg: Number(a.peso_kg) || 0 }, segredo: String(a.segredo || "").slice(0, 600) });
     else if (c.name === "conceder_xp") efeitos.push({ tipo: "xp", ap: true, para: "todos", args: { quantidade: Math.round(Number(a.quantidade)) || 0, motivo: String(a.motivo || "superar o desafio").slice(0, 80), tipo_resolucao: ["combate", "enigma", "missao", "narrativa"].includes(a.tipo_resolucao) ? a.tipo_resolucao : "narrativa" } });
     else if (c.name === "alterar_vida") {
-      const v = Math.round(Number(a.variacao)) || 0, f = jogadoresMesa.get(it.alvo), grave = v < 0 && (f ? -v >= f.vidaMaxima / 2 || f.vidaAtual + v <= 0 : -v >= 10);
-      efeitos.push({ tipo: "vida", ap: grave, para: it.alvo, args: { variacao: v, motivo: String(a.motivo || "").slice(0, 80) } });
-    } else if (c.name === "salvar_da_morte") efeitos.push({ tipo: "salva_morte", ap: true, para: it.alvo, args: { cd: Math.min(25, Math.max(5, Math.round(Number(a.cd)) || 10)), motivo: String(a.motivo || "Última chance contra a morte").slice(0, 80) } });
-    else if (c.name === "solicitar_teste_dado") efeitos.push({ tipo: "teste", ap: false, para: it.alvo, args: { pericia_atributo: String(a.pericia_atributo || "Percepção"), cd: Math.min(30, Math.max(1, Math.round(Number(a.cd)) || 12)), motivo: String(a.motivo || "").slice(0, 100) } });
+      const v = Math.round(Number(a.variacao)) || 0, f = jogadoresMesa.get(alvoC), grave = v < 0 && (f ? -v >= f.vidaMaxima / 2 || f.vidaAtual + v <= 0 : -v >= 10);
+      efeitos.push({ tipo: "vida", ap: grave || alvoC === "todos", para: alvoC, args: { variacao: v, motivo: String(a.motivo || "").slice(0, 80) } });   // dano "para todos" na rodada: o Mestre confere
+    } else if (c.name === "salvar_da_morte") efeitos.push({ tipo: "salva_morte", ap: true, para: alvoC, args: { cd: Math.min(25, Math.max(5, Math.round(Number(a.cd)) || 10)), motivo: String(a.motivo || "Última chance contra a morte").slice(0, 80) } });
+    else if (c.name === "solicitar_teste_dado") efeitos.push({ tipo: "teste", ap: false, para: alvoC, args: { pericia_atributo: String(a.pericia_atributo || "Percepção"), cd: Math.min(30, Math.max(1, Math.round(Number(a.cd)) || 12)), motivo: String(a.motivo || "").slice(0, 100) } });
   }
   if (!texto && !efeitos.length) { logMestre("🤖 A IA não devolveu nada. Tente de novo ou responda você mesmo.", "sistema"); historicoNarrador.pop(); return; }
   const vaza = vazamentos(texto), pac = { it, texto, efeitos, vaza };
