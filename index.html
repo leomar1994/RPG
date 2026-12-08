@@ -2379,13 +2379,18 @@ function extrairOpcoes(texto) {
 }
 const OPCOES_GENERICAS = ["🔍 Observar o ambiente", "🗣 Falar com quem estiver por perto", "➡ Seguir adiante com cautela", "🛡 Ficar em guarda e esperar"];
 // Pede à IA (modelo leve) opções de ação tiradas da última narração, quando o Mestre IA mandou menos de 4.
+let ultimaGeracaoOpcoes = 0;
 async function gerarOpcoesDaCena(narracao, existentes, n) {
+  // não disputa as IAs grátis com a narração: espera a IA principal terminar e não pede mais de uma vez a cada 20 s
+  for (let i = 0; i < 30 && typeof iaAtiva !== "undefined" && iaAtiva > 0; i++) await esperar(500);
+  if (Date.now() - ultimaGeracaoOpcoes < 20000) throw new Error("opções pedidas há pouco");
+  ultimaGeracaoOpcoes = Date.now();
   const sys = `Você sugere ações para um jogador de RPG de mesa (D&D 5e), em português do Brasil. Leia a narração e escreva exatamente ${n} ação(ões) que o personagem pode fazer AGORA, cada uma numa linha no formato "1) ação curta" (até 8 palavras). `
     + `Cada ação tem de citar algo concreto DESTA narração (o NPC pelo nome, o objeto, o lugar, a criatura, a pista, o pedido que alguém fez). Proibido: ações genéricas que serviriam para qualquer cena (observar o ambiente, seguir adiante, ficar em guarda, falar com quem estiver por perto). `
     + `Não repita as opções que já existem. Varie: conversa, investigação, movimento, ação arriscada. Quando a ação pedir teste, ponha a perícia e a CD no fim entre parênteses, ex.: "(Percepção CD 13)"; CD mínima 12. Responda só com as linhas numeradas.`;
   const usuario = `NARRAÇÃO:\n${String(narracao).slice(-1800)}\n\nOPÇÕES QUE JÁ EXISTEM: ${existentes.length ? existentes.join(" | ") : "(nenhuma)"}`
     + (typeof ficha !== "undefined" && ficha ? `\nPERSONAGEM: ${ficha.nome || ""} (${ficha.classe || ""}, nível ${ficha.nivel || 1})` : "");
-  const d = await chamarAPI({ leve: true, systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: usuario }] }] }, null);
+  const d = await chamarAPI({ leve: true, semEspera: true, systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: usuario }] }] }, null);
   const t = d?.candidates?.[0]?.content?.parts?.filter(p => p.text).map(p => p.text).join("\n") || "";
   return t.split("\n").map(l => (l.match(/^\s*\**\s*(?:\d+|[-•*])[\).:\-]?\s+(.+?)\s*$/) || [])[1]).filter(Boolean)
     .map(o => o.replace(/\*+/g, "").replace(/^["“]|["”]$/g, "").trim()).filter(o => o && o.length <= 90).slice(0, n);
