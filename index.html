@@ -178,6 +178,8 @@
   .cb-c { aspect-ratio: 1; padding: 0; border: 1px solid var(--borda); border-radius: 0; background: var(--painel); color: var(--texto); font: 700 .95rem "Alegreya Sans", sans-serif; cursor: pointer; }
   /* animações dos tokens */
   .cb-c img.tk, .cb-c .tkn { animation: respira 2.8s ease-in-out infinite; }
+  .cb-c { position: relative; } .tk-dir { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-end; font-size: .7em; color: #ffd36b; text-shadow: 0 0 2px #000; pointer-events: none; }
+  .cb-c.ini .tk-dir { color: #ff8a7a; } .cb-c.ali .tk-dir { color: #9ff0b5; }
   .cb-c img.tk.ferido, .cb-c .tkn.ferido { animation-duration: 1.3s; filter: saturate(.6) brightness(.9); }
   .cb-c.vez img.tk, .cb-c.vez .tkn { animation: respira 2.8s ease-in-out infinite, brilho .9s ease-in-out infinite alternate; }
   .cb-c .veio { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5em; filter: drop-shadow(0 0 5px #ffd36b); pointer-events: none; }
@@ -7513,7 +7515,82 @@ function checarEmboscada() {                              // os visíveis caíra
   logCb(`⚠ EMBOSCADA! ${esperando.length > 1 ? `${esperando.length} criaturas saltam` : "Uma criatura salta"} das árvores e sombras!`);
   try { renderCb(); } catch (er) {}
 }
-function aoMover(e) { if (e?.furtivo && !naCob(e)) revelar(e); }      // saiu da área escura: volta a ser visto por todos
+function aoMover(e) { if (e?.furtivo && !naCob(e)) revelar(e); }
+const sinalCb = n => n > 0 ? 1 : n < 0 ? -1 : 0;
+function virarPara(e, x, y) { if (!e) return; const dx = sinalCb(x - e.x), dy = sinalCb(y - e.y); if (dx || dy) e.dir = [dx, dy]; }   // para onde a criatura está olhando
+function deCostas(a, t) {                                  // "a" está atrás de "t" (nos 3 quadrados das costas)
+  if (!a || !t?.dir) return false; const vx = sinalCb(a.x - t.x), vy = sinalCb(a.y - t.y);
+  return vx * t.dir[0] + vy * t.dir[1] < 0;
+}
+function flanqueia(a, t) {                                 // regra opcional do D&D (Guia do Mestre): um aliado do atacante do lado oposto do alvo
+  if (!a || !t || distCb(a, t) > 1) return false;
+  const ox = 2 * t.x - a.x, oy = 2 * t.y - a.y;
+  return vivosCb().some(o => o !== a && o !== t && ladoDe(o) === ladoDe(a) && o.x === ox && o.y === oy && !(o.cond && ["dormir", "paralisar"].includes(o.cond.c)));
+}
+function bonusPosicao(a, t) {                              // vantagem por flanco ou por atacar pelas costas
+  const f = flanqueia(a, t), c = !f && distCb(a, t) <= 1 && deCostas(a, t);
+  return f ? "flanco" : c ? "costas" : "";
+}
+const juntaModo = (m, extra) => extra ? (m === "desv" ? null : "vant") : m;   // vantagem + desvantagem se anulam
+function caminhoCb(e, alvo, alcQ) {                        // menor caminho até um quadrado ao alcance do alvo; prefere cercar e flanquear
+  const k = (x, y) => x + "," + y, ini = k(e.x, e.y), dist = new Map([[ini, 0]]), pai = new Map(), fila = [[e.x, e.y]];
+  while (fila.length) {
+    const [x, y] = fila.shift(), d = dist.get(k(x, y)); if (d > 40) continue;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      const nx = x + dx, ny = y + dy, nk = k(nx, ny); if (dist.has(nk) || !livreCb(nx, ny)) continue;
+      dist.set(nk, d + (cb.dific?.has(nk) ? 2 : 1)); pai.set(nk, k(x, y)); fila.push([nx, ny]);
+    }
+  }
+  let melhor = null, nota = Infinity;
+  for (const [ck, d] of dist) {
+    const [x, y] = ck.split(",").map(Number); if (distCb({ x, y }, alvo) > alcQ) continue;
+    const opo = vivosCb().some(o => o !== e && ladoDe(o) === ladoDe(e) && o.x === 2 * alvo.x - x && o.y === 2 * alvo.y - y);
+    const costas = alvo.dir && (sinalCb(x - alvo.x) * alvo.dir[0] + sinalCb(y - alvo.y) * alvo.dir[1]) < 0;
+    const n = d * 10 - (opo ? 15 : 0) - (costas ? 8 : 0);     // vale andar um pouco mais para flanquear ou pegar pelas costas
+    if (n < nota) { nota = n; melhor = ck; }
+  }
+  if (!melhor) {                                           // ninguém consegue chegar ao alcance: vai até o mais perto possível
+    for (const [ck] of dist) { const [x, y] = ck.split(",").map(Number), n = distCb({ x, y }, alvo) * 100 + dist.get(ck); if (n < nota) { nota = n; melhor = ck; } }
+  }
+  const passos = []; for (let c = melhor; c && c !== ini; c = pai.get(c)) passos.unshift(c.split(",").map(Number));
+  return passos.map(([x, y]) => ({ x, y, custo: dist.get(k(x, y)) }));
+}
+async function andarAte(e, alvo, alcQ, movMax) {           // anda pelo caminho (cerca o alvo em vez de fazer fila)
+  if (distCb(e, alvo) <= alcQ) { virarPara(e, alvo.x, alvo.y); return; }
+  const P = cb.ents[0], reachJ = alcanceReacaoJog(), antesPerto = ladoDe(e) === "m" && P.hp > 0 && distCb(e, P) <= reachJ;
+  for (const q of caminhoCb(e, alvo, alcQ)) {
+    if (q.custo > movMax || !livreCb(q.x, q.y)) break;
+    virarPara(e, q.x, q.y); e.x = q.x; e.y = q.y; aoMover(e); renderCb(); await esperar(200);
+    if (distCb(e, alvo) <= alcQ) break;
+  }
+  virarPara(e, alvo.x, alvo.y);
+  if (antesPerto && distCb(e, P) > reachJ) await reacaoJogador(e);   // saiu do seu alcance: ataque de oportunidade seu
+}
+function alcanceReacaoJog() { try { const a = REGRAS.eqArma(); return !a ? 1 : a.dist ? 0 : a.props.includes("alc") ? 2 : 1; } catch (e) { return 1; } }
+async function reacaoJogador(e) {                         // ataque de oportunidade automático do jogador (1 reação por rodada)
+  const P = cb.ents[0];
+  if (cb.reacaoJog === cb.rodada || P.hp <= 0 || P.caido || ficha.vidaAtual <= 0 || e.hp <= 0) return;
+  REGRAS.auto(); const at = REGRAS.ataque(1); if (!at.ok || at.arma?.dist) return;
+  cb.reacaoJog = cb.rodada; logCb(`⚡ ${nomeCb(e)} sai do seu alcance: ataque de oportunidade!`);
+  const d = await ataqueCb(P, e, at.bonus, at.dano, "Você (oportunidade)", nomeCb(e), false, { jog: true, danoExtra: encDanoExtra(at.arma) });
+  if (d) { e.hp -= d; cb.fx.set(e, e.hp <= 0 ? { dano: d, morte: true } : { dano: d }); if (e.hp <= 0) logCb(`${nomeCb(e)} foi derrotado!`); }
+  renderCb(); await esperar(400);
+}
+async function oportunidadeContraJogador(de, para) {       // você saiu do alcance de inimigos: cada um que podia te ver ataca uma vez (reação)
+  const P = cb.ents[0];
+  const quem = alvosVivos().filter(e => !(e.cond && ["dormir", "paralisar", "enfeiticar"].includes(e.cond.c)) && e.reacao !== cb.rodada && !escondidoDe(P, e) && !e.emboscada)
+    .filter(e => { const r = e.alc <= 3 ? Math.max(1, Math.round(e.alc / 1.5)) : 1; return distCb(e, de) <= r && distCb(e, para) > r; });
+  for (const e of quem) {
+    if (ficha.vidaAtual <= 0) break;
+    e.reacao = cb.rodada;
+    const pos = deCostas(e, P) ? " Você estava de costas: ele ataca com vantagem." : "";
+    logCb(`⚡ Você deu as costas para ${nomeCb(e)}: ataque de oportunidade!${pos}`);
+    let d = await ataqueCb(e, { ca: caBase() }, e.atq, e.dano, nomeCb(e), "você", false, { modo: juntaModo(modoInimigo(e), !!pos) });
+    if (d) d = HABIL.danoRecebido(d, e);
+    if (d) aplicarVida({ variacao: -d, motivo: `ataque de oportunidade de ${e.rotulo}` });
+    cb.fx.set(e, { atq: P }); cb.fx.set(P, { dano: d || 0 }); renderCb(); await esperar(500);
+  }
+}      // saiu da área escura: volta a ser visto por todos
 const _mini = new Map();
 function miniatura(src, px = 96) {                         // versão pequena da imagem para os tokens (evita redesenhar imagens grandes)
   if (_mini.has(src)) return Promise.resolve(_mini.get(src));
@@ -7588,7 +7665,7 @@ function renderCb() {
     return `class="%C${cls}" style="${st}"`;
   };
   const token = e => (imgToken(e) ? `<img ${efeito(e).replace("%C", "tk " + (e === P ? "tkj" : "tki") + CHIBI.cls(imgToken(e)))} src="${imgToken(e)}" alt="">` + (e === P ? "" : `<span class="tkl">${esc(e.letra)}</span>`) : `<span ${efeito(e).replace("%C", "tkn")}>${esc(e.letra)}</span>`)
-    + (e === P ? ARTE.camadas(REGRAS.eqArma(), REGRAS.eqEscudo()) : "")
+    + (e === P ? ARTE.camadas(REGRAS.eqArma(), REGRAS.eqEscudo()) : "") + (e.dir && cb.comecou ? `<span class="tk-dir" style="transform:rotate(${Math.round(Math.atan2(e.dir[1], e.dir[0]) * 180 / Math.PI)}deg)" aria-hidden="true">➤</span>` : "")
     + (fx.get(e)?.dano != null ? `<span class="pop${fx.get(e).dano ? "" : " erra"}">${fx.get(e).dano ? "−" + fx.get(e).dano : "errou"}</span>` : "");
   let h = "";
   for (let y = 0; y < LINS; y++) for (let x = 0; x < COLS; x++) {
@@ -7647,20 +7724,14 @@ async function ataqueCb(a, d, bonus, danoTxt, nomeA, nomeD, manual, opt) {   // 
   logCb(`🎲 ${nomeA} ataca ${nomeD}: d20(${r})${sg}${bonus}${extraTxt} = ${total}${nota} contra CA ${d.ca}. ${r === 20 ? "CRÍTICO! " : ""}Dano ${dano.txt} = ${dano.total}${extraD}.`);
   return totalDano;
 }
-async function passoAte(e, alvo, alcQ, movMax) {           // anda até ficar ao alcance do alvo
-  for (let m = movMax; m > 0 && distCb(e, alvo) > alcQ; m--) {
-    const pass = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([dx, dy]) => ({ x: e.x + dx, y: e.y + dy })).filter(q => livreCb(q.x, q.y)).sort((a, b) => distCb(a, alvo) - distCb(b, alvo))[0];
-    if (!pass || distCb(pass, alvo) >= distCb(e, alvo)) break;
-    e.x = pass.x; e.y = pass.y; aoMover(e); renderCb(); await esperar(200);
-  }
-}
+async function passoAte(e, alvo, alcQ, movMax) { return andarAte(e, alvo, alcQ, movMax); }   // anda até ficar ao alcance do alvo
 async function turnoAliadoCb(e) {                          // NPC aliado: vai até o inimigo visível mais perto e ataca
   const alvo = alvosVivos().filter(q => !q.emboscada || !escondido(q)).filter(q => !escondidoDe(q, e)).sort((a, b) => distCb(a, e) - distCb(b, e))[0];
   if (!alvo) { logCb(`🤝 ${e.nome} procura o inimigo, de arma em punho.`); return; }
   const alcQ = Math.max(1, Math.round(e.alc / 1.5)), mv = e.lento ? Math.ceil(e.mov / 2) : e.mov; e.lento = 0;
   await passoAte(e, alvo, alcQ, mv);
   if (distCb(e, alvo) > alcQ) { logCb(`🤝 ${e.nome} avança na direção de ${nomeCb(alvo)}.`); return; }
-  const d = await ataqueCb(e, alvo, e.atq, e.dano, "🤝 " + e.nome, nomeCb(alvo), false);
+  const posB = bonusPosicao(e, alvo), d = await ataqueCb(e, alvo, e.atq, e.dano, "🤝 " + e.nome, nomeCb(alvo), false, posB ? { modo: "vant" } : undefined);
   if (d) { alvo.hp -= d; if (alvo.cond?.c === "dormir") alvo.cond = null; }
   cb.fx.set(e, { atq: alvo }); cb.fx.set(alvo, alvo.hp <= 0 ? { dano: d, morte: true } : { dano: d });
   if (alvo.hp <= 0 && d) logCb(`${nomeCb(alvo)} foi derrotado por ${e.nome}!`);
@@ -7671,7 +7742,8 @@ async function inimigoAtacaAliado(e, al, alcQ) {
   await passoAte(e, al, alcQ, mv);
   if (distCb(e, al) > alcQ) { logCb(`${e.rotulo} se aproxima.`); return; }
   let tot = 0;
-  for (let n = 0; n < (e.mult || 1) && al.hp > 0; n++) { const d = await ataqueCb(e, al, e.atq, e.dano, nomeCb(e), "🤝 " + al.nome, false, { modo: modoInimigo(e) === "vant" ? "vant" : null }); if (d) { al.hp -= d; tot += d; } }
+  const posA = bonusPosicao(e, al);
+  for (let n = 0; n < (e.mult || 1) && al.hp > 0; n++) { const d = await ataqueCb(e, al, e.atq, e.dano, nomeCb(e), "🤝 " + al.nome, false, { modo: (modoInimigo(e) === "vant" || posA) ? "vant" : null }); if (d) { al.hp -= d; tot += d; } }
   if (e.emboscada) revelar(e);
   cb.fx.set(e, { atq: al }); cb.fx.set(al, al.hp <= 0 ? { dano: tot, morte: true } : { dano: tot });
   if (al.hp <= 0) logCb(`💔 ${al.nome} cai ferido!`);
@@ -7721,16 +7793,13 @@ async function avancarCb() {
       renderCb(); await esperar(650); continue;
     }
     const movE = e.lento ? Math.ceil(e.mov / 2) : e.mov; if (e.lento) { e.lento = 0; logCb(`❄ ${nomeCb(e)} está gelado e anda devagar.`); }
-    for (let m = movE; m > 0 && distCb(e, P) > alcQ; m--) {
-      const pass = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([dx, dy]) => ({ x: e.x + dx, y: e.y + dy })).filter(q => livreCb(q.x, q.y)).sort((a, b) => distCb(a, P) - distCb(b, P))[0];
-      if (!pass || distCb(pass, P) >= distCb(e, P)) break;
-      e.x = pass.x; e.y = pass.y; aoMover(e); renderCb(); await esperar(250);
-    }
+    await andarAte(e, P, alcQ, movE);                        // cerca o jogador (procura um quadrado livre ao redor, de preferência no flanco ou nas costas)
     if (distCb(e, P) <= alcQ) {
-      let dano = 0; const emboscada = escondidoDe(e, P);
+      let dano = 0; const emboscada = escondidoDe(e, P), posI = bonusPosicao(e, P);
       if (emboscada) logCb(`🌿 ${nomeCb(e)} salta das sombras e ataca com vantagem!`);
+      else if (posI) logCb(posI === "flanco" ? `⚔ ${nomeCb(e)} te flanqueia com um aliado do outro lado: ataca com vantagem!` : `🔙 ${nomeCb(e)} ataca pelas suas costas: vantagem!`);
       for (let n = 0; n < (e.mult || 1) && ficha.vidaAtual > 0; n++) {                 // ataque múltiplo do bestiário
-        let d1 = await ataqueCb(e, { ca: caBase() }, e.atq, e.dano, nomeCb(e), "você", false, { modo: emboscada && n === 0 ? (modoInimigo(e) === "desv" ? null : "vant") : modoInimigo(e) });
+        let d1 = await ataqueCb(e, { ca: caBase() }, e.atq, e.dano, nomeCb(e), "você", false, { modo: juntaModo(modoInimigo(e), (emboscada && n === 0) || !!posI) });
         if (d1) d1 = HABIL.danoRecebido(d1, e);
         if (d1 && efAtivos("resFogo").length && /fogo|chama|dragao|salamandra|infern|demon|diabret|lava|brasa|fenix|ifrit|magma/.test(norm(`${e.nome || ""} ${e.real || ""} ${e.tipo || ""} ${e.dano || ""}`))) { d1 = Math.floor(d1 / 2); logCb("🔥 A poção de resistência ao fogo corta o dano pela metade."); }
         dano += d1 || 0;                      // Fúria, Esquiva Sobrenatural, Forma Selvagem, Defletir Projéteis…
@@ -8271,7 +8340,8 @@ $("cb-comecar").addEventListener("click", async () => {
 });
 async function resolverAtaqueJogador(P, alvo, at) {     // resolve o ataque do jogador (corpo a corpo, à distância ou arremesso) contra um alvo
     if (REGRAS.semProfArmadura()) at.desv = true;
-    const modo = modoJogador(alvo, at.desv), extrasH = HABIL.ajustarAtaque(at, alvo, modo);   // estilo de luta, fúria, ataque furtivo, destruição divina, forma selvagem…
+    const posJ = bonusPosicao(P, alvo); if (posJ) logCb(posJ === "flanco" ? `⚔ Você flanqueia ${nomeCb(alvo)} com um aliado: vantagem!` : `🔙 Você pega ${nomeCb(alvo)} pelas costas: vantagem!`);
+    const modo = modoJogador(alvo, at.desv), extrasH = HABIL.ajustarAtaque(at, alvo, modo); virarPara(P, alvo.x, alvo.y);   // estilo de luta, fúria, ataque furtivo, destruição divina, forma selvagem…
     const mag = efAtivos("armaMag").length ? 1 : 0, extra = [marcaBonus(alvo), ...extrasH, encDanoExtra(at.arma)].filter(Boolean);
     HABIL.consumirAtaque(); cb.rolando = true; let dano = 0;
     try { if (at.usaMun) REGRAS.gastaMun(at.arma); const nLog = cb.log.length; dano = await ataqueCb(P, alvo, at.bonus + mag, mag ? HABIL.somaMod(at.dano, 1) : at.dano, "Você", nomeCb(alvo), true, { jog: true, modo, danoExtra: extra }); cb.vantProx = false; alvo.caido = false;
@@ -8327,7 +8397,8 @@ $("cb-grade").addEventListener("click", async e => {
   } else {
     const k = alcanceCb(P).get(`${x},${y}`);
     if (!k) return;
-    const antes = naCob(P), eraFurtivo = escondido(P); cb.mov -= k; P.x = x; P.y = y; aoMover(P); recolherChaoCb(x, y);
+    const antes = naCob(P), eraFurtivo = escondido(P), de = { x: P.x, y: P.y }; cb.mov -= k; virarPara(P, x, y); P.x = x; P.y = y; aoMover(P); recolherChaoCb(x, y);
+    if (!cb.desengajou) { cb.rolando = true; try { await oportunidadeContraJogador(de, P); } finally { cb.rolando = false; } const f = fimCb(); if (f) { renderCb(); return encerrarCb(f); } }
     if (eraFurtivo && !naCob(P)) logCb("👁 Você saiu da área escura: agora todos te veem.");
     renderCb();
     if (naCob(P) && !antes && !escondido(P)) {
@@ -8935,10 +9006,10 @@ const POCAO_EF = (() => {
 })();
 const efSoma = k => efAtivos(k).reduce((t, e) => t + (Number(e.v) || 0), 0);
 const invisivel = e => !!e && typeof cb !== "undefined" && !!cb?.ents && e === cb.ents[0] && efAtivos("invis").length > 0;
-function iniciarTurnoJogador() { cb.bonus = true; cb.troca = false; cb.ef = (cb.ef || []).filter(e => e.ate >= cb.rodada); cb.golpesBonus = 0; try { HABIL.inicioTurno(); } catch (e) { console.warn("habilidades:", e); } if (efAtivos("veloc").length) { cb.golpesBonus += 1; logCb("⚡ Velocidade: 1 ataque extra neste turno."); } }
+function iniciarTurnoJogador() { cb.desengajou = false; cb.bonus = true; cb.troca = false; cb.ef = (cb.ef || []).filter(e => e.ate >= cb.rodada); cb.golpesBonus = 0; try { HABIL.inicioTurno(); } catch (e) { console.warn("habilidades:", e); } if (efAtivos("veloc").length) { cb.golpesBonus += 1; logCb("⚡ Velocidade: 1 ataque extra neste turno."); } }
 function modoJogador(alvo, desv) {                       // vantagem / desvantagem do ataque do jogador
   let v = 0, d = desv ? 1 : 0;
-  if (cb.vantProx) v++; if (efAtivos("vant").length) v++; v += HABIL.modoJogadorExtra(); if (alvo && escondidoDe(cb.ents[0], alvo)) v++; if (alvo?.cond && ["dormir", "paralisar"].includes(alvo.cond.c)) v++; if (alvo?.caido) v++;
+  if (cb.vantProx) v++; if (efAtivos("vant").length) v++; v += HABIL.modoJogadorExtra(); if (alvo && bonusPosicao(cb.ents[0], alvo)) v++; if (alvo && escondidoDe(cb.ents[0], alvo)) v++; if (alvo?.cond && ["dormir", "paralisar"].includes(alvo.cond.c)) v++; if (alvo?.caido) v++;
   if (alvo?.cond?.c === "debilitar") v += 0; if (efAtivos("desvJog").length) d++;
   return v && !d ? "vant" : d && !v ? "desv" : null;
 }
@@ -9117,7 +9188,8 @@ async function acaoTaticaBase(tipo, alvo) {
   const P = cb.ents[0]; let t;
   try {
     const dcAlvo = alvo ? 10 + Math.min(5, Math.floor((alvo.max || 10) / 25)) + Math.floor((alvo.ca - 10) / 4) : 12;
-    if (tipo === "esquivar") { (cb.ef ||= []).push({ k: "desvIni", v: 1, ate: cb.rodada, nome: "Esquiva" }); cb.esquiva = true; logCb("🛡 Você se concentra em esquivar: ataques contra você têm desvantagem até o seu próximo turno."); }
+    if (tipo === "desengajar") { cb.desengajou = true; logCb("🏃 Você se desengaja: pode se afastar dos inimigos sem levar ataque de oportunidade neste turno."); }
+    else if (tipo === "esquivar") { (cb.ef ||= []).push({ k: "desvIni", v: 1, ate: cb.rodada, nome: "Esquiva" }); cb.esquiva = true; logCb("🛡 Você se concentra em esquivar: ataques contra você têm desvantagem até o seu próximo turno."); }
     else if (tipo === "percepcao") {
       const ocultos = alvosVivos().filter(e => escondidoDe(e, P)), pn = penBusca(cb);
       t = await testeCb("percepcao", (ocultos.length ? "Percepção — procurar nas sombras" : "Percepção") + (pn ? ` (−${pn} por buscas que falharam)` : ""), (ocultos.length ? Math.min(...ocultos.map(cdFurtivo)) : 12) + pn);
@@ -9254,6 +9326,7 @@ function abrirPainel(qual) {
     tit("🧠 Ações táticas (cada uma custa sua ação)"); nota("Perícias que ajudam na luta: identificam o inimigo, abrem brechas ou dificultam os ataques dele."); const l = lista(), ok = !!cb.acao && minhaVez;
     const A = (txt, fn) => l.append(btn(txt, fn, "secundario", !ok));
     A(`🛡 Esquivar — ataques contra você têm desvantagem`, () => acaoTatica("esquivar"));
+    !cb.mesa && A(`🏃 Desengajar — neste turno você se afasta sem sofrer ataque de oportunidade`, () => acaoTatica("desengajar"));
     A(`👁 Percepção (${sinal(bonusPericia("percepcao"))}) — acha quem está escondido e revela PV, CA e alcance`, () => acaoTatica("percepcao"));
     !cb.mesa && A(`📖 Conhecimento — identifica o inimigo e seu ponto fraco…`, () => painelEscolherAlvo("Quem você quer identificar?", e => { const q = $("cb-painel"); q.innerHTML = ""; q.append(Object.assign(document.createElement("b"), { textContent: "Qual saber você usa?" })); const d = document.createElement("div"); d.className = "cb-pl"; ["arcanismo", "historia", "natureza", "religiao", "investigacao"].forEach(k => d.append(btn(`${PER_NOMES[k]} (${sinal(bonusPericia(k))})${CONHEC_TIPO[e.tipo || inferirTipo(e.nome)] === k ? " · indicado" : ""}`, () => { e._k = k; acaoTatica("conhecimento", e); }))); q.append(d, btn("↩ Voltar", () => abrirPainel("tatica"))); }, "tatica"));
     A(`🤔 Intuição (${sinal(bonusPericia("intuicao"))}) — antecipa o golpe (+2 CA)…`, () => painelEscolherAlvo("Observar quem?", e => acaoTatica("intuicao", e), "tatica"));
