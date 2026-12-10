@@ -2374,6 +2374,7 @@ function salaAguardando() { try { return !!cb?.ativo || !!salaAtiva; } catch (e)
 // Separa as OPÇÕES da narração. Aceita o formato certo ("OPÇÕES:" numa linha e uma opção por linha) e também
 // o que alguns modelos mandam: tudo grudado ("...ver". OPÇÕES:1) Perguntar…2) Seguir…boatos4) Falar…").
 function extrairOpcoes(texto) {
+  texto = String(texto).normalize("NFC");                // algumas IAs mandam acentos decompostos ("Ç" = C + ¸): o OPÇÕES não era reconhecido
   const re = /\**[ \t]*(?:OP[ÇC][ÕO]ES(?:\s+DE\s+A[ÇC][ÃA]O)?[ \t]*\**[ \t]*:?|[Oo]p[çc][õo]es(?:\s+de\s+a[çc][ãa]o)?[ \t]*\**[ \t]*:(?=\s*\**\s*(?:\d|[-•*])))[ \t]*\**/g;
   let m, ult = null;
   while ((m = re.exec(texto))) ult = m;                  // usa a ÚLTIMA ocorrência (a do fim da narração)
@@ -2382,7 +2383,9 @@ function extrairOpcoes(texto) {
   const resto = texto.slice(ult.index + ult[0].length)
     .replace(/(^|[^\d])(?<!CD\s{0,2})([1-6])[ \t]*\)[ \t]*/g, "$1\n$2) ");   // "boatos4) Falar" → nova linha antes de cada "N)"
   const opcoes = resto.split("\n").map(l => (l.match(/^\s*\**\s*(?:\d+|[-•*])[\).:\-]?\s+(.+?)\s*$/) || [])[1])
-    .filter(Boolean).map(o => o.replace(/\*+/g, "").trim()).filter(Boolean).slice(0, 4);
+    .filter(Boolean).map(o => o.replace(/\*+/g, "").trim()).filter(Boolean)
+    .map(o => /\([^()]*$/.test(o) ? o.replace(/\s*\([^()]*$/, "").trim() : o)   // resposta cortada no meio: "Saltar até a forca (Açá" → "Saltar até a forca"
+    .filter(o => o.length >= 4).slice(0, 4);
   if (!antes || opcoes.length < 1) return null;
   return { texto: antes, opcoes };
 }
@@ -2408,6 +2411,7 @@ function addMsg(texto, tipo) {
   let opcoes = [];                                       // opções de ação sugeridas pela IA (até 6), viram botões
   let padrao = false;
   if (tipo === "mestre") {
+    if (typeof texto === "string") texto = texto.normalize("NFC");
     const ex = extrairOpcoes(texto);
     if (ex) { opcoes = ex.opcoes; texto = ex.texto; }
     if (!(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO)) try { opcoes = ITEM_MISSAO.filtrarOpcoes(opcoes); } catch (e) {}   // roubar/buscar objeto só para o item da missão
@@ -4969,7 +4973,15 @@ function ajustarCD(cd, pericia, resist) {
   return Math.min(30, Math.max(pisoCD(), cd));
 }
 // A IA às vezes junta ação de força bruta com a perícia errada (ex.: "Esmagar a caixa (Furtividade)")
+// Perícias que não existem no D&D 5e (de outros sistemas ou verbos) → a perícia certa do 5e
+const PERICIA_SINONIMO = [[/^(diplomacia|negocia\w*|barganh\w*|convenc\w*|persuadir|labia|etiqueta)$/, "Persuasão"], [/^(investigar|procurar|busca[r]?|vasculhar|examinar|deduc\w*)$/, "Investigação"],
+  [/^(observar|observacao|ouvir|escutar|notar|vigiar|vigilancia|atencao|sentidos?|detectar)$/, "Percepção"], [/^(esconder(-se)?|furtivo|sorrateir\w*|mover-se em silencio|silencio)$/, "Furtividade"],
+  [/^(escalar|saltar|pular|nadar|correr|forca bruta)$/, "Atletismo"], [/^(equilibrio|agilidade|cambalhota)$/, "Acrobacia"], [/^(blefar|blefe|mentir|disfarce|disfarcar|trapaca)$/, "Enganação"],
+  [/^(intimidar|ameacar)$/, "Intimidação"], [/^(perspicacia|discernimento|sentir motivacao|empatia|ler pessoas)$/, "Intuição"], [/^(curar|primeiros socorros|cura)$/, "Medicina"],
+  [/^(conhecimento arcano|magia|ocultismo|conhecimento \(arcano\))$/, "Arcanismo"], [/^(rastrear|rastreio|sobreviver)$/, "Sobrevivência"], [/^(lidar com animais|adestramento|cavalgar)$/, "Adestrar Animais"],
+  [/^(punga|roubar|abrir fechaduras?|ladinagem|mao leve|prestidigitar)$/, "Prestidigitação"], [/^(atuar|performance|cantar|tocar)$/, "Atuação"]];
 function periciaCoerente(pericia, motivo) {
+  try { const k0 = norm(pericia).replace(/^teste de\s+/, ""); const sn = PERICIA_SINONIMO.find(([re]) => re.test(k0)); if (sn) pericia = sn[1]; } catch (e) {}
   const k = norm(pericia), m = norm(motivo || "").replace(/\bquebrad\w*/g, "");   // "chave quebrada" é adjetivo, não força bruta
   if (/\b(esmag|quebr|destroc|despedac|arrebent|derrub|chut|arromb|empurr|levant|alavanc)\w*/.test(m) && !/atletismo|forca/.test(k) && !/fechadura|gazua|cadeado/.test(m)) return "Atletismo";
   return pericia;
