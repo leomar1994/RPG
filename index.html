@@ -714,7 +714,6 @@
     <p id="av-previa" class="dica" style="white-space:pre-wrap"></p>
     <div id="av-cards" style="display:grid;gap:6px"></div>
     <div class="linha-botoes"><button type="button" id="av-ok">▶ Começar esta aventura</button><button type="button" id="av-sorte" class="secundario">🎲 Surpreenda-me</button></div>
-    <div class="linha-botoes"><button type="button" id="av-herdar" hidden>↩ Continuar no mesmo mundo (seus mortos continuam nele)</button></div>
     <div class="linha-botoes"><button type="button" id="av-pular" class="secundario" hidden>⏭ Escolher depois (ir para os personagens)</button></div>
 <details id="av-meu-box"><summary><b>✍ Criar minha própria campanha</b> — escrever, colar, importar ou pedir à IA</summary><div style="display:grid;gap:8px;margin-top:8px">
       <div class="linha-botoes"><button type="button" id="av-ia" class="secundario">🤖 A IA cria um mundo e uma campanha novos</button></div>
@@ -1923,7 +1922,6 @@ async function morrer() {
   const reg = { id: ficha.id, nome: ficha.nome, raca: ficha.raca, classe: ficha.classe, nivel: ficha.nivel, causa: ficha.ultimoMotivo || "ferimentos graves", historia: String(ficha.historia || "").slice(0, 120), quando: Date.now() };
   reg.pertences = ECO.pertencesNaMorte();
   gravarCemiterio(reg); if (Mundo.ativoNoModo()) Mundo.registrarMorto(reg); ficha.morto = true; excluirMorto(ficha.id);
-  try { localStorage.setItem(HERDAR_CHAVE, JSON.stringify({ aventura: aventuraSolo, resumo: resumoCampanha })); } catch {}
   document.querySelectorAll(".opcoes").forEach(e => e.remove());
   if (MESTRE_HUMANO) canal.postMessage({ de: "jogador", id: ficha.id, nome: ficha.nome, tipo: "morreu", reg });
   else { try { sala.postMessage({ tipo: "morreu", reg }); } catch {} }
@@ -5449,9 +5447,6 @@ function escolherAventura(jog = [], pre = false) {
     ia(M("melhorar"), "✨ A IA melhora o meu texto", `Você ajuda um jogador de D&D 5e a melhorar a campanha solo que ele escreveu. Mantenha a ideia, os nomes e os segredos dele. Corrija incoerências, acrescente ganchos, NPCs com motivação, locais marcantes, estrutura em atos e encontros sugeridos (SRD 5e). Mantenha uma seção "SEGREDOS (só o Mestre IA)". Português do Brasil, até 5500 caracteres. Responda só com a campanha melhorada.`, `MUNDO: ${mw().n}. TIPO: ${mt().t}\nCAMPANHA DO JOGADOR:\n${M("texto").value.trim()}`); };
   M("ok").onclick = () => { const t = M("texto").value.trim(); if (t.length < 20) { M("status").textContent = "Escreva ou cole a sua campanha (ou use “Usar como base”) antes de começar."; return; }
     iniciar({ era: ERAS[ce].id, custom: t.slice(0, 6000), mundo: `${mw().n}` }); };
-  let her = null; try { her = JSON.parse(localStorage.getItem(HERDAR_CHAVE)); } catch {}
-  $("av-herdar").hidden = !her || (!her.aventura && !her.resumo);
-  $("av-herdar").onclick = () => { herdando = true; resumoCampanha = her.resumo || ""; iniciar(her.aventura || null); };
   $("aventura-solo").hidden = false; $("aventura-solo").scrollTop = 0;
 }
 async function abrirMundo(jog = []) {
@@ -10887,17 +10882,23 @@ function montarBackup() {
 }
 const EXCL_CHAVE = "rpg-mesa:excluidos";
 const lerExcluidos = () => { try { return new Set(JSON.parse(localStorage.getItem(EXCL_CHAVE)) || []); } catch { return new Set(); } };
-const marcarExcluido = (id, sim) => { try { const e = lerExcluidos(); sim ? e.add(String(id)) : e.delete(String(id)); localStorage.setItem(EXCL_CHAVE, JSON.stringify([...e].slice(-300))); } catch {} };
+const marcarExcluido = (id, sim) => { try { const e = lerExcluidos(); sim ? e.add(String(id)) : e.delete(String(id)); localStorage.setItem(EXCL_CHAVE, JSON.stringify([...e].slice(-2000))); } catch {} };
 function restaurarBackup(b, respeitar) {
   if (b?.tipo === "personagem-rpg" && b.personagem) b = { saves: [b.personagem] };      // personagem exportado antes
   else if (Array.isArray(b)) b = { saves: b };
   if (!Array.isArray(b?.saves)) throw new Error("Arquivo inválido: não encontrei personagens nele.");
+  try { if (Array.isArray(b.cemiterio) && b.cemiterio.length) {   // mortes vindas de outro aparelho: valem aqui também
+    const loc = lerCemiterio(), ids = new Set(loc.map(m => String(m.id))), novos = b.cemiterio.filter(m => m?.id && !ids.has(String(m.id)));
+    b.cemiterio.forEach(m => m?.id && marcarExcluido(m.id, true));
+    if (novos.length) localStorage.setItem(CEMITERIO_CHAVE, JSON.stringify([...loc, ...novos].sort((x, y) => (x.quando || 0) - (y.quando || 0)).slice(-12)));
+  } } catch {}
   const saves = lerSaves(); let n = 0;
   const excl = respeitar ? lerExcluidos() : null;
   for (const r0 of b.saves) {
     const r = regOk(r0);
     if (!r || !CLASSES[r.ficha.classe]) continue;
     if (excl?.has(String(r.id))) continue;               // excluído no jogo: não volta da pasta
+    if (respeitar && r.ficha?.morto) { marcarExcluido(r.id, true); continue; }
     if (respeitar && lerCemiterio().some(m => String(m.id) === String(r.id))) { marcarExcluido(r.id, true); continue; }   // morreu: não volta da nuvem nem da pasta
     if (!respeitar) marcarExcluido(r.id, false);          // importação manual traz de volta
     const reg = { ...r, id: String(r.id).slice(0, 20), ficha: completarFicha({ ...r.ficha, id: String(r.id).slice(0, 20) }), atualizadoEm: Number(r.atualizadoEm) || Date.now() };
@@ -11452,7 +11453,8 @@ function cartaoPersonagem(reg) {
 // Se houver personagens salvos, mostra a lista; senão vai direto para a criação
 function excluirMorto(id) { marcarExcluido(id, true); try { gravarSaves(lerSaves().filter(r => r.id !== id)); } catch (e) {} try { apagarDaPasta(id)?.catch?.(() => {}); } catch (e) {} try { NUVEM.enviar(true); } catch (e) {} }   // marcado como excluído: a nuvem e a pasta não o trazem de volta
 function mostrarLista() {
-  try { const cem = new Set(lerCemiterio().map(m => String(m.id))), morto = r => r.ficha?.morto || cem.has(String(r.id)), todos = lerSaves(), mortos = todos.filter(morto); if (mortos.length) { mortos.forEach(r => marcarExcluido(r.id, true)); gravarSaves(todos.filter(r => !morto(r))); mortos.forEach(r => { try { apagarDaPasta(r.id)?.catch?.(() => {}); } catch (e) {} }); } } catch (e) {}   // quem está no cemitério nunca volta à lista (só o cadáver fica no mundo)
+  try { const cem = new Set([...lerCemiterio().map(m => String(m.id)), ...lerExcluidos()]); try { for (const m of Mundo.lista("morto") || []) cem.add(String(m.id).replace(/^m_/, "")); } catch (e) {}
+    const morto = r => r.ficha?.morto || cem.has(String(r.id)), todos = lerSaves(), mortos = todos.filter(morto); if (mortos.length) { mortos.forEach(r => marcarExcluido(r.id, true)); gravarSaves(todos.filter(r => !morto(r))); mortos.forEach(r => { try { apagarDaPasta(r.id)?.catch?.(() => {}); } catch (e) {} }); } } catch (e) {}   // quem está no cemitério nunca volta à lista (só o cadáver fica no mundo)
   let saves = lerSaves().sort((a, b) => b.atualizadoEm - a.atualizadoEm);
   if (aventuraPendente) saves = saves.filter(r => !r.mestreHumano && (r.aventura ? mesmaAventura(r.aventura, aventuraPendente) : !(r.campanha?.length)));   // outra campanha: não aparece (não sobrescreve)
   $("personagens").hidden = saves.length === 0;
