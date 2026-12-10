@@ -8414,7 +8414,7 @@ Escudo|E|2|0|0|0|3|10`.split("\n").map(l => { const p = l.split("|"); return { n
     const a = eqArma(), forca = mod("forca"), des = mod("destreza"), sinal = n => n ? (n > 0 ? "+" : "") + n : "";
     if (!a) {                                                 // desarmado
       if (ficha.classe === "Monge") { const m = Math.max(forca, des); return { nome: "Golpe desarmado", alc: 1, bonus: m + ficha.bonusProficiencia, dano: dadoMarcial() + sinal(m), desv: false, ok: dist <= 1, motivo: "Alvo longe demais." }; }
-      return { nome: "Golpe desarmado", alc: 1, bonus: forca + ficha.bonusProficiencia, dano: "1" + sinal(forca), desv: false, ok: dist <= 1, motivo: "Sem arma: só golpes corpo a corpo." };
+      return { nome: "Golpe desarmado", alc: 1, bonus: forca + ficha.bonusProficiencia, dano: "1d4" + sinal(forca), desv: false, ok: dist <= 1, motivo: "Sem arma: só golpes corpo a corpo." };   // regra da casa: soco rola 1d4 + Força (no livro é 1 + Força fixo)
     }
     const acu = a.props.includes("acu"), m = a.dist ? des : acu ? Math.max(forca, des) : forca, b = (a.bonus || 0);
     const alcM = a.dist ? Math.max(1, Math.round(a.alcN / 1.5)) : a.props.includes("alc") ? 2 : 1, alcL = a.dist ? Math.max(alcM, Math.round(a.alcL / 1.5)) : alcM;
@@ -8463,7 +8463,7 @@ Escudo|E|2|0|0|0|3|10`.split("\n").map(l => { const p = l.split("|"); return { n
   const t = (tipoDano, d) => ({ tipoDano, d });
   const contexto = () => {
     auto(); const a = eqArma(), arm = eqArmadura(), e = eqEscudo();
-    return `\nEQUIPAMENTO (regras do livro, controlado pelo app): arma na mão: ${a ? a.nomeExib + " (" + a.dano + " " + a.tdano + (a.bonus ? ", +" + a.bonus : "") + ")" : "nenhuma"}; armadura: ${arm ? arm.nome : "nenhuma"}; escudo: ${e ? "sim" : "não"}; CA ${ca(true)}${semProfArmadura() ? " (sem proficiência na armadura: desvantagem em ataques e sem magias)" : ""}.`;
+    return `\nEQUIPAMENTO (regras do livro, controlado pelo app): arma na mão: ${a ? a.nomeExib + " (" + a.dano + " " + a.tdano + (a.bonus ? ", +" + a.bonus : "") + ")" : `nenhuma (soco: ${ficha.classe === "Monge" ? dadoMarcial() : "1d4"} + Força)`}; armadura: ${arm ? arm.nome : "nenhuma"}; escudo: ${e ? "sim" : "não"}; CA ${ca(true)}${semProfArmadura() ? " (sem proficiência na armadura: desvantagem em ataques e sem magias)" : ""}.`;
   };
   return { arremesso, ARMAS, ARMADURAS, NOME_TIPO, achaArma, achaArm, armaDe, armaduraDe, armasDoJogador, armadurasDoJogador, escudosDoJogador, eqArma, eqArmadura, eqEscudo, auto, equipar, desequipar, maosTipo, usaDuas, maosTxt, trocarMaos, ca, penForca, semProfArmadura, ataque, alcanceMaxQ, alcanceTxt, iconeArma, profArma, profArm, comprar, contexto, gastaMun, municaoTotal, medio, PROF, pf };
 })();
