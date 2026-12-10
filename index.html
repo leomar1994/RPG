@@ -7360,13 +7360,14 @@ const caBase = () => REGRAS.ca();
 const terrAtual = () => cb?.cob ? cb : (typeof mc !== "undefined" && mc ? mc : cb);
 function naCob(e) { return !!(e && terrAtual()?.cob?.has(`${e.x},${e.y}`)); }
 const ladoDe = e => e && (e.pj || (cb && !cb.mesa && e === cb.ents?.[0])) ? "j" : "m";        // jogadores x monstros
-function escondido(e) { return !!e && !!e.furtivo && naCob(e) && !e.visto; }                      // escondido dos INIMIGOS: passou na Furtividade e está na área escura
+function escondido(e) { return !!e && ((!!e.furtivo && naCob(e) && !e.visto) || invisivel(e)); }                      // escondido dos INIMIGOS: passou na Furtividade e está na área escura
 const ehLadino = () => norm(ficha?.classe || "") === "ladino";
 function escondidoDe(e, obs) {                            // quem observa não vê "e": inimigo usa "visto", aliado usa "vistoAli"; colado (1,5 m) sempre é notado
+  if (invisivel(e) && obs && obs !== e && ladoDe(e) !== ladoDe(obs)) return true;   // poção de invisibilidade
   if (!e || !obs || e === obs || !(e.hp > 0) || !e.furtivo || !naCob(e) || distCb(e, obs) <= 1) return false;
   return ladoDe(e) === ladoDe(obs) ? !e.vistoAli : !e.visto;
 }
-function revelar(e) { if (!e) return; e.visto = true; e.vistoAli = true; e.furtivo = false; e.furtCd = undefined; }   // atacar, conjurar ou levar dano revela
+function revelar(e) { if (!e) return; if (invisivel(e)) { cb.ef = cb.ef.filter(x => x.k !== "invis"); logCb("👁 Você ataca e a invisibilidade acaba."); } e.visto = true; e.vistoAli = true; e.furtivo = false; e.furtCd = undefined; }   // atacar, conjurar ou levar dano revela
 const modAttr = t => { const m = String(t || "").match(/\(([+\-−]?\d+)\)/); return m ? Number(m[1].replace("−", "-")) : null; };
 const cdFurtivo = e => e.furtCd ? Number(e.furtCd) : e.pj && e.furt ? Number(e.furt) : cb && e === cb.ents?.[0] && !e.pj ? 10 + bonusPericia("furtividade") : 12 + (e.dex ?? 2);
 const penBusca = q => Math.min(6, q?.penBusca || 0);         // quem procura e falha: −2 na próxima busca (até −6)
@@ -7557,7 +7558,7 @@ async function avancarCb() {
   while (cb.ativo) {
     cb.i = (cb.i + 1) % cb.ordem.length; if (cb.i === 0) cb.rodada++;
     const e = cb.ordem[cb.i]; if (e.hp <= 0) continue;
-    if (e === cb.ents[0]) { cb.mov = Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5); cb.mov = Math.max(0, cb.mov - REGRAS.penForca()); if (e.caido) { cb.mov = Math.floor(cb.mov / 2); e.caido = false; logCb("🧎 Você estava caído: gasta metade do movimento para se levantar."); } cb.base = cb.mov; cb.acao = true; cb.esquiva = false; iniciarTurnoJogador(); renderCb(); setTimeout(() => centrarNoJogador(), 60); return; }
+    if (e === cb.ents[0]) { cb.mov = Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5); cb.mov = Math.max(0, cb.mov - REGRAS.penForca()); if (efAtivos("veloc").length) cb.mov *= 2; if (e.caido) { cb.mov = Math.floor(cb.mov / 2); e.caido = false; logCb("🧎 Você estava caído: gasta metade do movimento para se levantar."); } cb.base = cb.mov; cb.acao = true; cb.esquiva = false; iniciarTurnoJogador(); renderCb(); setTimeout(() => centrarNoJogador(), 60); return; }
     if (e.cond && e.cond.turnos > 0 && e.cond.c !== "debilitar") { e.cond.turnos--; logCb(`${nomeCb(e)} está ${e.cond.c === "dormir" ? "dormindo" : e.cond.c === "enfeiticar" ? "enfeitiçado" : "imobilizado"} e perde o turno.`); if (!e.cond.turnos) e.cond = null; renderCb(); await esperar(350); continue; }
     if (e.regen && e.hp < e.max && !e.semRegen) { const c = Math.min(e.regen, e.max - e.hp); e.hp += c; logCb(`${nomeCb(e)} regenera ${c} PV.`); }
     renderCb(); await esperar(500);
@@ -7570,7 +7571,8 @@ async function avancarCb() {
       else logCb(escondidoDe(e, P) ? `🌿 Algo vasculha as sombras (Percepção ${per} contra CD ${cdP}), mas não te acha.` : `🌿 ${nomeCb(e)} procura você (Percepção ${per} contra CD ${cdP}), mas não te acha.`);
       renderCb(); await esperar(650); continue;
     }
-    for (let m = e.mov; m > 0 && distCb(e, P) > alcQ; m--) {
+    const movE = e.lento ? Math.ceil(e.mov / 2) : e.mov; if (e.lento) { e.lento = 0; logCb(`❄ ${nomeCb(e)} está gelado e anda devagar.`); }
+    for (let m = movE; m > 0 && distCb(e, P) > alcQ; m--) {
       const pass = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([dx, dy]) => ({ x: e.x + dx, y: e.y + dy })).filter(q => livreCb(q.x, q.y)).sort((a, b) => distCb(a, P) - distCb(b, P))[0];
       if (!pass || distCb(pass, P) >= distCb(e, P)) break;
       e.x = pass.x; e.y = pass.y; aoMover(e); renderCb(); await esperar(250);
@@ -7580,7 +7582,9 @@ async function avancarCb() {
       if (emboscada) logCb(`🌿 ${nomeCb(e)} salta das sombras e ataca com vantagem!`);
       for (let n = 0; n < (e.mult || 1) && ficha.vidaAtual > 0; n++) {                 // ataque múltiplo do bestiário
         let d1 = await ataqueCb(e, { ca: caBase() }, e.atq, e.dano, nomeCb(e), "você", false, { modo: emboscada && n === 0 ? (modoInimigo(e) === "desv" ? null : "vant") : modoInimigo(e) });
-        if (d1) d1 = HABIL.danoRecebido(d1, e); dano += d1 || 0;                      // Fúria, Esquiva Sobrenatural, Forma Selvagem, Defletir Projéteis…
+        if (d1) d1 = HABIL.danoRecebido(d1, e);
+        if (d1 && efAtivos("resFogo").length && /fogo|chama|dragao|salamandra|infern|demon|diabret|lava|brasa|fenix|ifrit|magma/.test(norm(`${e.nome || ""} ${e.real || ""} ${e.tipo || ""} ${e.dano || ""}`))) { d1 = Math.floor(d1 / 2); logCb("🔥 A poção de resistência ao fogo corta o dano pela metade."); }
+        dano += d1 || 0;                      // Fúria, Esquiva Sobrenatural, Forma Selvagem, Defletir Projéteis…
         if (d1) aplicarVida({ variacao: -d1, motivo: `ataque de ${e.rotulo}` });
         if (n < (e.mult || 1) - 1) { cb.fx.set(e, { atq: P }); cb.fx.set(P, { dano: d1 }); renderCb(); await esperar(450); }
       }
@@ -8094,10 +8098,11 @@ $("cb-comecar").addEventListener("click", async () => {
 async function resolverAtaqueJogador(P, alvo, at) {     // resolve o ataque do jogador (corpo a corpo, à distância ou arremesso) contra um alvo
     if (REGRAS.semProfArmadura()) at.desv = true;
     const modo = modoJogador(alvo, at.desv), extrasH = HABIL.ajustarAtaque(at, alvo, modo);   // estilo de luta, fúria, ataque furtivo, destruição divina, forma selvagem…
-    const mag = efAtivos("armaMag").length ? 1 : 0, extra = [marcaBonus(alvo), ...extrasH].filter(Boolean);
+    const mag = efAtivos("armaMag").length ? 1 : 0, extra = [marcaBonus(alvo), ...extrasH, encDanoExtra(at.arma)].filter(Boolean);
     HABIL.consumirAtaque(); cb.rolando = true; let dano = 0;
     try { if (at.usaMun) REGRAS.gastaMun(at.arma); const nLog = cb.log.length; dano = await ataqueCb(P, alvo, at.bonus + mag, mag ? HABIL.somaMod(at.dano, 1) : at.dano, "Você", nomeCb(alvo), true, { jog: true, modo, danoExtra: extra }); cb.vantProx = false; alvo.caido = false;
       dano += HABIL.aposAtaque(alvo, dano, cb.log.slice(nLog).some(l => /CRÍTICO!/.test(l))) || 0;
+      try { if (dano && alvo.hp - dano > 0) encAposAcerto(at.arma, alvo, dano, logCb); else if (dano && at.arma?.item?.enc === "vida") encAposAcerto(at.arma, null, dano, logCb); } catch (e) {}
       if (cb.ataquesRest > 0 || cb.golpesBonus > 0) logCb(`⚔ Ainda pode atacar ${cb.ataquesRest + (cb.golpesBonus || 0)} vez(es) neste turno.`); }
     finally { cb.rolando = false; }
     if (dano && alvo.cond?.c === "dormir") alvo.cond = null;
@@ -8448,7 +8453,7 @@ Escudo|E|2|0|0|0|3|10`.split("\n").map(l => { const p = l.split("|"); return { n
   // ----- ataque com a arma na mão -----
   const dadoMarcial = () => ficha.nivel >= 17 ? "1d10" : ficha.nivel >= 11 ? "1d8" : ficha.nivel >= 5 ? "1d6" : "1d4";
   function ataque(dist) {                                     // dist: distância em quadrados até o alvo
-    const a = eqArma(), forca = mod("forca"), des = mod("destreza"), sinal = n => n ? (n > 0 ? "+" : "") + n : "";
+    const a = eqArma(), forca = mod("forca") + (typeof cb !== "undefined" && cb?.ativo ? efSoma("forca") : 0), des = mod("destreza"), sinal = n => n ? (n > 0 ? "+" : "") + n : "";
     if (!a) {                                                 // desarmado
       if (ficha.classe === "Monge") { const m = Math.max(forca, des); return { nome: "Golpe desarmado", alc: 1, bonus: m + ficha.bonusProficiencia, dano: dadoMarcial() + sinal(m), desv: false, ok: dist <= 1, motivo: "Alvo longe demais." }; }
       return { nome: "Golpe desarmado", alc: 1, bonus: forca + ficha.bonusProficiencia, dano: "1d4" + sinal(forca), desv: false, ok: dist <= 1, motivo: "Sem arma: só golpes corpo a corpo." };   // regra da casa: soco rola 1d4 + Força (no livro é 1 + Força fixo)
@@ -8734,7 +8739,29 @@ function penalidadeFuga() {
 
 /* ---- estado e efeitos temporários do combate ---- */
 const efAtivos = (k) => (cb?.ef || []).filter(e => e.k === k && e.ate >= cb.rodada);
-function iniciarTurnoJogador() { cb.bonus = true; cb.troca = false; cb.ef = (cb.ef || []).filter(e => e.ate >= cb.rodada); cb.golpesBonus = 0; try { HABIL.inicioTurno(); } catch (e) { console.warn("habilidades:", e); } }
+// Poções com efeito no tabuleiro (duração em turnos rolada no dado, estilo Skyrim; números do D&D)
+const POCAO_EF = (() => {
+  const L = [
+    [/invisib/, { k: "invis", dur: "1d4+1", txt: "invisível 1d4+1 turnos", solo: true, msg: "some no ar: os inimigos não te veem até você atacar" }],
+    [/forca/, { k: "forca", v: 3, dur: "1d4+2", txt: "+3 Força 1d4+2 turnos", msg: "sente a força de um gigante: +3 no modificador de Força" }],
+    [/velocidade/, { k: "veloc", dur: "1d4+1", txt: "velocidade 1d4+1 turnos", solo: true, msg: "fica veloz: deslocamento dobrado, +2 na CA e 1 ataque extra por turno", ca: 2 }],
+    [/resistencia ao fogo/, { k: "resFogo", dur: "99", txt: "resistência a fogo no combate", msg: "fica resistente ao fogo: criaturas de fogo causam metade do dano" }],
+    [/pele de pedra/, { k: "ca", v: 2, dur: "1d4+2", txt: "+2 CA 1d4+2 turnos", msg: "fica com a pele dura como pedra: +2 na CA" }],
+    [/berserker/, { k: "vant", dur: "1d4+1", txt: "vantagem 1d4+1 turnos", msg: "entra em fúria: vantagem nos ataques" }]];
+  const de = nome => { const n = norm(nome || ""); return (L.find(([re]) => re.test(n)) || [])[1] || null; };
+  function beber(nome, pe) {
+    const T = cb; if (!T) return;
+    const t = Number(pe.dur) || rolarTxt(pe.dur, false).total;
+    (T.ef ||= []).push({ k: pe.k, v: pe.v || 1, ate: T.rodada + t, nome });
+    if (pe.ca) T.ef.push({ k: "ca", v: pe.ca, ate: T.rodada + t, nome });
+    if (pe.k === "invis") { const P = T.ents?.[0]; if (P) { P.furtivo = true; P.visto = false; P.vistoAli = false; } }
+    logCb(`🧪 Você bebe ${nome} e ${pe.msg}${pe.dur === "99" ? "" : ` (${t} turno${t > 1 ? "s" : ""})`}.`);
+  }
+  return { de, beber };
+})();
+const efSoma = k => efAtivos(k).reduce((t, e) => t + (Number(e.v) || 0), 0);
+const invisivel = e => !!e && typeof cb !== "undefined" && !!cb?.ents && e === cb.ents[0] && efAtivos("invis").length > 0;
+function iniciarTurnoJogador() { cb.bonus = true; cb.troca = false; cb.ef = (cb.ef || []).filter(e => e.ate >= cb.rodada); cb.golpesBonus = 0; try { HABIL.inicioTurno(); } catch (e) { console.warn("habilidades:", e); } if (efAtivos("veloc").length) { cb.golpesBonus += 1; logCb("⚡ Velocidade: 1 ataque extra neste turno."); } }
 function modoJogador(alvo, desv) {                       // vantagem / desvantagem do ataque do jogador
   let v = 0, d = desv ? 1 : 0;
   if (cb.vantProx) v++; if (efAtivos("vant").length) v++; v += HABIL.modoJogadorExtra(); if (alvo && escondidoDe(cb.ents[0], alvo)) v++; if (alvo?.cond && ["dormir", "paralisar"].includes(alvo.cond.c)) v++; if (alvo?.caido) v++;
@@ -9021,9 +9048,12 @@ function abrirPainel(qual) {
       arms.forEach(a => { const na = a.item.eq, e = a.tipo === "E";
         l.append(btn(`${e ? ARTE.escudo(24) : ARTE.armadura(a, 24)} ${na ? "Tirar" : "Vestir"} ${a.item.nome} · ${e ? "+2 CA" : "CA " + (a.ca + a.bonus)}${REGRAS.profArm(a) ? "" : " · SEM proficiência"}${na ? " ✔ em uso" : ""}`, () => agir(na ? `🎒 Você tira ${a.item.nome}.` : "", () => {
           if (na) return REGRAS.desequipar(a.item); const av = REGRAS.equipar(a.item); if (aviso(av) === false) return false; logCb(`🛡 Você veste ${a.item.nome}. CA ${REGRAS.ca()}.`); }), na ? "" : "secundario", !ok)); }); }
-    const pos = inv.filter(i => i.qtd > 0 && /po[cç][aã]o|pocao|elixir/i.test(norm(i.nome)) && /cura|vida|healing/i.test(norm(i.nome)));
+    const pos = inv.filter(i => i.qtd > 0 && /po[cç][aã]o|pocao|elixir/i.test(norm(i.nome)) && (/cura|vida|healing/i.test(norm(i.nome)) || POCAO_EF.de(i.nome)));
     if (pos.length) { tit("🧪 Poções"); const l = lista();
-      pos.forEach(i => l.append(btn(`🧪 Beber ${i.nome} (×${i.qtd})`, () => agir("", () => { const f = /superior/i.test(i.nome) ? "8d4+8" : /maior/i.test(i.nome) ? "4d4+4" : "2d4+2", h = rolarTxt(f, false).total; i.qtd--; if (i.qtd <= 0) ficha.inventario = ficha.inventario.filter(q => q !== i); aplicarVida({ variacao: h, motivo: i.nome }); logCb(`🧪 Você bebe ${i.nome}: +${h} PV.`); }), "secundario", !ok))); }
+      pos.forEach(i => { const pe = POCAO_EF.de(i.nome), so = pe && (mesa || cb?.mesa || !cb);
+        l.append(btn(`🧪 Beber ${i.nome} (×${i.qtd})${pe ? " · " + pe.txt : ""}${so ? " · só no combate solo" : ""}`, () => agir("", () => { if (so) return false; i.qtd--; if (i.qtd <= 0) ficha.inventario = ficha.inventario.filter(q => q !== i);
+          if (pe) return POCAO_EF.beber(i.nome, pe);
+          const f = /superior/i.test(i.nome) ? "8d4+8" : /maior/i.test(i.nome) ? "4d4+4" : "2d4+2", h = rolarTxt(f, false).total; aplicarVida({ variacao: h, motivo: i.nome }); logCb(`🧪 Você bebe ${i.nome}: +${h} PV.`); }), "secundario", !ok || so)); }); }
     const usados = new Set([...armas, ...arms].map(a => a.item).concat(pos));
     const outros = inv.filter(i => !usados.has(i) && i.qtd > 0);
     if (outros.length) { tit("📦 Outros itens"); outros.forEach(i => nota(`${i.nome} × ${i.qtd}${i.peso ? " · " + kgTxt(i.peso * i.qtd) + " kg" : ""}${i.nota ? " · " + i.nota : ""}`)); }
@@ -9217,7 +9247,7 @@ function equipHtml() {
   const pf = REGRAS.PROF[ficha.classe] || {}, tAr = (pf.arm || "").split("").map(x => REGRAS.NOME_TIPO[x]).concat(pf.esc ? ["escudos"] : []).join(", ") || "nenhuma";
   const tAm = [pf.s ? "armas simples" : "", pf.m ? "armas marciais" : "", ...(pf.w || [])].filter(Boolean).join(", ") || "nenhuma";
   const linha = (it, k, tipo) => { const w = tipo === "arma" ? REGRAS.armaDe(it) : REGRAS.armaduraDe(it), prof = tipo === "arma" ? REGRAS.profArma(w) : REGRAS.profArm(w);
-    const det = tipo === "arma" ? `${w.dano}${w.bonus ? "+" + w.bonus : ""} ${w.tdano}${w.props.filter(p => p !== "duas" && !p.startsWith("vers:")).map(p => " · " + (({ acu: "acuidade", leve: "leve", arr: "arremesso", pes: "pesada", alc: "alcance", mun: "munição", mun1: "arremesso", rec: "recarga" })[p] || p)).join("")}<br>${REGRAS.maosTxt(w)}${REGRAS.maosTipo(w) === "vers" && it.eq ? ` — agora: <b>${REGRAS.usaDuas(w) ? "duas mãos" : "uma mão"}</b>` : ""}` : (w.tipo === "E" ? `+${w.ca} CA` : `CA ${w.ca}${w.dexMax === -1 ? " + Des" : w.dexMax ? " + Des (máx. 2)" : ""}${w.forca ? " · Força " + w.forca : ""}${w.desv ? " · desv. Furtividade" : ""}`);
+    const det = tipo === "arma" ? `${w.dano}${w.bonus ? "+" + w.bonus : ""} ${w.tdano}${it.enc && ENC_INFO[it.enc] ? ` · ${ENC_INFO[it.enc].ic} ${ENC_INFO[it.enc].rot}${ENC_INFO[it.enc].dano ? " +" + ENC_INFO[it.enc].dano : ""}` : ""}${w.props.filter(p => p !== "duas" && !p.startsWith("vers:")).map(p => " · " + (({ acu: "acuidade", leve: "leve", arr: "arremesso", pes: "pesada", alc: "alcance", mun: "munição", mun1: "arremesso", rec: "recarga" })[p] || p)).join("")}<br>${REGRAS.maosTxt(w)}${REGRAS.maosTipo(w) === "vers" && it.eq ? ` — agora: <b>${REGRAS.usaDuas(w) ? "duas mãos" : "uma mão"}</b>` : ""}` : (w.tipo === "E" ? `+${w.ca} CA` : `CA ${w.ca}${w.dexMax === -1 ? " + Des" : w.dexMax ? " + Des (máx. 2)" : ""}${w.forca ? " · Força " + w.forca : ""}${w.desv ? " · desv. Furtividade" : ""}`);
     return `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(w) : (w.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(w, 26))} <b>${esc(it.nome)}</b>${it.dur != null ? ` ⚒${it.dur}/${it.durMax}` : ""}<br><small>${det}${prof ? "" : ' · <b style="color:var(--erro)">sem proficiência</b>'}</small></div><div class="fx-itbtn">${tipo === "arma" && REGRAS.maosTipo(w) === "vers" && it.eq ? `<button class="secundario" data-maos="1" data-i="${ficha.inventario.indexOf(it)}">${REGRAS.usaDuas(w) ? "✋ Usar 1 mão" : "🙌 Usar 2 mãos"}</button>` : ""}<button data-eq="${it.eq ? "tira" : "poe"}" data-i="${ficha.inventario.indexOf(it)}">${it.eq ? "✔ Equipado (guardar)" : "Equipar"}</button></div></div>`; };
   const armas = REGRAS.armasDoJogador().map(w => linha(w.item, 0, "arma")).join(""), armad = [...REGRAS.armadurasDoJogador(), ...REGRAS.escudosDoJogador()].map(w => linha(w.item, 0, "arm")).join("");
   const loja = (lista, tipo) => lista.map(x => `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(x) : (x.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(x, 26))} <b>${x.nome}</b> <small>${tipo === "arma" ? `${x.dano} ${x.tdano} · ${REGRAS.maosTxt(x)}` : x.tipo === "E" ? "+2 CA" : "CA " + x.ca + (x.dexMax === -1 ? " + Des" : x.dexMax ? " + Des (máx. 2)" : "")} · ${x.peso} kg${(tipo === "arma" ? !REGRAS.profArma(x) : !REGRAS.profArm(x)) ? " · sem proficiência" : ""}</small></div><div class="fx-itbtn"><button data-compra="${tipo}:${x.nome}" ${ouro < x.preco ? "disabled" : ""}>${x.preco} po</button></div></div>`).join("");
@@ -9258,16 +9288,25 @@ const OFICINA = (() => {
   // nível mínimo, preço em po (Guia do Mestre / Xanathar), material que a missão pede e onde costuma estar
   const D = {
     alquimista: [
-      { id: "cura_sup", nome: "Poção de cura superior", nivel: 3, preco: 450, peso: 0.25, desc: "cura 8d4+8", mat: "Raiz-de-sangue fresca", onde: ["no pântano ao sul", "nas cavernas do rio"] },
-      { id: "res_fogo", nome: "Poção de resistência ao fogo", nivel: 4, preco: 300, peso: 0.25, desc: "resistência a fogo por 1 hora", mat: "Escama de salamandra", onde: ["nas cavernas de lava", "na mina abandonada"] },
-      { id: "forca", nome: "Poção de força do gigante da colina", nivel: 6, preco: 400, peso: 0.25, desc: "Força 21 por 1 hora", mat: "Frasco de sangue de troll", onde: ["nas colinas do norte", "na ponte velha"] },
-      { id: "invis", nome: "Poção de invisibilidade", nivel: 8, preco: 500, peso: 0.25, desc: "invisível por 1 hora", mat: "Saquinho de pó de fada", onde: ["no bosque encantado", "no círculo de pedras"] },
-      { id: "veloc", nome: "Poção de velocidade", nivel: 10, preco: 800, peso: 0.25, desc: "efeito de Velocidade por 1 minuto", mat: "Pena de grifo", onde: ["nos picos das montanhas", "no ninho do penhasco"] }],
+      { id: "cura_sup", nome: "Poção de cura superior", nivel: 3, preco: 450, peso: 0.25, desc: "cura 8d4+8 de vida", mat: "Raiz-de-sangue fresca", onde: ["no pântano ao sul", "nas cavernas do rio"] },
+      { id: "res_fogo", nome: "Poção de resistência ao fogo", nivel: 4, preco: 300, peso: 0.25, desc: "metade do dano de criaturas de fogo pelo resto do combate", mat: "Escama de salamandra", onde: ["nas cavernas de lava", "na mina abandonada"] },
+      { id: "forca", nome: "Poção de força do gigante da colina", nivel: 6, preco: 400, peso: 0.25, desc: "+3 no modificador de Força (ataque e dano) por 1d4+2 turnos", mat: "Frasco de sangue de troll", onde: ["nas colinas do norte", "na ponte velha"] },
+      { id: "invis", nome: "Poção de invisibilidade", nivel: 8, preco: 500, peso: 0.25, desc: "invisível (furtivo) por 1d4+1 turnos ou até atacar", mat: "Saquinho de pó de fada", onde: ["no bosque encantado", "no círculo de pedras"] },
+      { id: "pele", nome: "Poção de pele de pedra", nivel: 5, preco: 300, peso: 0.25, desc: "+2 na CA por 1d4+2 turnos", mat: "Casca de árvore-anciã", onde: ["no bosque antigo", "no vale das árvores mortas"] },
+      { id: "berserk", nome: "Poção do berserker", nivel: 7, preco: 450, peso: 0.25, desc: "vantagem nos ataques por 1d4+1 turnos", mat: "Garra de urso das cavernas", onde: ["nas cavernas do rio", "na toca da montanha"] },
+      { id: "veloc", nome: "Poção de velocidade", nivel: 10, preco: 800, peso: 0.25, desc: "dobra o deslocamento, +2 na CA e 1 ataque extra por turno por 1d4+1 turnos", mat: "Pena de grifo", onde: ["nos picos das montanhas", "no ninho do penhasco"] }],
     ferreiro: [
       { id: "arma1", nome: "Encantamento de arma +1", nivel: 3, preco: 500, alvo: "arma", b: 1, desc: "+1 no ataque e no dano da arma", mat: "Minério de ferro-estrela", onde: ["na mina abandonada", "na cratera da estrela caída"] },
       { id: "arm1", nome: "Encantamento de armadura ou escudo +1", nivel: 4, preco: 600, alvo: "defesa", b: 1, desc: "+1 na CA da armadura ou do escudo", mat: "Escamas de wyvern", onde: ["nos penhascos do leste", "na velha torre de vigia"] },
+      { id: "fogo", nome: "Encantamento de fogo", nivel: 5, preco: 800, alvo: "arma", enc: "fogo", desc: "+1d6 de dano de fogo a cada acerto", mat: "Sais de fogo", onde: ["nas cavernas de lava", "no covil do dragão jovem"] },
+      { id: "gelo", nome: "Encantamento de gelo", nivel: 5, preco: 800, alvo: "arma", enc: "gelo", desc: "+1d6 de frio e o alvo anda só a metade no turno dele", mat: "Sais de gelo", onde: ["no lago congelado", "nos picos nevados"] },
+      { id: "choque", nome: "Encantamento de choque", nivel: 6, preco: 1000, alvo: "arma", enc: "choque", desc: "+1d8 de dano elétrico a cada acerto", mat: "Sais do vácuo", onde: ["na torre do mago louco", "nas ruínas atingidas por raios"] },
       { id: "arma2", nome: "Forja de mitral: arma +2", nivel: 8, preco: 2000, alvo: "arma", b: 2, desc: "+2 no ataque e no dano da arma", mat: "Lingote de mitral anão", onde: ["nas ruínas da fortaleza anã", "nas minas profundas"] },
-      { id: "arm2", nome: "Forja de adamante: armadura ou escudo +2", nivel: 10, preco: 2500, alvo: "defesa", b: 2, desc: "+2 na CA da armadura ou do escudo", mat: "Fragmento de adamante", onde: ["no coração da montanha", "na cripta do rei-ferreiro"] }]
+      { id: "arm2", nome: "Forja de adamante: armadura ou escudo +2", nivel: 10, preco: 2500, alvo: "defesa", b: 2, desc: "+2 na CA da armadura ou do escudo", mat: "Fragmento de adamante", onde: ["no coração da montanha", "na cripta do rei-ferreiro"] },
+      { id: "vida", nome: "Encantamento de absorver vida", nivel: 9, preco: 1500, alvo: "arma", enc: "vida", desc: "+1d4 necrótico e você recupera 1d4 de vida a cada acerto", mat: "Pedra da alma cheia", onde: ["na cripta dos draugr", "no altar dos necromantes"] },
+      { id: "paralisia", nome: "Encantamento de paralisia", nivel: 12, preco: 2000, alvo: "arma", enc: "paralisia", desc: "15% de chance por acerto de paralisar o alvo por 1 turno", mat: "Raiz de canis", onde: ["no pântano da bruxa", "nas terras alagadas"] },
+      { id: "arma3", nome: "Forja de ébano: arma +3", nivel: 14, preco: 6000, alvo: "arma", b: 3, desc: "+3 no ataque e no dano da arma", mat: "Lingote de ébano", onde: ["na mina de ébano sob o vulcão", "na fortaleza dos elfos negros"] },
+      { id: "arm3", nome: "Forja daédrica: armadura ou escudo +3", nivel: 16, preco: 8000, alvo: "defesa", b: 3, desc: "+3 na CA da armadura ou do escudo", mat: "Coração daédrico", onde: ["no santuário daédrico", "no portal do plano infernal"] }]
   };
   const sorte = a => a[Math.floor(Math.random() * a.length)];
   const tem = (tipo, id) => (ficha.desbloqueios?.[tipo] || []).includes(id);
@@ -9288,8 +9327,8 @@ const OFICINA = (() => {
     if (!D[tipo]) return ""; const m = minha();
     const linhas = D[tipo].map(r => {
       const feito = tem(tipo, r.id), esta = m && m.tipo === tipo && m.id === r.id, cedo = (ficha.nivel || 1) < r.nivel;
-      const bt = feito ? `<span class="eq-tag">✔ desbloqueado</span>` : esta ? (naBolsa(r.mat) ? `<button data-ofc="entregar">🤝 Entregar</button>` : `<span class="eq-tag">em andamento</span>`)
-        : cedo ? `<span class="eq-tag">🔒 nível ${r.nivel}</span>` : MISSAO_GRUPO.ativo() ? `<span class="eq-tag">só no modo solo</span>` : ficha.missao ? `<span class="eq-tag">termine a missão atual</span>` : `<button data-ofc="aceitar:${r.id}">Aceitar</button>`;
+      const bt = feito ? `<span class="eq-tag">✔ desbloqueado</span>` : esta ? (naBolsa(r.mat) ? `<button data-ofc="entregar">🤝 Entregar</button>` : `<span class="eq-tag">em andamento</span> <button class="secundario" data-ofc="desistir">Desistir</button>`)
+        : cedo ? `<span class="eq-tag">🔒 nível ${r.nivel}</span>` : (MISSAO_GRUPO.ativo() ? MISSAO_GRUPO.minha() : ficha.missao) ? `<span class="eq-tag">termine, falhe ou desista da sua missão atual</span>` : `<button data-ofc="aceitar:${r.id}">${MISSAO_GRUPO.ativo() ? "Escolher (fila do grupo)" : "Aceitar"}</button>`;
       return `<div class="fx-item"><div><b>${feito ? "🔓" : "🔒"} ${esc(r.nome)}</b> <small>${r.desc} · ${r.preco} po</small><br><small>Material: <b>${esc(r.mat)}</b>${esta ? ` · ${esc(ficha.missao.desc)}` : ""}</small></div><div class="fx-itbtn">${bt}</div></div>`; }).join("");
     return `<h3>📜 Encomendas — desbloqueie ${tipo === "alquimista" ? "poções novas" : "forjas e encantamentos"}</h3><div class="fx-tracos">Traga o material pedido e ${tipo === "alquimista" ? "o alquimista passa a vender a poção" : "o ferreiro passa a encantar o seu equipamento"}. A missão vale XP pela tabela do D&D 5e.</div><div class="fx-itens">${linhas}</div>`;
   }
@@ -9298,15 +9337,24 @@ const OFICINA = (() => {
     const L = D.ferreiro.filter(r => tem("ferreiro", r.id)); if (!L.length) return "";
     const a = REGRAS.eqArma(), ar = REGRAS.eqArmadura(), es = REGRAS.eqEscudo(), ouro = ECO.ouro();
     const alvos = r => r.alvo === "arma" ? [["arma", a]] : [["armadura", ar], ["escudo", es]];
-    return `<h3>✨ Encantamentos</h3><div class="fx-itens">${L.map(r => `<div class="fx-item"><div><b>${esc(r.nome)}</b> <small>${r.desc} · ${r.preco} po</small></div><div class="fx-itbtn">${alvos(r).map(([k, w]) => !w ? `<span class="eq-tag">sem ${k} equipad${k === "arma" || k === "armadura" ? "a" : "o"}</span>` : (w.bonus || 0) >= r.b ? `<span class="eq-tag">${esc(w.item.nome)} já é +${w.bonus}</span>` : `<button data-ofc="enc:${r.id}:${k}" ${ouro < r.preco ? "disabled" : ""}>${esc(w.item.nome)}</button>`).join(" ")}</div></div>`).join("")}</div>`;
+    const jaTem = (r, w) => r.enc ? w.item.enc === r.enc : (w.bonus || 0) >= r.b;
+    return `<h3>✨ Encantamentos</h3><div class="fx-tracos">Cada arma guarda um só encantamento de efeito (um novo substitui o anterior); o bônus +1/+2/+3 é à parte.</div><div class="fx-itens">${L.map(r => `<div class="fx-item"><div><b>${esc(r.nome)}</b> <small>${r.desc} · ${r.preco} po</small></div><div class="fx-itbtn">${alvos(r).map(([k, w]) => !w ? `<span class="eq-tag">sem ${k} equipad${k === "arma" || k === "armadura" ? "a" : "o"}</span>` : jaTem(r, w) ? `<span class="eq-tag">${esc(w.item.nome)} já tem</span>` : `<button data-ofc="enc:${r.id}:${k}" ${ouro < r.preco ? "disabled" : ""}>${esc(w.item.nome)}</button>`).join(" ")}</div></div>`).join("")}</div>`;
   }
   function acao(a) {
     const [cmd, id, k] = a.split(":"), tipo = lojaAtiva?.tipo;
     if (cmd === "aceitar") {
-      const r = (D[tipo] || []).find(x => x.id === id); if (!r || ficha.missao || tem(tipo, id) || (ficha.nivel || 1) < r.nivel) return;
-      const m = missao(tipo, r); ficha.missao = { ...m, de: lojaAtiva.npc, quando: Date.now() }; try { salvarPersonagem(); } catch (e) {}
+      const r = (D[tipo] || []).find(x => x.id === id); if (!r || tem(tipo, id) || (ficha.nivel || 1) < r.nivel) return;
+      const m = missao(tipo, r);
+      if (MISSAO_GRUPO.ativo()) { if (MISSAO_GRUPO.minha()) return; fecharRegras(); MISSAO_GRUPO.aceitarNaMesa(m, lojaAtiva.npc); notasParaIA.push(`[APLICATIVO: o objeto desta missão é "${r.mat}": quando o grupo o encontrar, chame atualizar_inventario para pô-lo na bolsa de quem o pegou. Ao entregar ao vendedor, chame conceder_xp com tipo_resolucao "missao".]`); return "fechou"; }
+      if (ficha.missao) return; ficha.missao = { ...m, de: lojaAtiva.npc, quando: Date.now() }; try { salvarPersonagem(); } catch (e) {}
       addMsg(`📜 Encomenda aceita: trazer ${r.mat} para ${lojaAtiva.npc}. Recompensa: ${m.xp} XP e ${r.nome} desbloqueado.`, "sistema");
       notasParaIA.push(`[APLICATIVO: o personagem aceitou de ${lojaAtiva.npc} a missão "${m.titulo}" (${m.dific}, nível ${m.nivel}): ${m.desc} Onde: ${m.onde}. Inimigos: ${m.inimigos}. O objeto da missão é "${r.mat}": quando o personagem o encontrar, chame atualizar_inventario para pôr "${r.mat}" na bolsa. Quando ele entregar o material ao vendedor, chame conceder_xp com tipo_resolucao "missao".]`);
+      return;
+    }
+    if (cmd === "desistir") {
+      const m = ficha.missao; if (!m?.oficina) return;
+      if (MISSAO_GRUPO.ativo()) { MISSAO_GRUPO.desistir(); return; }
+      addMsg(`📜 Você desistiu da encomenda “${m.titulo}”.`, "sistema"); notasParaIA.push(`[APLICATIVO: o personagem desistiu da missão "${m.titulo}". Ela não vale mais recompensa.]`); ficha.missao = null; try { salvarPersonagem(); } catch (e) {}
       return;
     }
     if (cmd === "entregar") {
@@ -9317,15 +9365,27 @@ const OFICINA = (() => {
     }
     if (cmd === "enc") {
       const r = D.ferreiro.find(x => x.id === id); if (!r || !tem("ferreiro", id)) return;
-      const w = k === "arma" ? REGRAS.eqArma() : k === "armadura" ? REGRAS.eqArmadura() : REGRAS.eqEscudo(); if (!w || (w.bonus || 0) >= r.b) return;
+      const w = k === "arma" ? REGRAS.eqArma() : k === "armadura" ? REGRAS.eqArmadura() : REGRAS.eqEscudo(); if (!w || (r.enc ? w.item.enc === r.enc : (w.bonus || 0) >= r.b)) return;
       if (ECO.ouro() < r.preco) return alert(`Faltam ${Math.ceil(r.preco - ECO.ouro())} po.`);
-      ECO.tirarOuro(r.preco); const it = w.item; it.bonus = r.b; it.nome = String(it.nome).replace(/\s*\(\+\d\)\s*$/, "") + ` (+${r.b})`;
+      ECO.tirarOuro(r.preco); const it = w.item; if (r.enc) it.enc = r.enc; else it.bonus = r.b; nomearEncantado(it);
       addMsg(`✨ ${lojaAtiva.npc} encanta ${it.nome} (−${r.preco} po).`, "sistema"); notasParaIA.push(`[APLICATIVO: ${lojaAtiva.npc} encantou o equipamento do personagem: agora é ${it.nome}.]`);
       try { mostrarFicha(); salvarPersonagem(); } catch (e) {}
     }
   }
   return { D, itens, encomendasHtml, encantHtml, acao, desbloquear, tem };
 })();
+const ENC_INFO = { fogo: { rot: "flamejante", dano: "1d6", ic: "🔥" }, gelo: { rot: "congelante", dano: "1d6", ic: "❄" }, choque: { rot: "de choque", dano: "1d8", ic: "⚡" }, vida: { rot: "vampírica", dano: "1d4", ic: "🩸" }, paralisia: { rot: "paralisante", dano: "", ic: "🕸" } };
+function nomearEncantado(it) {                               // "Espada longa (+1, flamejante)"
+  const base = String(it.nome).replace(/\s*\([^)]*\)\s*$/, ""), tags = [it.bonus ? "+" + it.bonus : "", ENC_INFO[it.enc]?.rot || ""].filter(Boolean);
+  it.nome = tags.length ? `${base} (${tags.join(", ")})` : base;
+}
+const encDanoExtra = arma => { const e = ENC_INFO[arma?.item?.enc]; return e?.dano || ""; };
+function encAposAcerto(arma, alvo, dano, log) {              // efeitos do encantamento depois de acertar (gelo, absorver vida, paralisia)
+  const k = arma?.item?.enc; if (!k || !dano || !alvo || !(alvo.hp > 0)) { if (k === "vida" && dano) { const h = rolarTxt("1d4", false).total; aplicarVida({ variacao: h, motivo: "arma vampírica" }); log(`🩸 A arma absorve vida: +${h} PV.`); } return; }
+  if (k === "gelo") { alvo.lento = 1; log(`❄ ${alvo.rotulo || "O alvo"} fica gelado: anda só a metade no próximo turno.`); }
+  if (k === "vida") { const h = rolarTxt("1d4", false).total; aplicarVida({ variacao: h, motivo: "arma vampírica" }); log(`🩸 A arma absorve vida: +${h} PV.`); }
+  if (k === "paralisia" && Math.random() < 0.15) { alvo.cond = { c: "paralisar", turnos: 1 }; log(`🕸 ${alvo.rotulo || "O alvo"} fica paralisado e perde o próximo turno!`); }
+}
 const itensLoja = tipo => [...(LOJAS[tipo]?.itens || []), ...OFICINA.itens(tipo)];
 function atualizarBotaoLoja() { const b = $("abrir-loja"); if (b) { b.hidden = !lojaAtiva; b.textContent = lojaAtiva ? "🛒 Loja — " + (LOJAS[lojaAtiva.tipo]?.titulo || "") : "🛒 Loja"; } }
 function abrirLoja(a) {
@@ -9685,7 +9745,7 @@ $("cb-grade").addEventListener("click", async e => {
     const d = distCb(P, alvo);
     REGRAS.auto(); const at = REGRAS.ataque(d); if (!at.ok) { mcAddLog(at.motivo); return; }
     mc.acao = false; mc.rolando = true; mc.capt = []; let dano = 0, linhas = [];
-    try { if (at.usaMun) REGRAS.gastaMun(at.arma); const furt = escondidoDe(P, alvo), desv = at.desv || REGRAS.semProfArmadura(); if (furt) mcLog(`🌿 ${ficha.nome} ataca das sombras (com vantagem) e revela a posição.`); dano = await ataqueCb(P, alvo, at.bonus, at.dano, ficha.nome, alvo.rotulo, true, { jog: true, modo: furt && !desv ? "vant" : desv && !furt ? "desv" : null }); }
+    try { if (at.usaMun) REGRAS.gastaMun(at.arma); const furt = escondidoDe(P, alvo), desv = at.desv || REGRAS.semProfArmadura(); if (furt) mcLog(`🌿 ${ficha.nome} ataca das sombras (com vantagem) e revela a posição.`); dano = await ataqueCb(P, alvo, at.bonus, at.dano, ficha.nome, alvo.rotulo, true, { jog: true, modo: furt && !desv ? "vant" : desv && !furt ? "desv" : null, danoExtra: encDanoExtra(at.arma) }); if (dano && at.arma?.item?.enc === "vida") encAposAcerto(at.arma, null, dano, mcLog); }
     catch (err) { fecharDado(); }
     finally { linhas = mc.capt || []; mc.capt = null; mc.rolando = false; }
     canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_atacar", alvo: mc.ents.indexOf(alvo), dano, log: linhas });
