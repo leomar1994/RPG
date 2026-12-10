@@ -4568,7 +4568,7 @@ const HABIL = (() => {
     return m[1] + (mods ? (mods > 0 ? "+" : "") + mods : "");
   }
   function ajustarAtaque(at, alvo, modo) {                 // muda bônus/dano da arma e devolve dados extras
-    const extras = [], arma = at.arma, dist = !!arma?.dist, acu = !!arma?.props?.includes("acu"), duasMaos = !!arma?.props?.some?.(p => /duas|2m/.test(p));
+    const extras = [], arma = at.arma, dist = !!arma?.dist, acu = !!arma?.props?.includes("acu"), duasMaos = !!arma && REGRAS.usaDuas(arma);
     if (formaAtiva()) { const f = cb.forma; at.bonus = f.atq; at.dano = f.dano; at.nome = f.n; return extras; }
     const h = est();
     if (h.estilo === "arquearia" && dist && (tem("estilo"))) at.bonus += 2;
@@ -8345,7 +8345,7 @@ Escudo|E|2|0|0|0|3|10`.split("\n").map(l => { const p = l.split("|"); return { n
     if (c) return { ...c, item: it, bonus: it.bonus || 0, dano: it.dano || c.dano, nomeExib: it.nome };
     const nn = norm(it.nome || ""), longe = /arco|besta|funda|zarabatana|dardo/.test(nn);
     if (it.tipo === "arma" && (it.dano || longe)) { const rg = /arco longo/.test(nn) ? [45, 180] : /besta pesada/.test(nn) ? [30, 120] : /arco|besta/.test(nn) ? [24, 96] : /funda/.test(nn) ? [9, 36] : /zarabatana/.test(nn) ? [7.5, 30] : /dardo/.test(nn) ? [6, 18] : [0, 0];
-      return { nome: it.nome, cat: "M", dist: longe, dano: it.dano || (/arco longo|besta/.test(nn) ? "1d8" : "1d6"), tdano: longe ? "perfurante" : "cortante", props: [], peso: it.peso || 1, alcN: rg[0], alcL: rg[1], item: it, bonus: it.bonus || 0, forjada: true, nomeExib: it.nome }; }
+      return { nome: it.nome, cat: "M", dist: longe, dano: it.dano || (/arco longo|besta/.test(nn) ? "1d8" : "1d6"), tdano: longe ? "perfurante" : "cortante", props: /grande|montante|alabarda|glaive|malho|pique|arco|besta pesada/.test(nn) ? ["duas"] : [], peso: it.peso || 1, alcN: rg[0], alcL: rg[1], item: it, bonus: it.bonus || 0, forjada: true, nomeExib: it.nome }; }
     return null;
   };
   const armaduraDe = it => { const c = it && achaArm(it.nome); return c ? { ...c, item: it, bonus: it.bonus || 0 } : null; };
@@ -8353,19 +8353,29 @@ Escudo|E|2|0|0|0|3|10`.split("\n").map(l => { const p = l.split("|"); return { n
   const armadurasDoJogador = () => inv().map(armaduraDe).filter(a => a && a.tipo !== "E");
   const escudosDoJogador = () => inv().map(armaduraDe).filter(a => a && a.tipo === "E");
   const eqArma = () => armasDoJogador().find(a => a.item.eq) || null;
+  // mãos: "duas" (sempre 2 mãos), "vers" (versátil: o jogador escolhe 1 ou 2 mãos) ou "uma"
+  const maosTipo = a => !a ? "uma" : a.props.includes("duas") ? "duas" : a.props.some(p => p.startsWith("vers:")) ? "vers" : "uma";
+  const usaDuas = a => !!a && (maosTipo(a) === "duas" || (maosTipo(a) === "vers" && a.item?.maos === 2));
+  const maosTxt = a => ({ duas: "🙌 duas mãos", vers: `✋/🙌 versátil (1 mão ${a.dano} · 2 mãos ${(a.props.find(p => p.startsWith("vers:")) || "").slice(5)})`, uma: "✋ uma mão" })[maosTipo(a)];
+  function trocarMaos(it) {                                   // arma versátil: alterna entre 1 e 2 mãos
+    const a = armaDe(it); if (maosTipo(a) !== "vers") return "";
+    it.maos = it.maos === 2 ? 1 : 2; let aviso = "";
+    if (it.maos === 2 && it.eq && eqEscudo()) { eqEscudo().item.eq = false; (ficha.livre ||= {}).escudo = true; aviso = "O escudo foi guardado: você está usando a arma com as duas mãos."; }
+    mostrarFicha(); return aviso;
+  }
   const eqArmadura = () => armadurasDoJogador().find(a => a.item.eq) || null;
   const eqEscudo = () => escudosDoJogador().find(a => a.item.eq) || null;
   function auto() {                                           // equipa o melhor que o personagem sabe usar, se nada estiver equipado
     if (!ficha) return;
     if (!eqArma() && !ficha.livre?.arma) { const m = armasDoJogador().filter(a => profArma(a) && !(a.dist && a.props.includes("mun") && !municaoTotal(a))).sort((x, y) => (medio(y.dano) + y.bonus) - (medio(x.dano) + x.bonus))[0] || armasDoJogador().sort((x, y) => medio(y.dano) - medio(x.dano))[0]; if (m) m.item.eq = true; }
     if (!eqArmadura() && !ficha.livre?.armadura && !(ficha.classe === "Monge" || ficha.classe === "Bárbaro" && false)) { const m = armadurasDoJogador().filter(profArm).sort((x, y) => (y.ca + y.bonus) - (x.ca + x.bonus))[0]; if (m) m.item.eq = true; }
-    if (!eqEscudo() && !ficha.livre?.escudo && !(eqArma()?.props.includes("duas")) && ficha.classe !== "Monge") { const m = escudosDoJogador().filter(profArm)[0]; if (m) m.item.eq = true; }
+    if (!eqEscudo() && !ficha.livre?.escudo && !usaDuas(eqArma()) && ficha.classe !== "Monge") { const m = escudosDoJogador().filter(profArm)[0]; if (m) m.item.eq = true; }
   }
   function equipar(it) {
     const a = armaDe(it), r = armaduraDe(it); let aviso = ""; const L = (ficha.livre ||= {});
     if (a) L.arma = false; else if (r) { if (r.tipo === "E") L.escudo = false; else L.armadura = false; }
-    if (a) { inv().forEach(i => { if (armaDe(i)) i.eq = false; }); it.eq = true; if (a.props.includes("duas") && eqEscudo()) { eqEscudo().item.eq = false; aviso = " (o escudo foi guardado: a arma usa as duas mãos)"; } }
-    else if (r && r.tipo === "E") { if (eqArma()?.props.includes("duas")) return "Você não pode usar escudo com uma arma de duas mãos."; inv().forEach(i => { if (armaduraDe(i)?.tipo === "E") i.eq = false; }); it.eq = true; }
+    if (a) { inv().forEach(i => { if (armaDe(i)) i.eq = false; }); it.eq = true; if (maosTipo(a) === "vers" && it.maos !== 1 && it.maos !== 2) it.maos = eqEscudo() ? 1 : 2; if (usaDuas(a) && eqEscudo()) { eqEscudo().item.eq = false; aviso = " (o escudo foi guardado: a arma usa as duas mãos)"; } }
+    else if (r && r.tipo === "E") { { const w = eqArma(); if (w && maosTipo(w) === "duas") return `Você não pode usar escudo com ${w.nomeExib}: ela precisa das duas mãos.`; if (w && usaDuas(w)) { w.item.maos = 1; aviso = ` (${w.nomeExib} agora em uma mão)`; } } inv().forEach(i => { if (armaduraDe(i)?.tipo === "E") i.eq = false; }); it.eq = true; }
     else if (r) { inv().forEach(i => { const q = armaduraDe(i); if (q && q.tipo !== "E") i.eq = false; }); it.eq = true; }
     mostrarFicha(); return aviso;
   }
@@ -8408,7 +8418,7 @@ Escudo|E|2|0|0|0|3|10`.split("\n").map(l => { const p = l.split("|"); return { n
     }
     const acu = a.props.includes("acu"), m = a.dist ? des : acu ? Math.max(forca, des) : forca, b = (a.bonus || 0);
     const alcM = a.dist ? Math.max(1, Math.round(a.alcN / 1.5)) : a.props.includes("alc") ? 2 : 1, alcL = a.dist ? Math.max(alcM, Math.round(a.alcL / 1.5)) : alcM;
-    let dano = a.dano; const v = a.props.find(p => p.startsWith("vers:")); if (v && !eqEscudo()) dano = v.slice(5);
+    let dano = a.dano; const v = a.props.find(p => p.startsWith("vers:")); if (v && usaDuas(a)) dano = v.slice(5);
     let desv = semProfArmadura(), motivo = "";
     if (a.dist && dist <= 1 && !a.props.includes("mun1") && false) desv = true;
     if (!a.dist && dist > alcM && a.props.includes("arr") && a.alcL) {     // arma de arremesso (adaga, machadinha, azagaia, lança…): ataque à distância com Força
@@ -8455,7 +8465,7 @@ Escudo|E|2|0|0|0|3|10`.split("\n").map(l => { const p = l.split("|"); return { n
     auto(); const a = eqArma(), arm = eqArmadura(), e = eqEscudo();
     return `\nEQUIPAMENTO (regras do livro, controlado pelo app): arma na mão: ${a ? a.nomeExib + " (" + a.dano + " " + a.tdano + (a.bonus ? ", +" + a.bonus : "") + ")" : "nenhuma"}; armadura: ${arm ? arm.nome : "nenhuma"}; escudo: ${e ? "sim" : "não"}; CA ${ca(true)}${semProfArmadura() ? " (sem proficiência na armadura: desvantagem em ataques e sem magias)" : ""}.`;
   };
-  return { arremesso, ARMAS, ARMADURAS, NOME_TIPO, achaArma, achaArm, armaDe, armaduraDe, armasDoJogador, armadurasDoJogador, escudosDoJogador, eqArma, eqArmadura, eqEscudo, auto, equipar, desequipar, ca, penForca, semProfArmadura, ataque, alcanceMaxQ, alcanceTxt, iconeArma, profArma, profArm, comprar, contexto, gastaMun, municaoTotal, medio, PROF, pf };
+  return { arremesso, ARMAS, ARMADURAS, NOME_TIPO, achaArma, achaArm, armaDe, armaduraDe, armasDoJogador, armadurasDoJogador, escudosDoJogador, eqArma, eqArmadura, eqEscudo, auto, equipar, desequipar, maosTipo, usaDuas, maosTxt, trocarMaos, ca, penForca, semProfArmadura, ataque, alcanceMaxQ, alcanceTxt, iconeArma, profArma, profArm, comprar, contexto, gastaMun, municaoTotal, medio, PROF, pf };
 })();
 
 /* =====================================================================
@@ -9170,10 +9180,10 @@ function equipHtml() {
   const pf = REGRAS.PROF[ficha.classe] || {}, tAr = (pf.arm || "").split("").map(x => REGRAS.NOME_TIPO[x]).concat(pf.esc ? ["escudos"] : []).join(", ") || "nenhuma";
   const tAm = [pf.s ? "armas simples" : "", pf.m ? "armas marciais" : "", ...(pf.w || [])].filter(Boolean).join(", ") || "nenhuma";
   const linha = (it, k, tipo) => { const w = tipo === "arma" ? REGRAS.armaDe(it) : REGRAS.armaduraDe(it), prof = tipo === "arma" ? REGRAS.profArma(w) : REGRAS.profArm(w);
-    const det = tipo === "arma" ? `${w.dano}${w.bonus ? "+" + w.bonus : ""} ${w.tdano}${w.props.length ? " · " + w.props.map(p => ({ acu: "acuidade", leve: "leve", arr: "arremesso", pes: "pesada", alc: "alcance", duas: "duas mãos", mun: "munição", mun1: "arremesso", rec: "recarga" })[p] || (p.startsWith("vers:") ? "versátil " + p.slice(5) : p)).join(", ") : ""}` : (w.tipo === "E" ? `+${w.ca} CA` : `CA ${w.ca}${w.dexMax === -1 ? " + Des" : w.dexMax ? " + Des (máx. 2)" : ""}${w.forca ? " · Força " + w.forca : ""}${w.desv ? " · desv. Furtividade" : ""}`);
-    return `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(w) : (w.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(w, 26))} <b>${esc(it.nome)}</b>${it.dur != null ? ` ⚒${it.dur}/${it.durMax}` : ""}<br><small>${det}${prof ? "" : ' · <b style="color:var(--erro)">sem proficiência</b>'}</small></div><div class="fx-itbtn"><button data-eq="${it.eq ? "tira" : "poe"}" data-i="${ficha.inventario.indexOf(it)}">${it.eq ? "✔ Equipado (guardar)" : "Equipar"}</button></div></div>`; };
+    const det = tipo === "arma" ? `${w.dano}${w.bonus ? "+" + w.bonus : ""} ${w.tdano}${w.props.filter(p => p !== "duas" && !p.startsWith("vers:")).map(p => " · " + (({ acu: "acuidade", leve: "leve", arr: "arremesso", pes: "pesada", alc: "alcance", mun: "munição", mun1: "arremesso", rec: "recarga" })[p] || p)).join("")}<br>${REGRAS.maosTxt(w)}${REGRAS.maosTipo(w) === "vers" && it.eq ? ` — agora: <b>${REGRAS.usaDuas(w) ? "duas mãos" : "uma mão"}</b>` : ""}` : (w.tipo === "E" ? `+${w.ca} CA` : `CA ${w.ca}${w.dexMax === -1 ? " + Des" : w.dexMax ? " + Des (máx. 2)" : ""}${w.forca ? " · Força " + w.forca : ""}${w.desv ? " · desv. Furtividade" : ""}`);
+    return `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(w) : (w.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(w, 26))} <b>${esc(it.nome)}</b>${it.dur != null ? ` ⚒${it.dur}/${it.durMax}` : ""}<br><small>${det}${prof ? "" : ' · <b style="color:var(--erro)">sem proficiência</b>'}</small></div><div class="fx-itbtn">${tipo === "arma" && REGRAS.maosTipo(w) === "vers" && it.eq ? `<button class="secundario" data-maos="1" data-i="${ficha.inventario.indexOf(it)}">${REGRAS.usaDuas(w) ? "✋ Usar 1 mão" : "🙌 Usar 2 mãos"}</button>` : ""}<button data-eq="${it.eq ? "tira" : "poe"}" data-i="${ficha.inventario.indexOf(it)}">${it.eq ? "✔ Equipado (guardar)" : "Equipar"}</button></div></div>`; };
   const armas = REGRAS.armasDoJogador().map(w => linha(w.item, 0, "arma")).join(""), armad = [...REGRAS.armadurasDoJogador(), ...REGRAS.escudosDoJogador()].map(w => linha(w.item, 0, "arm")).join("");
-  const loja = (lista, tipo) => lista.map(x => `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(x) : (x.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(x, 26))} <b>${x.nome}</b> <small>${tipo === "arma" ? `${x.dano} ${x.tdano}` : x.tipo === "E" ? "+2 CA" : "CA " + x.ca + (x.dexMax === -1 ? " + Des" : x.dexMax ? " + Des (máx. 2)" : "")} · ${x.peso} kg${(tipo === "arma" ? !REGRAS.profArma(x) : !REGRAS.profArm(x)) ? " · sem proficiência" : ""}</small></div><div class="fx-itbtn"><button data-compra="${tipo}:${x.nome}" ${ouro < x.preco ? "disabled" : ""}>${x.preco} po</button></div></div>`).join("");
+  const loja = (lista, tipo) => lista.map(x => `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(x) : (x.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(x, 26))} <b>${x.nome}</b> <small>${tipo === "arma" ? `${x.dano} ${x.tdano} · ${REGRAS.maosTxt(x)}` : x.tipo === "E" ? "+2 CA" : "CA " + x.ca + (x.dexMax === -1 ? " + Des" : x.dexMax ? " + Des (máx. 2)" : "")} · ${x.peso} kg${(tipo === "arma" ? !REGRAS.profArma(x) : !REGRAS.profArm(x)) ? " · sem proficiência" : ""}</small></div><div class="fx-itbtn"><button data-compra="${tipo}:${x.nome}" ${ouro < x.preco ? "disabled" : ""}>${x.preco} po</button></div></div>`).join("");
   const boneco = `<div class="boneco">${ficha.avatar ? `<img src="${ficha.avatar}" alt="">` : `<span class="tkn">${esc((ficha.nome || "?")[0].toUpperCase())}</span>`}${ARTE.camadas(a, es)}</div>`;
   return `<div class="caixa-rg"><h2>⚔ Equipamento</h2>${boneco}
     <div class="fx-caixas"><div class="fx-caixa"><b>${REGRAS.ca(true)}</b><small>CA</small></div><div class="fx-caixa"><b>${at.ok !== false ? sinal(at.bonus) : "—"}</b><small>Ataque</small></div><div class="fx-caixa"><b>${at.dano || "—"}</b><small>Dano</small></div><div class="fx-caixa"><b>${ouro}</b><small>po</small></div></div>
@@ -9201,7 +9211,7 @@ function lojaHtml() {
   const L = LOJAS[lojaAtiva.tipo], ouro = ECO.ouro(), fx = n => (n >= 1 ? String(n) : n.toFixed(2).replace(/0$/, "")) + " po";
   let corpo;
   if (lojaAtiva.tipo === "ferreiro") {
-    const arm = (lista, tipo) => lista.map(x => `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(x) : (x.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(x, 26))} <b>${x.nome}</b> <small>${tipo === "arma" ? `${x.dano} ${x.tdano}` : x.tipo === "E" ? "+2 CA" : "CA " + x.ca + (x.dexMax === -1 ? " + Des" : x.dexMax ? " + Des (máx. 2)" : "")} · ${x.peso} kg${(tipo === "arma" ? !REGRAS.profArma(x) : !REGRAS.profArm(x)) ? " · sem proficiência" : ""}</small></div><div class="fx-itbtn"><button data-compra="${tipo}:${x.nome}" ${ouro < x.preco ? "disabled" : ""}>${x.preco} po</button></div></div>`).join("");
+    const arm = (lista, tipo) => lista.map(x => `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(x) : (x.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(x, 26))} <b>${x.nome}</b> <small>${tipo === "arma" ? `${x.dano} ${x.tdano} · ${REGRAS.maosTxt(x)}` : x.tipo === "E" ? "+2 CA" : "CA " + x.ca + (x.dexMax === -1 ? " + Des" : x.dexMax ? " + Des (máx. 2)" : "")} · ${x.peso} kg${(tipo === "arma" ? !REGRAS.profArma(x) : !REGRAS.profArm(x)) ? " · sem proficiência" : ""}</small></div><div class="fx-itbtn"><button data-compra="${tipo}:${x.nome}" ${ouro < x.preco ? "disabled" : ""}>${x.preco} po</button></div></div>`).join("");
     corpo = consertoHtml() + `<h3>Armas</h3><div class="fx-itens">${arm(REGRAS.ARMAS, "arma")}</div><h3>Armaduras e escudo</h3><div class="fx-itens">${arm(REGRAS.ARMADURAS, "arm")}</div>`;
   } else corpo = `<div class="fx-itens">${L.itens.map(([n, pr, pe]) => `<div class="fx-item"><div><b>${esc(n)}</b> <small>${pe} kg</small></div><div class="fx-itbtn"><button data-compra-it="${esc(n)}" ${ouro < pr ? "disabled" : ""}>${fx(pr)}</button></div></div>`).join("")}</div>`;
   return `<div class="caixa-rg"><div class="rg-cab">${RETRATO_NPC.tag(lojaAtiva.tipo)}<h2>🛒 ${L.titulo} — ${esc(lojaAtiva.npc)}</h2></div><div class="fx-tracos">${L.sub} · você tem <b>${ouro}</b> po</div>${corpo}<button class="acao" data-loja-sair>Despedir-se</button> <button class="acao" data-fechar-rg>Fechar</button></div>`;
@@ -9252,6 +9262,7 @@ function abrirGrimorio() { if (!ficha.id) return; abrirRegras(grimorioHtml()); }
 regrasDlg().addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.fecharRg != null) return fecharRegras();
+  if (b.dataset.maos) { const it = ficha.inventario[Number(b.dataset.i)]; if (!it) return; const av = REGRAS.trocarMaos(it); if (av) alert(av); return abrirRegras(equipHtml()); }
   if (b.dataset.eq) { const it = ficha.inventario[Number(b.dataset.i)]; if (!it) return; if (b.dataset.eq === "tira") REGRAS.desequipar(it); else { const av = REGRAS.equipar(it); if (av && /não pode/.test(av)) { alert(av); } } return abrirRegras(equipHtml()); }
   if (b.dataset.pergIr) { fecharRegras(); return viajarRapido(b.dataset.pergIr, b.dataset.pergT === "1"); }
   if (b.dataset.tavIr) { fecharRegras(); return viajarRapido(b.dataset.tavIr, true); }
