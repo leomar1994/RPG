@@ -786,7 +786,7 @@
   <div class="caixa-sala"><h2 id="mm-titulo">🌍 Mapa do mundo</h2>
     <p class="dica" id="mm-dica">Os lugares que os aventureiros descobriram, ligados pelos caminhos. ☠ = corpos de quem morreu. Toque num lugar para ver os detalhes.</p>
     <div id="mm-svg"></div><div id="mm-info" class="of-bloco" hidden></div>
-    <div class="linha-botoes"><button type="button" id="mm-taverna" hidden>🍺 Entrar na taverna daqui</button> <button type="button" id="mm-fechar">Fechar</button></div></div>
+    <div class="linha-botoes"><button type="button" id="mm-taverna" hidden>🍺 Entrar na taverna daqui</button> <button type="button" id="mm-ferreiro" hidden>🔨 Ferreiro daqui</button> <button type="button" id="mm-alquimista" hidden>⚗ Alquimista daqui</button> <button type="button" id="mm-fechar">Fechar</button></div></div>
 </div>
 
 <div id="oficio-dlg" role="dialog" aria-modal="true" aria-label="Ofício" hidden>
@@ -1508,6 +1508,9 @@ function completarFicha(f) {   // preenche campos que personagens antigos não t
   f.missoes = Array.isArray(f.missoes) ? f.missoes.filter(m => m && m.gid).slice(0, 12) : [];   // fila de missões do grupo
   if (f.missoes.length && !f.missoes.some(m => !m.feita)) f.missoes = [];
   f.cantil = Number.isFinite(f.cantil) ? Math.max(0, Math.min(4, Math.floor(f.cantil))) : 4;   // goles de água no cantil
+  f.lojasConhecidas = (Array.isArray(f.lojasConhecidas) ? f.lojasConhecidas : []).filter(x => x && /^(ferreiro|alquimista)$/.test(x.tipo) && x.id).slice(-40)
+    .map(x => ({ tipo: x.tipo, npc: String(x.npc || "").slice(0, 40), id: String(x.id).slice(0, 60), vila: String(x.vila || "").slice(0, 60), compras: Math.max(0, Math.round(Number(x.compras)) || 0) }));
+  f.desbloqueios = { alquimista: (Array.isArray(f.desbloqueios?.alquimista) ? f.desbloqueios.alquimista : []).map(String).slice(0, 30), ferreiro: (Array.isArray(f.desbloqueios?.ferreiro) ? f.desbloqueios.ferreiro : []).map(String).slice(0, 30) };
   f.retorno = f.retorno && f.retorno.id ? { id: String(f.retorno.id).slice(0, 60), nome: String(f.retorno.nome || "").slice(0, 60) } : null;
   return f;
 }
@@ -2934,8 +2937,8 @@ function mundoMapaDesenhar() {                          // pergaminho medieval: 
   const locais = Mundo.listaVis("local");
   const dest = new Map(); try { if (temPergaminho()) destinosPergaminho().forEach(d => dest.set(d.l.id, d.tipo)); } catch (e) {}
   $("mm-titulo").textContent = "🧭 Pergaminho de Viagem — " + Mundo.nome();
-  $("mm-dica").innerHTML = temPergaminho() ? `Lugares <b>em destaque</b> você já visitou; os <b>apagados</b> ainda não. Os que têm 🍺 taverna · 📜 missão · ↩ ponto de retorno são destinos de viagem: toque para viajar. ☠ = corpos.` : "Você não tem o Pergaminho de Viagem na bolsa: só dá para ver o mapa.";
-  $("mm-taverna").hidden = !emPovoado();
+  $("mm-dica").innerHTML = temPergaminho() ? `Lugares <b>em destaque</b> você já visitou; os <b>apagados</b> ainda não. Os que têm 🍺 taverna · 🔨 ferreiro · ⚗ alquimista · 📜 missão · ↩ ponto de retorno são destinos de viagem: toque para viajar. ☠ = corpos.` : "Você não tem o Pergaminho de Viagem na bolsa: só dá para ver o mapa.";
+  $("mm-taverna").hidden = $("mm-ferreiro").hidden = $("mm-alquimista").hidden = !emPovoado();
   if (!locais.length) { $("mm-svg").innerHTML = '<p class="dica">Ainda não há lugares: eles aparecem conforme a história avança.</p>'; return; }
   // sorteio fixo por mundo: o mapa não muda a cada vez que abre
   let semente = 0; for (const ch of String(Mundo.nome()) + locais.length) semente = (semente * 31 + ch.charCodeAt(0)) >>> 0;
@@ -3057,7 +3060,8 @@ function mundoMapaDesenhar() {                          // pergaminho medieval: 
     const visitado = l.estado !== "citado", corpos = Mundo.corposAqui(l.id).length, aqui = l.id === ficha.localAtual, d = dest.get(l.id), vila = G.some(q => q.vila?.id === l.id), r = aqui ? 19 : vila ? 18 : 15;
     const [ri, ic] = iconeLugar(l.categoria === "vila" ? "" : l.categoria || "", l.nome || "");
     g += `<g class="no${d ? " destino" : ""}" data-no="${l.id}" tabindex="0" role="button" aria-label="${esc(l.nome)}${visitado ? "" : " (ainda não visitado)"}${d ? " (destino da viagem)" : ""}"${visitado || aqui ? "" : ' opacity=".35"'}><title>${esc(l.nome)}${visitado ? "" : " — ainda não visitado"}</title>` +
-      (d ? `<circle class="halo" cx="${f(p.x)}" cy="${f(p.y)}" r="${r + 7}" fill="rgba(255,236,160,.35)" stroke="#b8862a" stroke-width="2.5"/><text x="${f(p.x + r - 2)}" y="${f(p.y - r + 4)}" font-size="14">${{ taverna: "🍺", missao: "📜", retorno: "↩" }[d]}</text>` : "") +
+      (d ? `<circle class="halo" cx="${f(p.x)}" cy="${f(p.y)}" r="${r + 7}" fill="rgba(255,236,160,.35)" stroke="#b8862a" stroke-width="2.5"/><text x="${f(p.x + r - 2)}" y="${f(p.y - r + 4)}" font-size="14">${{ taverna: "🍺", missao: "📜", retorno: "↩", loja: "🛒" }[d]}</text>` : "") +
+      (visitado ? lojasDaVila(l).map((x, i) => `<text x="${f(p.x + r + 12 + i * 15)}" y="${f(p.y - r + 4)}" font-size="13">${LOJA_PERTO[x.tipo].ic}</text>`).join("") : "") +
       `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${r}" fill="${visitado ? (COR[l.categoria] || COR.outro) : "#9a8a6a"}" stroke="${aqui ? "#fff" : visitado ? "#5a3a10" : "#7a6a4a"}" stroke-width="${aqui ? 3.5 : visitado ? 2 : 1.2}"${visitado ? "" : ' stroke-dasharray="3 3"'}/>` +
       (aqui ? `<text x="${f(p.x)}" y="${f(p.y + 5)}" text-anchor="middle" font-size="14">🧍</text>` : !visitado ? `<text x="${f(p.x)}" y="${f(p.y + 5)}" text-anchor="middle" font-size="13" fill="#3a2a10">?</text>` : ri ? iconeLugarSvg(ic, p.x, p.y, 15) : vila ? `<text x="${f(p.x)}" y="${f(p.y + 5)}" text-anchor="middle" font-size="14">🏘</text>` : "") +
       (corpos ? `<text x="${f(p.x + 13)}" y="${f(p.y + 18)}" font-size="13">☠</text>` : "") +
@@ -3102,6 +3106,7 @@ function destinosPergaminho() {                           // só: ponto de retor
     if (!ant || (l.visitas || 1) > (ant.visitas || 1)) vistosPov.set(k, l);
   });
   [...vistosPov.values()].forEach(l => add(l, "taverna"));
+  (ficha.lojasConhecidas || []).forEach(x => { const l = Mundo.obter(x.id); if (l && chavePovoado(l) !== kAqui && !out.some(d => d.l.id === l.id)) add(l, "loja"); });   // vila de loja visitada vira destino
   return out;
 }
 const RE_TAVERNA_NOME = /tavern|estalagem|pousada|hospedaria|albergue/;
@@ -3121,7 +3126,7 @@ function chavePovoado(l) {
 function motivoSemViagem(l) {
   if (!l) return "Destino desconhecido.";
   if (!temPergaminho()) return "Você precisa do Pergaminho de Viagem na bolsa.";
-  if (!destinosPergaminho().some(d => d.l.id === l.id)) return "O pergaminho só leva a tavernas que você já conheceu, ao local da missão ativa ou ao ponto de onde partiu.";
+  if (!destinosPergaminho().some(d => d.l.id === l.id)) return "O pergaminho só leva a tavernas e lojas que você já conheceu, ao local da missão ativa ou ao ponto de onde partiu.";
   if (l.id === ficha.localAtual) return "Você já está aqui.";
   if (ficha.morto || ficha.vidaAtual <= 0) return "Você está caído: não dá para viajar.";
   if (cb?.ativo || mc?.ativo) return "Você está em combate: termine a luta primeiro.";
@@ -3137,9 +3142,9 @@ function perigoNaCena() {                                 // a última narraçã
 function viagemHtml(l) {
   if (!l || l.estado === "citado" || l.id === ficha.localAtual) return "";
   const nao = motivoSemViagem(l);
-  return `<div class="linha-botoes"><button type="button" data-viajar="${esc(l.id)}" ${nao ? "disabled" : ""}>🧭 Viagem rápida para cá</button>${ehDestinoTaverna(l) ? ` <button type="button" data-viajar="${esc(l.id)}" data-taverna="1" ${nao ? "disabled" : ""}>🍺 Viajar e ir à taverna</button>` : ""}</div>${nao ? `<small class="dica">${esc(nao)}</small>` : ""}`;
+  return `<div class="linha-botoes"><button type="button" data-viajar="${esc(l.id)}" ${nao ? "disabled" : ""}>🧭 Viagem rápida para cá</button>${ehDestinoTaverna(l) ? ` <button type="button" data-viajar="${esc(l.id)}" data-taverna="1" ${nao ? "disabled" : ""}>🍺 Viajar e ir à taverna</button>` : ""}${lojasDaVila(l).map(x => ` <button type="button" data-viajar="${esc(l.id)}" data-loja="${x.tipo}" ${nao ? "disabled" : ""}>${LOJA_PERTO[x.tipo].ic} Viajar e ir ${x.tipo === "ferreiro" ? "ao ferreiro" : "ao alquimista"}</button>`).join("")}</div>${nao ? `<small class="dica">${esc(nao)}</small>` : ""}`;
 }
-function viajarRapido(id, taverna) {
+function viajarRapido(id, taverna, loja) {
   const l = Mundo.obter(id), nao = motivoSemViagem(l); if (nao) { alert(nao); return; }
   const atual = Mundo.obter(ficha.localAtual), de = atual?.nome || "onde estava";
   const voltando = ficha.retorno?.id === l.id;
@@ -3151,8 +3156,9 @@ function viajarRapido(id, taverna) {
   $("mundomapa-dlg").hidden = true;
   try { if (ilustraLugar(l.nome)) { ultimaCena = norm(l.nome); mostrarCenaLugar(l.nome); } } catch (e) {}
   try { salvarPersonagem(); } catch (e) {}
-  enviarJogador(`🧭 Pergaminho de Viagem: de ${de} para ${l.nome}${taverna ? ", direto para a taverna" : voltando ? " (de volta ao ponto onde estava)" : ""}.`, { forcarIA: true, ia: `[APLICATIVO: VIAGEM POR PERGAMINHO (instantânea, mas o tempo do mundo passa: ao menos algumas horas) — ${voltando ? "o personagem VOLTOU ao ponto onde estava antes de ir descansar; " : ""}o app já levou o personagem de ${de} até ${l.nome} (lugar já conhecido) e já registrou a chegada; NÃO chame mudar_local. A viagem foi tranquila, sem encontros. ${taverna ? "Ele foi direto para a taverna, que o app atende (comida, bebida, quarto e missões): descreva só a chegada à taverna em 2 frases, sem cobrar nada." : `Descreva a chegada em 2 ou 3 frases (como o lugar está agora${l.desc ? `; antes era: ${l.desc}` : ""}) e dê as opções.`}]` });
+  enviarJogador(`🧭 Pergaminho de Viagem: de ${de} para ${l.nome}${taverna ? ", direto para a taverna" : loja ? `, direto ${loja === "ferreiro" ? "ao ferreiro" : "ao alquimista"}` : voltando ? " (de volta ao ponto onde estava)" : ""}.`, { forcarIA: true, ia: `[APLICATIVO: VIAGEM POR PERGAMINHO (instantânea, mas o tempo do mundo passa: ao menos algumas horas) — ${voltando ? "o personagem VOLTOU ao ponto onde estava antes de ir descansar; " : ""}o app já levou o personagem de ${de} até ${l.nome} (lugar já conhecido) e já registrou a chegada; NÃO chame mudar_local. A viagem foi tranquila, sem encontros. ${taverna ? "Ele foi direto para a taverna, que o app atende (comida, bebida, quarto e missões): descreva só a chegada à taverna em 2 frases, sem cobrar nada." : `Descreva a chegada em 2 ou 3 frases (como o lugar está agora${l.desc ? `; antes era: ${l.desc}` : ""}) e dê as opções.`}]` });
   if (taverna) setTimeout(() => irTaverna(true), 300);
+  else if (loja) setTimeout(() => irLojaPerto(loja, true), 300);
 }
 // ---- Taverna: atalho no topo e no mapa do mundo ----
 const ehPovoadoLocal = l => !!l && RE_POVOADO.test(norm((l.categoria || "") + " " + l.nome));
@@ -3161,6 +3167,33 @@ function nomeTaverna() {
   const lt = m?.lugares?.find(x => /taverna|estalagem|pousada/.test(norm((x.tipo || "") + " " + x.nome)));
   return lt?.nome || (aqui ? `Estalagem de ${aqui.nome}` : "Estalagem");
 }
+// ---- Ferreiro/armeiro e alquimista: ficam perto da taverna; os visitados viram destino do Pergaminho, como a taverna ----
+const LOJA_PERTO = { ferreiro: { ic: "🔨", rot: "Ferreiro / armeiro", re: /ferre|forja|armeiro/, padrao: "Ferraria" }, alquimista: { ic: "⚗", rot: "Alquimista", re: /boticar|alquimi|curand|herbo/, padrao: "Boticário" } };
+function nomeLojaNaVila(tipo, vilaNome) {                 // nome da loja no mapa da vila (ou o nome padrão)
+  try { const aqui = vilaNome ? { nome: vilaNome } : Mundo.obter?.(ficha.localAtual), m = (ficha.mapasLocais || []).find(x => aqui && norm(x.nome) === norm(aqui.nome)) || (!vilaNome ? (ficha.mapasLocais || [])[0] : null);
+    return m?.lugares?.find(l => LOJA_PERTO[tipo].re.test(norm((l.tipo || "") + " " + l.nome)))?.nome || ""; } catch (e) { return ""; }
+}
+function registrarLoja(tipo, npc, comprou) {              // guarda a loja visitada na vila atual
+  try {
+    if (!LOJA_PERTO[tipo] || !ficha?.id || !emPovoado()) return;
+    const l = Mundo.obter(ficha.localAtual); if (!l) return;
+    const lista = (ficha.lojasConhecidas ||= []), k = chavePovoado(l), ex = lista.find(x => x.tipo === tipo && (x.id === l.id || chavePovoado({ nome: x.vila }) === k));
+    if (ex) { ex.npc = npc || ex.npc; ex.id = l.id; ex.vila = l.nome; if (comprou) ex.compras = (ex.compras || 0) + 1; }
+    else lista.push({ tipo, npc: npc || LOJA_PERTO[tipo].padrao, id: l.id, vila: l.nome, compras: comprou ? 1 : 0 });
+    if (lista.length > 40) lista.splice(0, lista.length - 40);
+  } catch (e) {}
+}
+function irLojaPerto(tipo, direto) {                       // abre o ferreiro ou o alquimista da vila (fica ao lado da taverna)
+  if (!ficha?.id || !LOJA_PERTO[tipo]) return;
+  if (cb?.ativo || mc?.ativo) { alert("Você está em combate: termine a luta primeiro."); return; }
+  if (MESTRE_HUMANO) { alert("Na mesa com Mestre humano, peça a ele para ir à loja."); return; }
+  if (!direto && !emPovoado()) { alert("Você não está numa vila ou cidade. Use o Pergaminho de Viagem para ir a uma loja que você já visitou."); return; }
+  const npc = nomeLojaNaVila(tipo) || LOJA_PERTO[tipo].padrao;
+  try { mostrarCenaLugar(npc, ilustraLugar(npc) || ilustraLugar(tipo)); } catch (e) {}
+  notasParaIA.push(`[APLICATIVO: o personagem foi até ${npc}, ao lado da taverna, e está olhando a loja.]`);
+  abrirLoja({ tipo, npc }); abrirRegras(lojaHtml());
+}
+const lojasDaVila = l => !l ? [] : (ficha.lojasConhecidas || []).filter(x => x.id === l.id || chavePovoado({ nome: x.vila }) === chavePovoado(l));
 function irTaverna(direto) {
   if (!ficha?.id) return;
   if (cb?.ativo || mc?.ativo) { alert("Você está em combate: termine a luta primeiro."); return; }
@@ -3176,9 +3209,11 @@ function irTaverna(direto) {
     <button class="acao" data-tav="fechar">Fechar</button></div>`);
 }
 function pergaminhoHtml() {
-  const ds = destinosPergaminho(), rot = { retorno: "↩ Voltar ao ponto onde estava", missao: "📜 Local da missão", taverna: "🍺 Taverna" };
-  const lin = ds.map(({ l, tipo }) => { const nao = motivoSemViagem(l); return `<div class="fx-item"><div><b>${rot[tipo]}: ${esc(l.nome)}</b>${nao ? `<br><small>${esc(nao)}</small>` : ""}</div><div class="fx-itbtn"><button data-perg-ir="${esc(l.id)}" data-perg-t="${tipo === "taverna" ? 1 : 0}" ${nao ? "disabled" : ""}>🧭 Ir</button></div></div>`; }).join("");
-  return `<div class="caixa-rg"><h2>🧭 Pergaminho de Viagem</h2><div class="fx-tracos">Leva você num instante a uma <b>taverna que já conhece</b>, ao <b>local da missão ativa</b> ou de volta ao <b>ponto de onde partiu</b>. ${ficha.retorno ? `Ponto de retorno guardado: <b>${esc(ficha.retorno.nome)}</b>.` : "Ao partir, o pergaminho guarda o lugar onde você estava."} Não funciona em combate nem com perigo por perto.</div>
+  const ds = destinosPergaminho(), rot = { retorno: "↩ Voltar ao ponto onde estava", missao: "📜 Local da missão", taverna: "🍺 Taverna", loja: "🏘 Vila" };
+  const lin = ds.map(({ l, tipo }) => { const nao = motivoSemViagem(l); return `<div class="fx-item"><div><b>${rot[tipo]}: ${esc(l.nome)}</b>${nao ? `<br><small>${esc(nao)}</small>` : ""}</div><div class="fx-itbtn"><button data-perg-ir="${esc(l.id)}" data-perg-t="${tipo === "taverna" ? 1 : 0}" ${nao ? "disabled" : ""}>🧭 Ir</button></div></div>`; }).join("")
+    + (ficha.lojasConhecidas || []).map(x => { const l = Mundo.obter(x.id); if (!l) return ""; const aquiMesmo = (() => { try { const a = Mundo.obter(ficha.localAtual); return a && chavePovoado(a) === chavePovoado(l); } catch (e) { return false; } })(), nao = aquiMesmo ? "" : motivoSemViagem(l);
+        return `<div class="fx-item"><div><b>${LOJA_PERTO[x.tipo].ic} ${LOJA_PERTO[x.tipo].rot}: ${esc(x.npc)}</b> <small>${esc(l.nome)}${x.compras ? ` · ${x.compras} compra(s)` : ""}${aquiMesmo ? " · você está nesta vila" : ""}</small>${nao ? `<br><small>${esc(nao)}</small>` : ""}</div><div class="fx-itbtn"><button data-perg-ir="${esc(l.id)}" data-perg-loja="${x.tipo}" data-perg-aqui="${aquiMesmo ? 1 : 0}" ${nao ? "disabled" : ""}>${aquiMesmo ? "🚶 Ir" : "🧭 Ir"}</button></div></div>`; }).join("");
+  return `<div class="caixa-rg"><h2>🧭 Pergaminho de Viagem</h2><div class="fx-tracos">Leva você num instante a uma <b>taverna, ferreiro ou alquimista que já conhece</b>, ao <b>local da missão ativa</b> ou de volta ao <b>ponto de onde partiu</b>. ${ficha.retorno ? `Ponto de retorno guardado: <b>${esc(ficha.retorno.nome)}</b>.` : "Ao partir, o pergaminho guarda o lugar onde você estava."} Não funciona em combate nem com perigo por perto.</div>
     <div class="fx-itens">${lin || "<div class=\"fx-tracos\">Nenhum destino ainda: visite uma vila ou cidade primeiro.</div>"}</div><button class="acao" data-tav="fechar">Fechar</button></div>`;
 }
 function abrirPergaminho() {
@@ -3197,8 +3232,9 @@ setInterval(() => { try { HABIL.botao(); } catch (e) {} }, 4000);
 $("abrir-mundomapa").addEventListener("click", () => { $("mm-info").hidden = true; mundoMapaDesenhar(); $("mundomapa-dlg").hidden = false; $("mundomapa-dlg").scrollTop = 0; });
 $("mm-fechar").addEventListener("click", () => { $("mundomapa-dlg").hidden = true; });
 $("mm-taverna").addEventListener("click", () => { $("mundomapa-dlg").hidden = true; irTaverna(false); });
+for (const t of ["ferreiro", "alquimista"]) $("mm-" + t).addEventListener("click", () => { $("mundomapa-dlg").hidden = true; irLojaPerto(t); });
 $("mm-svg").addEventListener("click", e => { const n = e.target.closest(".no"); if (n) mundoMapaInfo(n.dataset.no); });
-$("mm-info").addEventListener("click", e => { const b = e.target.closest("[data-viajar]"); if (b) viajarRapido(b.dataset.viajar, !!b.dataset.taverna); });
+$("mm-info").addEventListener("click", e => { const b = e.target.closest("[data-viajar]"); if (b) viajarRapido(b.dataset.viajar, !!b.dataset.taverna, b.dataset.loja || ""); });
 $("mm-svg").addEventListener("keydown", e => { const n = e.target.closest(".no"); if (n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); mundoMapaInfo(n.dataset.no); } });
 // ---- diálogo do Ofício (prestígio, mineração, forja, Banca) ----
 function oficioRender() {
@@ -5074,7 +5110,7 @@ async function executarConcessaoXp({ quantidade, motivo, tipo_resolucao }) {
   let pedido = Math.max(0, Math.round(Number(quantidade)) || 0);   // protege contra valores inválidos
   const tipo = tipo_resolucao || "combate";
   const mis = tipo === "missao" && ficha.missao ? ficha.missao : null;   // missão da taverna: vale a recompensa combinada
-  if (mis) { try { ITEM_MISSAO.entregar(mis); } catch (e) {} pedido = mis.xp * GRUPO.jogadores; ficha.missao = null; try { ECO.darOuro(mis.ouro); } catch (e) {} addMsg(`📜 Missão concluída: ${mis.titulo}! Recompensa: ${mis.xp} XP e ${po(mis.ouro)}.`, "sistema"); motivo = motivo || "concluir a missão"; try { MISSAO_GRUPO.aoConcluir(mis); } catch (e) {} }
+  if (mis) { try { ITEM_MISSAO.entregar(mis); } catch (e) {} pedido = mis.xp * GRUPO.jogadores; ficha.missao = null; try { ECO.darOuro(mis.ouro); } catch (e) {} addMsg(`📜 Missão concluída: ${mis.titulo}! Recompensa: ${mis.xp} XP${mis.oficina ? "" : " e " + po(mis.ouro)}.`, "sistema"); motivo = motivo || "concluir a missão"; try { MISSAO_GRUPO.aoConcluir(mis); } catch (e) {} try { if (mis.oficina) OFICINA.desbloquear(mis.oficina); } catch (e) {} }
   const teto = tetoXp(tipo);                                             // teto calculado ANTES de subir de nível
   const xpGrupo = Math.min(pedido, teto);                            // corta qualquer excesso (XP total do grupo)
   const xp = Math.round(xpGrupo / GRUPO.jogadores);                  // parte deste jogador
@@ -6968,6 +7004,7 @@ function estalagemHtml(nome, aviso = "") {
     <div class="fx-itens"><div class="fx-item"><div><b>🧽 Lavar a louça da noite</b></div><div class="fx-itbtn"><button data-tav="louca">Trabalhar</button></div></div>
     <div class="fx-item"><div><b>🐴 Limpar o esterco do estábulo</b></div><div class="fx-itbtn"><button data-tav="estabulo">Trabalhar</button></div></div></div>` : ""}
     <h3>Quadro de missões</h3><div class="fx-tracos">O taverneiro sempre tem um serviço para aventureiros. A recompensa é paga ao concluir.</div><div class="fx-itens">${quadro}</div>
+    ${MESTRE_HUMANO ? "" : `<h3>Aqui ao lado</h3><div class="fx-tracos">A ferraria e o alquimista ficam na mesma rua da estalagem.</div><div class="linha-botoes"><button class="secundario" data-perto="ferreiro">🔨 Ferreiro / armeiro</button> <button class="secundario" data-perto="alquimista">⚗ Alquimista</button></div>`}
     <button class="acao" data-tav="sair">Sair da estalagem</button></div>`;
 }
 // Missões da taverna: XP pela tabela de encontros do D&D 5e (fácil = encontro médio, média = difícil, difícil = mortal)
@@ -9212,15 +9249,90 @@ function lojaHtml() {
   let corpo;
   if (lojaAtiva.tipo === "ferreiro") {
     const arm = (lista, tipo) => lista.map(x => `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(x) : (x.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(x, 26))} <b>${x.nome}</b> <small>${tipo === "arma" ? `${x.dano} ${x.tdano} · ${REGRAS.maosTxt(x)}` : x.tipo === "E" ? "+2 CA" : "CA " + x.ca + (x.dexMax === -1 ? " + Des" : x.dexMax ? " + Des (máx. 2)" : "")} · ${x.peso} kg${(tipo === "arma" ? !REGRAS.profArma(x) : !REGRAS.profArm(x)) ? " · sem proficiência" : ""}</small></div><div class="fx-itbtn"><button data-compra="${tipo}:${x.nome}" ${ouro < x.preco ? "disabled" : ""}>${x.preco} po</button></div></div>`).join("");
-    corpo = consertoHtml() + `<h3>Armas</h3><div class="fx-itens">${arm(REGRAS.ARMAS, "arma")}</div><h3>Armaduras e escudo</h3><div class="fx-itens">${arm(REGRAS.ARMADURAS, "arm")}</div>`;
-  } else corpo = `<div class="fx-itens">${L.itens.map(([n, pr, pe]) => `<div class="fx-item"><div><b>${esc(n)}</b> <small>${pe} kg</small></div><div class="fx-itbtn"><button data-compra-it="${esc(n)}" ${ouro < pr ? "disabled" : ""}>${fx(pr)}</button></div></div>`).join("")}</div>`;
-  return `<div class="caixa-rg"><div class="rg-cab">${RETRATO_NPC.tag(lojaAtiva.tipo)}<h2>🛒 ${L.titulo} — ${esc(lojaAtiva.npc)}</h2></div><div class="fx-tracos">${L.sub} · você tem <b>${ouro}</b> po</div>${corpo}<button class="acao" data-loja-sair>Despedir-se</button> <button class="acao" data-fechar-rg>Fechar</button></div>`;
+    corpo = consertoHtml() + OFICINA.encantHtml() + `<h3>Armas</h3><div class="fx-itens">${arm(REGRAS.ARMAS, "arma")}</div><h3>Armaduras e escudo</h3><div class="fx-itens">${arm(REGRAS.ARMADURAS, "arm")}</div>`;
+  } else corpo = `<div class="fx-itens">${itensLoja(lojaAtiva.tipo).map(([n, pr, pe]) => `<div class="fx-item"><div><b>${esc(n)}</b> <small>${pe} kg</small></div><div class="fx-itbtn"><button data-compra-it="${esc(n)}" ${ouro < pr ? "disabled" : ""}>${fx(pr)}</button></div></div>`).join("")}</div>`;
+  return `<div class="caixa-rg"><div class="rg-cab">${RETRATO_NPC.tag(lojaAtiva.tipo)}<h2>🛒 ${L.titulo} — ${esc(lojaAtiva.npc)}</h2></div><div class="fx-tracos">${L.sub} · você tem <b>${ouro}</b> po</div>${corpo}${OFICINA.encomendasHtml(lojaAtiva.tipo)}<button class="acao" data-loja-sair>Despedir-se</button> <button class="acao" data-fechar-rg>Fechar</button></div>`;
 }
+/* ---------- Encomendas do ferreiro e do alquimista: missões de material que desbloqueiam poções novas e encantamentos ---------- */
+const OFICINA = (() => {
+  // nível mínimo, preço em po (Guia do Mestre / Xanathar), material que a missão pede e onde costuma estar
+  const D = {
+    alquimista: [
+      { id: "cura_sup", nome: "Poção de cura superior", nivel: 3, preco: 450, peso: 0.25, desc: "cura 8d4+8", mat: "Raiz-de-sangue fresca", onde: ["no pântano ao sul", "nas cavernas do rio"] },
+      { id: "res_fogo", nome: "Poção de resistência ao fogo", nivel: 4, preco: 300, peso: 0.25, desc: "resistência a fogo por 1 hora", mat: "Escama de salamandra", onde: ["nas cavernas de lava", "na mina abandonada"] },
+      { id: "forca", nome: "Poção de força do gigante da colina", nivel: 6, preco: 400, peso: 0.25, desc: "Força 21 por 1 hora", mat: "Frasco de sangue de troll", onde: ["nas colinas do norte", "na ponte velha"] },
+      { id: "invis", nome: "Poção de invisibilidade", nivel: 8, preco: 500, peso: 0.25, desc: "invisível por 1 hora", mat: "Saquinho de pó de fada", onde: ["no bosque encantado", "no círculo de pedras"] },
+      { id: "veloc", nome: "Poção de velocidade", nivel: 10, preco: 800, peso: 0.25, desc: "efeito de Velocidade por 1 minuto", mat: "Pena de grifo", onde: ["nos picos das montanhas", "no ninho do penhasco"] }],
+    ferreiro: [
+      { id: "arma1", nome: "Encantamento de arma +1", nivel: 3, preco: 500, alvo: "arma", b: 1, desc: "+1 no ataque e no dano da arma", mat: "Minério de ferro-estrela", onde: ["na mina abandonada", "na cratera da estrela caída"] },
+      { id: "arm1", nome: "Encantamento de armadura ou escudo +1", nivel: 4, preco: 600, alvo: "defesa", b: 1, desc: "+1 na CA da armadura ou do escudo", mat: "Escamas de wyvern", onde: ["nos penhascos do leste", "na velha torre de vigia"] },
+      { id: "arma2", nome: "Forja de mitral: arma +2", nivel: 8, preco: 2000, alvo: "arma", b: 2, desc: "+2 no ataque e no dano da arma", mat: "Lingote de mitral anão", onde: ["nas ruínas da fortaleza anã", "nas minas profundas"] },
+      { id: "arm2", nome: "Forja de adamante: armadura ou escudo +2", nivel: 10, preco: 2500, alvo: "defesa", b: 2, desc: "+2 na CA da armadura ou do escudo", mat: "Fragmento de adamante", onde: ["no coração da montanha", "na cripta do rei-ferreiro"] }]
+  };
+  const sorte = a => a[Math.floor(Math.random() * a.length)];
+  const tem = (tipo, id) => (ficha.desbloqueios?.[tipo] || []).includes(id);
+  const minha = () => ficha.missao?.oficina || null;
+  const naBolsa = n => (ficha.inventario || []).find(i => norm(i.nome) === norm(n) && i.qtd > 0);
+  function missao(tipo, r) {
+    const n = Math.min(20, Math.max(1, ficha.nivel || 1)), tier = n <= 4 ? 0 : n <= 10 ? 1 : n <= 16 ? 2 : 3, ini = sorte(INIMIGOS_TIER[tier]), onde = sorte(r.onde);
+    return { titulo: `Encomenda: ${r.mat}`, desc: `${tipo === "alquimista" ? "O alquimista" : "O ferreiro"} precisa de ${r.mat} para ${tipo === "alquimista" ? "preparar a " + r.nome : "fazer o " + r.nome}. Dizem que há ${onde}, guardado por ${ini}. Traga para a loja.`,
+      itemMissao: r.mat, onde, ondeId: "", inimigos: ini, dific: "média", nivel: n, xp: XP_ENCONTRO[n - 1][1], ouro: 0, oficina: { tipo, id: r.id, nome: r.nome } };
+  }
+  function desbloquear(of) {
+    if (!of || !D[of.tipo]) return; const L = (ficha.desbloqueios ||= { alquimista: [], ferreiro: [] })[of.tipo] ||= [];
+    if (!L.includes(of.id)) L.push(of.id);
+    addMsg(`🔓 Desbloqueado no ${of.tipo === "alquimista" ? "alquimista" : "ferreiro"}: ${of.nome}! Ele já está à venda em qualquer ${of.tipo === "alquimista" ? "alquimista" : "ferraria"}.`, "sistema");
+    notasParaIA.push(`[APLICATIVO: com o material entregue, ${of.tipo === "alquimista" ? "o alquimista" : "o ferreiro"} agora oferece "${of.nome}" ao personagem.]`);
+  }
+  function encomendasHtml(tipo) {
+    if (!D[tipo]) return ""; const m = minha();
+    const linhas = D[tipo].map(r => {
+      const feito = tem(tipo, r.id), esta = m && m.tipo === tipo && m.id === r.id, cedo = (ficha.nivel || 1) < r.nivel;
+      const bt = feito ? `<span class="eq-tag">✔ desbloqueado</span>` : esta ? (naBolsa(r.mat) ? `<button data-ofc="entregar">🤝 Entregar</button>` : `<span class="eq-tag">em andamento</span>`)
+        : cedo ? `<span class="eq-tag">🔒 nível ${r.nivel}</span>` : MISSAO_GRUPO.ativo() ? `<span class="eq-tag">só no modo solo</span>` : ficha.missao ? `<span class="eq-tag">termine a missão atual</span>` : `<button data-ofc="aceitar:${r.id}">Aceitar</button>`;
+      return `<div class="fx-item"><div><b>${feito ? "🔓" : "🔒"} ${esc(r.nome)}</b> <small>${r.desc} · ${r.preco} po</small><br><small>Material: <b>${esc(r.mat)}</b>${esta ? ` · ${esc(ficha.missao.desc)}` : ""}</small></div><div class="fx-itbtn">${bt}</div></div>`; }).join("");
+    return `<h3>📜 Encomendas — desbloqueie ${tipo === "alquimista" ? "poções novas" : "forjas e encantamentos"}</h3><div class="fx-tracos">Traga o material pedido e ${tipo === "alquimista" ? "o alquimista passa a vender a poção" : "o ferreiro passa a encantar o seu equipamento"}. A missão vale XP pela tabela do D&D 5e.</div><div class="fx-itens">${linhas}</div>`;
+  }
+  const itens = tipo => (D[tipo] || []).filter(r => !r.alvo && tem(tipo, r.id)).map(r => [r.nome, r.preco, r.peso]);
+  function encantHtml() {
+    const L = D.ferreiro.filter(r => tem("ferreiro", r.id)); if (!L.length) return "";
+    const a = REGRAS.eqArma(), ar = REGRAS.eqArmadura(), es = REGRAS.eqEscudo(), ouro = ECO.ouro();
+    const alvos = r => r.alvo === "arma" ? [["arma", a]] : [["armadura", ar], ["escudo", es]];
+    return `<h3>✨ Encantamentos</h3><div class="fx-itens">${L.map(r => `<div class="fx-item"><div><b>${esc(r.nome)}</b> <small>${r.desc} · ${r.preco} po</small></div><div class="fx-itbtn">${alvos(r).map(([k, w]) => !w ? `<span class="eq-tag">sem ${k} equipad${k === "arma" || k === "armadura" ? "a" : "o"}</span>` : (w.bonus || 0) >= r.b ? `<span class="eq-tag">${esc(w.item.nome)} já é +${w.bonus}</span>` : `<button data-ofc="enc:${r.id}:${k}" ${ouro < r.preco ? "disabled" : ""}>${esc(w.item.nome)}</button>`).join(" ")}</div></div>`).join("")}</div>`;
+  }
+  function acao(a) {
+    const [cmd, id, k] = a.split(":"), tipo = lojaAtiva?.tipo;
+    if (cmd === "aceitar") {
+      const r = (D[tipo] || []).find(x => x.id === id); if (!r || ficha.missao || tem(tipo, id) || (ficha.nivel || 1) < r.nivel) return;
+      const m = missao(tipo, r); ficha.missao = { ...m, de: lojaAtiva.npc, quando: Date.now() }; try { salvarPersonagem(); } catch (e) {}
+      addMsg(`📜 Encomenda aceita: trazer ${r.mat} para ${lojaAtiva.npc}. Recompensa: ${m.xp} XP e ${r.nome} desbloqueado.`, "sistema");
+      notasParaIA.push(`[APLICATIVO: o personagem aceitou de ${lojaAtiva.npc} a missão "${m.titulo}" (${m.dific}, nível ${m.nivel}): ${m.desc} Onde: ${m.onde}. Inimigos: ${m.inimigos}. O objeto da missão é "${r.mat}": quando o personagem o encontrar, chame atualizar_inventario para pôr "${r.mat}" na bolsa. Quando ele entregar o material ao vendedor, chame conceder_xp com tipo_resolucao "missao".]`);
+      return;
+    }
+    if (cmd === "entregar") {
+      const m = ficha.missao; if (!m?.oficina || !naBolsa(m.itemMissao)) return;
+      fecharRegras(); executarConcessaoXp({ quantidade: m.xp, motivo: `entregar ${m.itemMissao}`, tipo_resolucao: "missao" });
+      notasParaIA.push(`[APLICATIVO: o personagem entregou ${m.itemMissao} a ${m.de}; a missão foi concluída e paga pelo app. Não conceda XP de novo por ela.]`);
+      return "fechou";
+    }
+    if (cmd === "enc") {
+      const r = D.ferreiro.find(x => x.id === id); if (!r || !tem("ferreiro", id)) return;
+      const w = k === "arma" ? REGRAS.eqArma() : k === "armadura" ? REGRAS.eqArmadura() : REGRAS.eqEscudo(); if (!w || (w.bonus || 0) >= r.b) return;
+      if (ECO.ouro() < r.preco) return alert(`Faltam ${Math.ceil(r.preco - ECO.ouro())} po.`);
+      ECO.tirarOuro(r.preco); const it = w.item; it.bonus = r.b; it.nome = String(it.nome).replace(/\s*\(\+\d\)\s*$/, "") + ` (+${r.b})`;
+      addMsg(`✨ ${lojaAtiva.npc} encanta ${it.nome} (−${r.preco} po).`, "sistema"); notasParaIA.push(`[APLICATIVO: ${lojaAtiva.npc} encantou o equipamento do personagem: agora é ${it.nome}.]`);
+      try { mostrarFicha(); salvarPersonagem(); } catch (e) {}
+    }
+  }
+  return { D, itens, encomendasHtml, encantHtml, acao, desbloquear, tem };
+})();
+const itensLoja = tipo => [...(LOJAS[tipo]?.itens || []), ...OFICINA.itens(tipo)];
 function atualizarBotaoLoja() { const b = $("abrir-loja"); if (b) { b.hidden = !lojaAtiva; b.textContent = lojaAtiva ? "🛒 Loja — " + (LOJAS[lojaAtiva.tipo]?.titulo || "") : "🛒 Loja"; } }
 function abrirLoja(a) {
   const tipo = ALIAS_LOJA[norm(String(a?.tipo || "")).replace(/\s+/g, "")];
   if (!tipo) return { erro: "Tipo de loja desconhecido. Use ferreiro, comerciante ou alquimista." };
   lojaAtiva = { tipo, npc: String(a?.npc || LOJAS[tipo].titulo.replace(/^\S+\s/, "")).slice(0, 40) };
+  registrarLoja(tipo, lojaAtiva.npc);
   atualizarBotaoLoja(); addMsg(`🛒 ${lojaAtiva.npc} abre a loja. Toque em "🛒 Loja" no topo para ver as mercadorias.`, "sistema");
   return { ok: true, instrucao: "A loja está aberta no aplicativo; o jogador compra pelo botão. Narre brevemente o vendedor oferecendo a mercadoria, sem listar preços." };
 }
@@ -9236,7 +9348,7 @@ function consertoHtml() {
   return `<h3>🔧 Consertar</h3><div class="fx-itens">${lista.map(({ it, i }) => { const c = custoConserto(it); return `<div class="fx-item"><div><b>${esc(it.nome)}</b> <small>⚒ ${it.dur}/${it.durMax}</small></div><div class="fx-itbtn"><button data-conserta="${i}" ${ouro < c ? "disabled" : ""}>${po(c)}</button></div></div>`; }).join("")}</div>`;
 }
 function comprarGeral(nome) {
-  const L = LOJAS[lojaAtiva?.tipo]; const it = L?.itens?.find(x => x[0] === nome); if (!it) return "Item indisponível.";
+  const it = itensLoja(lojaAtiva?.tipo).find(x => x[0] === nome); if (!it) return "Item indisponível.";
   if (ECO.ouro() < it[1]) return `Faltam ${Math.ceil(it[1] - ECO.ouro())} po.`;
   const inv = (ficha.inventario ||= []), ex = inv.find(x => x.nome === it[0] && x.dur == null);
   if (!ex && inv.length >= 100) return "A bolsa está cheia.";
@@ -9264,14 +9376,16 @@ regrasDlg().addEventListener("click", e => {
   if (b.dataset.fecharRg != null) return fecharRegras();
   if (b.dataset.maos) { const it = ficha.inventario[Number(b.dataset.i)]; if (!it) return; const av = REGRAS.trocarMaos(it); if (av) alert(av); return abrirRegras(equipHtml()); }
   if (b.dataset.eq) { const it = ficha.inventario[Number(b.dataset.i)]; if (!it) return; if (b.dataset.eq === "tira") REGRAS.desequipar(it); else { const av = REGRAS.equipar(it); if (av && /não pode/.test(av)) { alert(av); } } return abrirRegras(equipHtml()); }
-  if (b.dataset.pergIr) { fecharRegras(); return viajarRapido(b.dataset.pergIr, b.dataset.pergT === "1"); }
+  if (b.dataset.pergIr) { fecharRegras(); if (b.dataset.pergLoja && b.dataset.pergAqui === "1") return irLojaPerto(b.dataset.pergLoja); return viajarRapido(b.dataset.pergIr, b.dataset.pergT === "1", b.dataset.pergLoja || ""); }
   if (b.dataset.tavIr) { fecharRegras(); return viajarRapido(b.dataset.tavIr, true); }
   if (b.dataset.tav === "fechar") return fecharRegras();
   if (b.dataset.tav) return acaoEstalagem(b.dataset.tav);
   if (b.dataset.lojaSair != null) { fecharLoja(); addMsg("Você se despede do vendedor.", "sistema"); return; }
   if (b.dataset.conserta) { if (!lojaAtiva) return; const it = ficha.inventario[Number(b.dataset.conserta)]; if (it && it.dur != null && it.dur < it.durMax) { const c = custoConserto(it); if (ECO.ouro() < c) alert("Moedas insuficientes."); else { ECO.tirarOuro(c); it.dur = it.durMax; addMsg(`🔧 ${lojaAtiva.npc} conserta ${it.nome} (−${po(c)}).`, "sistema"); notasParaIA.push(`[APLICATIVO: ${it.nome} foi consertado por ${po(c)} (durabilidade cheia).]`); try { mostrarFicha(); salvarPersonagem(); } catch (e) {} } } return abrirRegras(lojaHtml()); }
-  if (b.dataset.compraIt) { if (!lojaAtiva) return; const r = comprarGeral(b.dataset.compraIt); if (r) alert(r); return abrirRegras(lojaHtml()); }
-  if (b.dataset.compra) { if (!lojaAtiva) return; const [t, n] = b.dataset.compra.split(":"), item = t === "arma" ? REGRAS.achaArma(n) : REGRAS.achaArm(n); const r = REGRAS.comprar(item, t); if (r) alert(r); return abrirRegras(lojaHtml()); }
+  if (b.dataset.ofc) { if (!lojaAtiva) return; if (OFICINA.acao(b.dataset.ofc) === "fechou") return; return abrirRegras(lojaHtml()); }
+  if (b.dataset.perto) { fecharRegras(); return irLojaPerto(b.dataset.perto); }
+  if (b.dataset.compraIt) { if (!lojaAtiva) return; const r = comprarGeral(b.dataset.compraIt); if (r) alert(r); else registrarLoja(lojaAtiva.tipo, lojaAtiva.npc, true); return abrirRegras(lojaHtml()); }
+  if (b.dataset.compra) { if (!lojaAtiva) return; const [t, n] = b.dataset.compra.split(":"), item = t === "arma" ? REGRAS.achaArma(n) : REGRAS.achaArm(n); const r = REGRAS.comprar(item, t); if (r) alert(r); else registrarLoja(lojaAtiva.tipo, lojaAtiva.npc, true); return abrirRegras(lojaHtml()); }
   if (b.dataset.desc) {
     if (b.dataset.desc === "curto") { const r = descansoCurtoApp("onde está"); if (r) alert(r); return abrirRegras(grimorioHtml()); }
     if (!MESTRE_HUMANO && emPovoado()) { alert(`Na vila, o descanso longo é num quarto da estalagem (${po(PRECO.quarto)}), ou trabalhando lá em troca. Abra o mapa da vila e toque na Estalagem. Sem isso, só descanso curto.`); return; }
