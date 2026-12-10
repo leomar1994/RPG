@@ -7461,10 +7461,21 @@ function terrenoCb(id, T = cb) {                   // T: combate solo (cb) ou me
   T.livres.forEach(k => T.bloq.delete(k));
 }
 const catMonstro = ref => { const r = norm(ref || ""); return r ? CAT_MONSTROS.find(m => norm(m.nome) === r) || CAT_MONSTROS.find(m => r.length > 3 && (norm(m.nome).includes(r) || r.includes(norm(m.nome)))) || null : null; };
-const statsCat = m => {                                    // converte a ficha do bestiário em números do tabuleiro
-  const at = String(m.ataques || "").split(";")[0], a = at.match(/([+−-]\d+)\s*\((\d+d\d+(?:\s*[+−-]\s*\d+)?|\d+)/), pv = String(m.dv || "").match(/(\d+)\s*PV/), mov = String(m.movimento || "").match(/^(\d+(?:[.,]\d+)?)/);
-  const dist = /arco|besta|lança|pedra|espinhos|rajada|bola|raio/i.test(at) && !/mordida|garra|punho|pancada|espada|machado|clava|toque|chifre/i.test(at.split("(")[0]) ? 18 : 1.5;
-  return { ca: Number(m.ca) || 12, vida: pv ? Number(pv[1]) : 7, ataque_bonus: a ? Number(a[1].replace("−", "-")) : 3, dano: a ? a[2].replace(/\s/g, "").replace("−", "-") : "1d6", alcance_m: dist, deslocamento_m: mov ? Number(mov[1].replace(",", ".")) : 9 };
+// Alcance das armas e ataques à distância (metros, D&D 5e): normal / longo (no longo, desvantagem). Lança, azagaia e adaga são corpo a corpo OU arremesso.
+const ALCANCE_ATQ = [[/arco longo/, 45, 180], [/arco curto|arco\b/, 24, 96], [/besta pesada/, 30, 120], [/besta de m[aã]o/, 9, 36], [/besta/, 24, 96], [/funda/, 9, 36], [/azagaia/, 9, 36], [/lan[cç]a\b/, 6, 18], [/dardo|adaga|machadinha|tridente/, 6, 18], [/rede/, 1.5, 4.5], [/raio de fogo/, 36, 36], [/pedra|rocha/, 18, 72]];
+function lerAtaqueCat(txt) {                               // "Arco curto +4 (1d6+2)" -> { nome, atq, dano, corpo, alcN, alcL }
+  const t = String(txt || "").trim(), a = t.match(/([+−-]\d+)\s*\((\d+d\d+(?:\s*[+−-]\s*\d+)?|\d+)/); if (!a) return null;
+  const nome = t.split(/\s[+−-]\d/)[0].trim(), n = norm(nome), explic = t.match(/alcance\s*(\d+(?:[.,]\d+)?)\s*m/i);
+  const tab = ALCANCE_ATQ.find(([re]) => re.test(n)), corpo = !tab || /lan[cç]a|azagaia|adaga|machadinha|tridente|dardo/.test(n) && !/arco|besta|funda/.test(n);
+  const alcN = explic ? Number(explic[1].replace(",", ".")) : tab ? tab[1] : 0, alcL = explic ? alcN * 4 : tab ? tab[2] : 0;
+  return { nome, atq: Number(a[1].replace("−", "-")), dano: a[2].replace(/\s/g, "").replace("−", "-"), corpo: corpo && !explic && !/arco|besta|funda|raio|pedra|espinhos/.test(n), alcN, alcL };
+}
+const statsCat = m => {                                    // converte a ficha do bestiário em números do tabuleiro: ataque corpo a corpo + ataque à distância (se tiver)
+  const ats = String(m.ataques || "").split(";").map(lerAtaqueCat).filter(Boolean), pv = String(m.dv || "").match(/(\d+)\s*PV/), mov = String(m.movimento || "").match(/^(\d+(?:[.,]\d+)?)/);
+  const corpo = ats.find(x => x.corpo) || null, dist = ats.find(x => !x.corpo && x.alcN) || ats.find(x => x.corpo && x.alcN) || null, prim = corpo || dist || null;
+  return { ca: Number(m.ca) || 12, vida: pv ? Number(pv[1]) : 7, ataque_bonus: prim ? prim.atq : 3, dano: prim ? prim.dano : "1d6", alcance_m: corpo ? 1.5 : dist ? dist.alcN : 1.5,
+    distancia: corpo && dist ? { nome: dist.nome, atq: dist.atq, dano: dist.dano, alcN: dist.alcN, alcL: dist.alcL } : !corpo && dist ? { nome: dist.nome, atq: dist.atq, dano: dist.dano, alcN: dist.alcN, alcL: dist.alcL } : null,
+    deslocamento_m: mov ? Number(mov[1].replace(",", ".")) : 9 };
 };
 let cb = null, mc = null;                                // cb: combate solo (IA) · mc: combate da mesa (Mestre humano)
 const dadoCb = n => 1 + Math.floor(Math.random() * n);
@@ -7780,9 +7791,10 @@ async function avancarCb() {
     if (e.regen && e.hp < e.max && !e.semRegen) { const c = Math.min(e.regen, e.max - e.hp); e.hp += c; logCb(`${nomeCb(e)} regenera ${c} PV.`); }
     renderCb(); await esperar(500);
     if (e.aliado) { await turnoAliadoCb(e); const f0 = fimCb(); if (f0) return encerrarCb(f0); await esperar(300); continue; }
-    const alcQ = Math.max(1, Math.round(e.alc / 1.5));
+    const P0 = cb.ents[0], aDist = e.rng && distCb(e, P0) > 1 && !(e.alc <= 1.5 && distCb(e, P0) <= 2) ? e.rng : null;   // longe: atira (se tiver arco, besta, azagaia…); colado: corpo a corpo
+    const alcQ = aDist ? aDist.n : Math.max(1, Math.round(e.alc / 1.5));
     { const al = vivosCb().filter(q => q.aliado && !escondidoDe(q, e)).sort((a, b) => distCb(a, e) - distCb(b, e))[0], J = cb.ents[0];   // ataca o aliado se ele estiver bem mais perto que você
-      if (al && !(e.emboscada && escondido(e)) && (escondidoDe(J, e) || distCb(al, e) < distCb(J, e))) { await inimigoAtacaAliado(e, al, alcQ); const f1 = fimCb(); if (f1) return encerrarCb(f1); await esperar(300); continue; } }
+      if (al && !(e.emboscada && escondido(e)) && (escondidoDe(J, e) || distCb(al, e) < distCb(J, e))) { await inimigoAtacaAliado(e, al, Math.max(1, Math.round(e.alc / 1.5))); const f1 = fimCb(); if (f1) return encerrarCb(f1); await esperar(300); continue; } }
     const P = cb.ents[0];
     checarEmboscada();
     if (e.emboscada && escondido(e) && distCb(e, P) > 1) { await esperar(150); continue; }     // na emboscada: espera escondido
@@ -7794,12 +7806,14 @@ async function avancarCb() {
     }
     const movE = e.lento ? Math.ceil(e.mov / 2) : e.mov; if (e.lento) { e.lento = 0; logCb(`❄ ${nomeCb(e)} está gelado e anda devagar.`); }
     await andarAte(e, P, alcQ, movE);                        // cerca o jogador (procura um quadrado livre ao redor, de preferência no flanco ou nas costas)
-    if (distCb(e, P) <= alcQ) {
+    if (distCb(e, P) <= alcQ || (aDist && distCb(e, P) <= aDist.l)) {
       let dano = 0; const emboscada = escondidoDe(e, P), posI = bonusPosicao(e, P);
       if (emboscada) logCb(`🌿 ${nomeCb(e)} salta das sombras e ataca com vantagem!`);
       else if (posI) logCb(posI === "flanco" ? `⚔ ${nomeCb(e)} te flanqueia com um aliado do outro lado: ataca com vantagem!` : `🔙 ${nomeCb(e)} ataca pelas suas costas: vantagem!`);
-      for (let n = 0; n < (e.mult || 1) && ficha.vidaAtual > 0; n++) {                 // ataque múltiplo do bestiário
-        let d1 = await ataqueCb(e, { ca: caBase() }, e.atq, e.dano, nomeCb(e), "você", false, { modo: juntaModo(modoInimigo(e), (emboscada && n === 0) || !!posI) });
+      const tiro = aDist && distCb(e, P) > 1 ? aDist : null, longe = tiro && distCb(e, P) > tiro.n;
+      if (tiro) logCb(`${/lan[cç]a|azagaia|adaga|machadinha|dardo|pedra|tridente/i.test(tiro.nome) ? "🎯" : "🏹"} ${nomeCb(e)} ${/lan[cç]a|azagaia|adaga|machadinha|dardo|pedra|tridente/i.test(tiro.nome) ? "arremessa" : "usa"} ${tiro.nome} (${tiro.alcN}/${tiro.alcL} m)${longe ? " no alcance longo: desvantagem" : ""}.`);
+      for (let n = 0; n < (tiro ? 1 : (e.mult || 1)) && ficha.vidaAtual > 0; n++) {                 // ataque múltiplo do bestiário (o tiro é um só)
+        let d1 = await ataqueCb(e, { ca: caBase() }, tiro ? tiro.atq : e.atq, tiro ? tiro.dano : e.dano, nomeCb(e), "você", false, { modo: longe ? juntaModo(juntaModo(modoInimigo(e), (emboscada && n === 0) || !!posI) === "vant" ? null : "desv", false) : juntaModo(modoInimigo(e), (emboscada && n === 0) || !!posI) });
         if (d1) d1 = HABIL.danoRecebido(d1, e);
         if (d1 && efAtivos("resFogo").length && /fogo|chama|dragao|salamandra|infern|demon|diabret|lava|brasa|fenix|ifrit|magma/.test(norm(`${e.nome || ""} ${e.real || ""} ${e.tipo || ""} ${e.dano || ""}`))) { d1 = Math.floor(d1 / 2); logCb("🔥 A poção de resistência ao fogo corta o dano pela metade."); }
         dano += d1 || 0;                      // Fúria, Esquiva Sobrenatural, Forma Selvagem, Defletir Projéteis…
@@ -8023,6 +8037,7 @@ async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa
       img: ret ? await miniatura(ret.img) : "",
       tipo: String(q.tipo || inferirTipo(q.nome)).slice(0, 30), fraqueza: String(q.fraqueza || "").slice(0, 120), ca: num(q.ca, 5, 25, 12), hp: num(q.vida, 1, 300, 7), max: num(q.vida, 1, 300, 7), atq: num(q.ataque_bonus, -2, 15, 3), dano: String(q.dano || "1d6"),
       alc: Math.min(36, Math.max(1.5, Number(q.alcance_m) || 1.5)), mov: Math.round(Math.min(18, Math.max(0, Number(q.deslocamento_m ?? 9))) / 1.5),
+      rng: q.distancia ? { ...q.distancia, n: Math.max(1, Math.round(q.distancia.alcN / 1.5)), l: Math.max(1, Math.round(q.distancia.alcL / 1.5)) } : null,
       oculto: q0.oculto === true || q0.oculto === "true", cat: cat || null, dex: modAttr(cat?.attr_destreza) ?? 2, per: (modAttr(cat?.attr_sabedoria) ?? 0) + 2, mult: cat?.mult || 1, matilha: !!cat?.matilha, regen: cat?.regen || 0 });
   }
   for (const [k, q0] of (Array.isArray(aliados) ? aliados : []).slice(0, 4).entries()) {     // NPCs do lado do jogador: o app move e ataca por eles
