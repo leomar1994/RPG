@@ -6803,7 +6803,13 @@ const C3 = (() => {
   $("c3-padrao").addEventListener("click", () => trocar(quem(), null));
   document.addEventListener("click", e => { if (e.target.id === "cb-comecar") setTimeout(refazerLista, 50); });
   S.raf = requestAnimationFrame(desenhar);
-  return { ok: true, S, abrir: () => { if (!S.on) { let p = "1"; try { p = localStorage.getItem("rpg-c3d") ?? "1"; } catch {} if (p === "1") ligar(true); } refazerLista(); }, ligar, lerGlb };
+  function tela(x, y, alt = 0.9) {                             // quadrado do tabuleiro → ponto na tela (para as magias)
+    if (!S.on || !S.VP || !S.size) return null; const VP = S.VP, [w, h] = S.size, X = x + 0.5, Y = alt, Z = y + 0.5;
+    const c = [VP[0]*X + VP[4]*Y + VP[8]*Z + VP[12], VP[1]*X + VP[5]*Y + VP[9]*Z + VP[13], VP[3]*X + VP[7]*Y + VP[11]*Z + VP[15]]; if (c[2] <= 0) return null;
+    const r = $("c3-wrap").getBoundingClientRect(); if (!r.width) return null;
+    return [r.left + (c[0] / c[2] * 0.5 + 0.5) * r.width, r.top + (1 - (c[1] / c[2] * 0.5 + 0.5)) * r.height];
+  }
+  return { ok: true, S, tela, abrir: () => { if (!S.on) { let p = "1"; try { p = localStorage.getItem("rpg-c3d") ?? "1"; } catch {} if (p === "1") ligar(true); } refazerLista(); }, ligar, lerGlb };
 })();
 
 
@@ -8710,7 +8716,10 @@ async function animarMagia(fx) {
   const centro = $("cb-centro"); if (!centro) return;
   let cam = $("cb-fx"); if (!cam) { cam = Object.assign(document.createElement("div"), { id: "cb-fx" }); centro.append(cam); }
   const o = centro.getBoundingClientRect();
-  const cel = (x, y) => { const c = document.querySelector(`#cb-grade .cb-c[data-x="${x}"][data-y="${y}"]`); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width }; };
+  const em3d = typeof C3 !== "undefined" && C3.ok && C3.S?.on && $("combate").classList.contains("c3on");
+  const cel = (x, y) => {
+    if (em3d) { const p = C3.tela(x, y), q = C3.tela(x + 1, y); if (!p) return null; return { x: p[0] - o.left, y: p[1] - o.top, w: Math.max(24, Math.min(90, q ? Math.hypot(q[0] - p[0], q[1] - p[1]) : 40)) }; }
+    const c = document.querySelector(`#cb-grade .cb-c[data-x="${x}"][data-y="${y}"]`); if (!c) return null; const r = c.getBoundingClientRect(); if (!r.width) return null; return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width }; };
   const origem = cel(fx.o[0], fx.o[1]); if (!origem) return;
   const [c1, c2] = COR_FX[fx.k] || COR_FX.arcano, W = origem.w;
   const mk = (css, extra) => { const d = document.createElement("div"); d.className = "fx-p"; Object.assign(d.style, css); if (extra) d.innerHTML = extra; cam.append(d); return d; };
@@ -8742,9 +8751,10 @@ async function animarMagia(fx) {
       const sv = mk({ left: 0, top: 0, width: "100%", height: "100%" }, `<svg width="100%" height="100%" style="overflow:visible"><polyline points="${pts}" fill="none" stroke="${c2}" stroke-width="7" opacity=".45" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${c1}" stroke-width="3" stroke-linejoin="round"/></svg>`);
       rm(sv, sv.animate([{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: 0 }], { duration: 380 })); await esperar(200);
     } else {
-      const orb = mk({ left: origem.x - W * .22 + "px", top: origem.y - W * .22 + "px", width: W * .44 + "px", height: W * .44 + "px", borderRadius: fx.k === "gelo" ? "20%" : "50%", background: `radial-gradient(circle at 35% 35%, #fff, ${c2} 35%, ${c1} 75%)`, rotate: fx.k === "gelo" ? "45deg" : "0deg" }); brilho(orb);
+      const orb = mk({ left: origem.x - W * .22 + "px", top: origem.y - W * .22 + "px", width: W * .44 + "px", height: W * .44 + "px", borderRadius: fx.k === "gelo" ? "20%" : "50%", background: `radial-gradient(circle at 35% 35%, #fff, ${c2} 35%, ${c1} 75%)` }); brilho(orb);
       const rastro = setInterval(() => { const r = orb.getBoundingClientRect(); if (!r.width) return; const t = mk({ left: r.left - o.left + r.width * .25 + "px", top: r.top - o.top + r.height * .25 + "px", width: W * .22 + "px", height: W * .22 + "px", borderRadius: "50%", background: c1, opacity: .8 }); rm(t, t.animate([{ opacity: .8, transform: "scale(1)" }, { opacity: 0, transform: "scale(.2)" }], { duration: 320 })); }, 40);
-      const an = orb.animate([{ transform: "translate(0,0) scale(.6)" }, { transform: `translate(${dx}px,${dy}px) scale(1)` }], { duration: dur, easing: "ease-in", fill: "forwards" });
+      const gira = fx.k === "gelo" ? " rotate(45deg)" : "";
+      const an = orb.animate([{ transform: "translate(0,0) scale(.6)" + gira }, { transform: `translate(${dx}px,${dy}px) scale(1)` + gira }], { duration: dur, easing: "ease-in", fill: "forwards" });
       await an.finished.catch(() => {}); clearInterval(rastro); orb.remove();
     }
     impacto(al, !!fx.area);
