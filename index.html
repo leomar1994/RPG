@@ -276,6 +276,7 @@
   .av-mini { width: 30px; height: 30px; border-radius: 50%; vertical-align: middle; margin-right: 8px; object-fit: cover; }
   .fx-topo { display: flex; align-items: center; gap: 12px; }
   .fx-topo h2 { flex: 1; }
+  .fx-av-bt { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 2px; } .fx-av-bt span { font-size: .75em; opacity: .8; } .fx-av-bt:hover img, .fx-av-bt:focus-visible img { outline: 2px solid var(--latao); outline-offset: 2px; }
   .mini { padding: 5px 12px; border: 1px solid var(--borda); border-radius: 8px; background: var(--painel); color: var(--texto); cursor: pointer; font: inherit; }
   #f-avatar { display: flex; gap: 14px; align-items: center; }
   #avatar-ed { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: var(--fundo); padding: 20px 16px; }
@@ -829,7 +830,7 @@
     <div id="ae-opcoes" style="display:grid;gap:10px"></div>
     <div id="ae-ajustes" hidden></div>
     <div id="ae-retratos-caixa" hidden><strong>Retratos da raça</strong><div id="ae-retratos" class="ae-ret"></div></div>
-    <div class="linha-botoes"><button type="button" id="ae-sortear" class="secundario">🎲 Sortear</button><button type="button" id="ae-foto" class="secundario">📷 Enviar foto</button><button type="button" id="ae-sem-foto" class="secundario">Remover foto</button></div>
+    <div class="linha-botoes"><button type="button" id="ae-sortear" class="secundario">🎲 Sortear</button><button type="button" id="ae-foto" class="secundario">📷 Enviar foto</button><button type="button" id="ae-sem-foto" class="secundario">Remover foto</button><button type="button" id="ae-auto" class="secundario" title="Volta ao retrato da raça e classe, que muda sozinho">↺ Automático</button></div>
     <input type="file" id="ae-arquivo" accept="image/*" hidden>
     <div class="linha-botoes"><button type="button" id="ae-salvar">Salvar avatar</button><button type="button" id="ae-cancelar" class="secundario">Cancelar</button></div>
   </div>
@@ -1413,7 +1414,7 @@ const limparMod = m => { m = m || {}; const n = (v, mi, ma, d) => { v = Math.rou
     m: n(m.m, 0, AV_MOLDURAS.length - 1, 0), e: m.e ? 1 : 0, a: (Array.isArray(m.a) ? m.a : []).filter(k => AV_ACESS[k]).filter((k, i, v) => v.indexOf(k) === i) }; };
 const modPadrao = m => JSON.stringify(limparMod(m)) === JSON.stringify(MOD_PADRAO);
 const limparOpts = o => { o = o || {}; return { pele: avIx(o.pele, AV_PELES.length, 1), cabelo: avIx(o.cabelo, AV_CABELOS.length, 0),
-  estilo: AV_ESTILOS.some(e => e[0] === o.estilo) ? o.estilo : "curto", roupa: avIx(o.roupa, AV_ROUPAS.length, 0), fundo: avIx(o.fundo, AV_FUNDOS.length, 0), foto: !!o.foto,
+  estilo: AV_ESTILOS.some(e => e[0] === o.estilo) ? o.estilo : "curto", roupa: avIx(o.roupa, AV_ROUPAS.length, 0), fundo: avIx(o.fundo, AV_FUNDOS.length, 0), foto: !!o.foto, meu: !!o.meu,
   base: typeof o.base === "string" ? o.base.slice(0, 60) : "", orig: typeof o.orig === "string" && /^data:image\/(jpeg|png|webp)[;,]/.test(o.orig) && o.orig.length <= 60000 ? o.orig : "", mod: limparMod(o.mod) }; };
 function opcoesAleatorias(raca) {
   const r = n => Math.floor(Math.random() * n);
@@ -1464,6 +1465,18 @@ function avatarAuto(raca, classe, sub, ante, alin, opts0) {
 }
 const retratoChave = r => [r.raca, r.sub || "", r.classe].join("|");
 const optsSalvar = est => ({ ...limparOpts(est.opts), foto: !!est.foto, base: est.foto ? est.base || "" : "", orig: est.foto && !est.base ? est.foto : "", mod: limparMod(est.mod) });
+// troca o avatar do personagem em uso: r = { avatar, opts } do editor/foto, ou null para voltar ao automático
+function aplicarAvatarFicha(r) {
+  if (!ficha) return;
+  if (r) { ficha.avatar = r.avatar; ficha.avatarOpts = { ...limparOpts(r.opts), meu: true }; }
+  else { const au = avatarAuto(ficha.raca, ficha.classe, ficha.subraca, ficha.antecedente, ficha.alinhamento, ficha.avatarOpts); ficha.avatar = avatarFinal(au, ficha.classe); ficha.avatarOpts = optsSalvar(au); }
+  try { if (typeof cb !== "undefined" && cb?.ents?.[0] && !cb.mesa) cb.ents[0].img = ficha.avatar; } catch (e) {}
+  try { const eu = typeof mc !== "undefined" && mc ? mcEu() : null; if (eu) eu.img = ficha.avatar; } catch (e) {}
+  try { salvarPersonagem(); } catch (e) {}
+  try { enviarFichaAoMestre(); } catch (e) {}
+  try { mostrarFicha(); renderFicha(); } catch (e) {}
+  try { if (typeof cb !== "undefined" && cb && !cb.mesa) renderCb(); else if (typeof mc !== "undefined" && mc) renderMc(); } catch (e) {}
+}
 const fotoBase = (o, avatar) => (o.base && RETRATOS_PJ.find(r => retratoChave(r) === o.base)?.img) || o.orig || avatar;
 const RETRATOS_PJ = (() => { try { return JSON.parse(document.getElementById("retratos-base").textContent) || []; } catch (e) { return []; } })();
 const retratosPara = (raca, classe, sub) => RETRATOS_PJ.filter(r => r.raca === raca).sort((a, b) => ((!!b.px && b.classe === classe) - (!!a.px && a.classe === classe)) || ((b.sub === (sub || "")) - (a.sub === (sub || ""))) || ((b.classe === classe) - (a.classe === classe)));
@@ -1475,8 +1488,10 @@ function completarFicha(f) {   // preenche campos que personagens antigos não t
   f.avatarOpts = limparOpts(f.avatarOpts);
   if (!(typeof f.avatar === "string" && AV_OK.test(f.avatar) && f.avatar.length <= 90000)) { f.avatar = ""; f.avatarOpts.foto = false; }
   if (!f.avatar) f.avatar = avatarSvg(f.avatarOpts, f.classe);
-  const au = avatarAuto(f.raca, f.classe, f.subraca, f.antecedente, f.alinhamento, f.avatarOpts);   // automático: raça, subraça, classe, antecedente e alinhamento
-  f.avatar = avatarFinal(au, f.classe); f.avatarOpts = optsSalvar(au);
+  if (!f.avatarOpts.meu) {                                // foto escolhida pelo jogador fica; senão, automático por raça, subraça, classe, antecedente e alinhamento
+    const au = avatarAuto(f.raca, f.classe, f.subraca, f.antecedente, f.alinhamento, f.avatarOpts);
+    f.avatar = avatarFinal(au, f.classe); f.avatarOpts = optsSalvar(au);
+  }
   f.inventario = (Array.isArray(f.inventario) ? f.inventario : []).slice(0, 100).map(i => ({ nome: String(i?.nome || "").slice(0, 60),
     qtd: Math.max(1, Math.min(9999, Math.round(Number(i?.qtd)) || 1)), peso: Math.max(0, Math.min(500, Number(i?.peso) || 0)), nota: String(i?.nota || "").slice(0, 120),
     ...(i?.eq ? { eq: true } : {}), ...(i?.dur != null ? { tipo: String(i.tipo || "").slice(0, 12), dur: Math.max(0, Math.round(Number(i.dur)) || 0), durMax: Math.max(1, Math.round(Number(i.durMax)) || 1), dano: String(i.dano || "").slice(0, 12), bonus: Math.round(Number(i.bonus)) || 0, valor: Math.max(0, Number(i.valor) || 0), obra: !!i.obra, treino: !!i.treino } : {}) })).filter(i => i.nome);
@@ -5662,7 +5677,7 @@ function renderFicha() {
   const salv = ATR.map(k => { const p = ficha.salvaguardas.includes(k); return `<div class="${p ? "prof" : ""}"><span>${p ? "● " : "○ "}${NOMES_ATRIBUTOS[k]}</span><span>${sinal(mod(k) + (p ? prof : 0))}</span></div>`; }).join("");
   const peri = Object.entries(ROTULOS_PERICIAS).map(([k, r]) => { const p = ficha.proficiencias.includes(k); return `<div class="${p ? "prof" : ""}"><span>${p ? "● " : "○ "}${r} <small>(${ABREV_ATRIBUTO[PERICIA_ATRIBUTO[k]]})</small></span><span>${sinal(per(k))}</span></div>`; }).join("");
   const aviso = edicao ? `<div class="fx-aviso"><b>Aumento de Atributo!</b> Distribua ${edicao.pontos} pontos (+2 em um atributo ou +1 em dois; máximo 20). Restam <b>${restantesEd()}</b>.${modDe(valorEd("constituicao")) > modDe(ficha.atributos.constituicao) ? ` Sua Vida Máxima sobe ${(modDe(valorEd("constituicao")) - modDe(ficha.atributos.constituicao)) * ficha.nivel}.` : ""}</div>` : "";
-  $("ficha-conteudo").innerHTML = `<div class="fx-topo"><img id="fx-av" class="av-med" src="${ficha.avatar}" alt="Avatar"><h2>${esc(ficha.nome)}</h2></div>
+  $("ficha-conteudo").innerHTML = `<div class="fx-topo"><button type="button" class="fx-av-bt" data-av="1" title="Editar foto do personagem"><img id="fx-av" class="av-med" src="${ficha.avatar}" alt="Avatar"><span>✏️ Editar</span></button><h2>${esc(ficha.nome)}</h2></div>
     <div class="fx-sub">${[ficha.raca && ficha.raca + (ficha.subraca ? " " + ficha.subraca : ""), `${ficha.classe} ${ficha.nivel}`, ficha.antecedente, ficha.alinhamento].filter(Boolean).map(esc).join(" · ")}</div>${aviso}
     <div class="fx-caixas">${caixa("CA", ca)}${caixa("Iniciativa", sinal(mod("destreza")))}${caixa("Deslocamento", R ? kgTxt(Math.max(0, R.desl - cargaEstado().pen)) + " m" + (cargaEstado().pen ? " ⚠" : "") : "—")}${caixa("Vida", ficha.vidaAtual + "/" + ficha.vidaMaxima)}${caixa("Dado de Vida", ficha.nivel + "d" + ficha.dadoVida)}${caixa("Proficiência", "+" + prof)}${caixa("Percepção passiva", 10 + per("percepcao"))}</div>
     <div><h3>Atributos</h3><div class="fx-attrs">${attrs}</div></div>
@@ -5690,7 +5705,7 @@ $("ficha-conteudo").addEventListener("click", async e => {
   if (b.dataset.mapa != null) { abrirMapaLocal(Number(b.dataset.mapa)); return; }
   if (b.dataset.av) {                                   // editar avatar
     const r = await abrirEditorAvatar({ opts: ficha.avatarOpts, foto: ficha.avatarOpts?.foto ? ficha.avatar : "", classe: ficha.classe, raca: ficha.raca, subraca: ficha.subraca });
-    if (r) { ficha.avatar = r.avatar; ficha.avatarOpts = r.opts; mostrarFicha(); renderFicha(); }
+    if (r) aplicarAvatarFicha(r.auto ? null : r);
     return;
   }
   if (b.dataset.bq) {                                   // equipar / desequipar pela bolsa
@@ -6012,6 +6027,7 @@ function abrirEditorAvatar({ opts, foto, classe, raca, subraca }) {
     const fechar = r => { $("avatar-ed").hidden = true; resolve(r); };
     $("ae-salvar").onclick = () => fechar({ opts: optsSalvar(est), avatar: avatarFinal(est, classe) });
     $("ae-cancelar").onclick = () => fechar(null);
+    $("ae-auto").onclick = () => fechar({ auto: true });
     pintar(); $("avatar-ed").hidden = false; $("avatar-ed").scrollTop = 0;
   });
 }
@@ -7669,19 +7685,22 @@ function inimigosNaTela() {
 }
 function listaImgCb() {
   const s = $("cb-img-quem"); if (!s) return;
-  const vals = new Map(); inimigosNaTela().filter(e => !e.img).forEach(e => { const v = e.arte || e.real || e.nome; if (v && !vals.has(v)) vals.set(v, mc && !mc.mestre && !cb ? e.rotulo || v : v); }); const nomes = [...vals.keys()], k = nomes.join("|");
+  const vals = new Map(), eu = ficha && ((typeof cb !== "undefined" && cb && !cb.mesa && cb.ents) || (typeof mc !== "undefined" && mc && mcEu()));
+  if (eu) vals.set("__eu__", `🧍 ${ficha.nome || "Você"} (você)`);
+  inimigosNaTela().filter(e => !e.img).forEach(e => { const v = e.arte || e.real || e.nome; if (v && !vals.has(v)) vals.set(v, mc && !mc.mestre && !cb ? e.rotulo || v : v); }); const nomes = [...vals.keys()], k = nomes.join("|");
   $("cb-img-bar").hidden = !nomes.length; if (s.dataset.k === k) return; s.dataset.k = k;
   s.replaceChildren(...nomes.map(n => new Option(vals.get(n), n)));
 }
 $("cb-img-arq").addEventListener("change", ev => {
   const f = ev.target.files[0], nome = $("cb-img-quem").value; ev.target.value = ""; if (!f || !nome) return;
+  if (nome === "__eu__") { lerFoto(f).then(foto => { aplicarAvatarFicha({ avatar: foto, opts: { ...limparOpts(ficha.avatarOpts), foto: true, base: "", orig: foto, mod: null } }); $("cb-img-msg").textContent = "Foto do seu personagem salva."; }).catch(() => { $("cb-img-msg").textContent = "Não consegui abrir essa imagem."; }); return; }
   const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => {
     const c = document.createElement("canvas"), k = Math.min(1, 160 / Math.max(im.width, im.height)); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
     c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
     if (ARTE_MON.guardar(nome, c.toDataURL("image/png"))) { $("cb-img-msg").textContent = `Imagem de ${nome} salva neste aparelho.`; if (cb && !cb.mesa) renderCb(); else if (mc) renderMc(); }
   }; im.onerror = () => { $("cb-img-msg").textContent = "Não consegui abrir essa imagem."; }; im.src = r.result; }; r.readAsDataURL(f);
 });
-$("cb-img-padrao").addEventListener("click", () => { const nome = $("cb-img-quem").value; if (!nome) return; ARTE_MON.guardar(nome, null); $("cb-img-msg").textContent = `${nome} voltou ao retrato padrão.`; if (cb && !cb.mesa) renderCb(); else if (mc) renderMc(); });
+$("cb-img-padrao").addEventListener("click", () => { const nome = $("cb-img-quem").value; if (!nome) return; if (nome === "__eu__") { aplicarAvatarFicha(null); $("cb-img-msg").textContent = "Seu personagem voltou ao retrato automático."; return; } ARTE_MON.guardar(nome, null); $("cb-img-msg").textContent = `${nome} voltou ao retrato padrão.`; if (cb && !cb.mesa) renderCb(); else if (mc) renderMc(); });
 
 
 // Mesa com Mestre humano: o combate não roda sozinho no aparelho do jogador. O pedido vai ao Mestre, que abre o
@@ -11494,10 +11513,10 @@ function cartaoPersonagem(reg) {
     const r = await abrirEditorAvatar({ opts: f.avatarOpts, foto: f.avatarOpts?.foto ? f.avatar : "", classe: f.classe, raca: f.raca, subraca: f.subraca });
     if (!r) return;
     const saves = lerSaves(), i = saves.findIndex(x => x.id === reg.id);
-    if (i >= 0) { saves[i].ficha.avatar = r.avatar; saves[i].ficha.avatarOpts = r.opts; gravarSaves(saves); }
+    if (i >= 0) { const g = saves[i].ficha; if (r.auto) { g.avatarOpts = { ...limparOpts(g.avatarOpts), meu: false }; completarFicha(g); } else { g.avatar = r.avatar; g.avatarOpts = { ...limparOpts(r.opts), meu: true }; } gravarSaves(saves); }
     mostrarLista();
   };
-  acoes.append(continuar, excluir);
+  acoes.append(continuar, avBtn, excluir);
   det.append(acoes);
   div.append(topo, det);
   return div;
