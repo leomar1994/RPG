@@ -1551,7 +1551,7 @@ const FERRAMENTAS = [{
       properties: {
         inimigos: { type: "ARRAY", description: "De 1 a 6 inimigos.", items: { type: "OBJECT", properties: {
           rotulo:        { type: "STRING", description: "Descrição curta só da aparência, ex.: 'vulto encapuzado'. Não revela o nome." },
-          nome:          { type: "STRING", description: "Nome verdadeiro da criatura (segredo, só para você)." },
+          nome:          { type: "STRING", description: "Nome verdadeiro da criatura (segredo, só para você). Se for um aventureiro morto que voltou como zumbi/morto-vivo, use 'NOME (ZUMBI)' (ex.: 'Thorin (ZUMBI)'): esse nome aparece para o jogador." },
           ca:            { type: "INTEGER", description: "Classe de Armadura, 8 a 20." },
           vida:          { type: "INTEGER", description: "Pontos de vida." },
           ataque_bonus:  { type: "INTEGER", description: "Bônus para acertar." },
@@ -1680,6 +1680,7 @@ const FERRAMENTAS = [{
 /* =====================================================================
    4) CÁLCULO DO BÔNUS  (dado + bônus da ficha)
    ===================================================================== */
+const nomeMorto = m => /zumbi|morto-vivo/.test(String(m?.estado || "")) ? `${m.nome} (ZUMBI)` : String(m?.nome || "");   // morto que virou zumbi aparece com o nome e (ZUMBI)
 const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 function calcularBonus(nomeTeste) {
@@ -1837,7 +1838,7 @@ function contextoCemiterio() {
   if (typeof Mundo !== "undefined" && Mundo.ativoNoModo()) return "";   // o mundo persistente já traz os mortos
   const l = lerCemiterio(); if (!l.length) return "";
   return "\n\nCEMITÉRIO DO MUNDO (aventureiros que já morreram nesta jornada): " + l.slice(-5).map(m => `${m.nome}${norm(m.nome || "") === norm(ficha.nome || "") && m.id !== ficha.id ? " [o FALECIDO, não o personagem atual]" : ""} (${[m.raca, m.classe].filter(Boolean).join(" ")} nv${m.nivel}; morreu: ${m.causa}${m.historia ? "; história: " + m.historia : ""})`).join(" | ") +
-    ". Faça-os reaparecer na narração, de forma natural e arrepiante, para os aventureiros vivos: como cadáver com seus pertences, zumbi ou morto-vivo com a aparência do falecido, fantasma ou lenda local. No máximo um por cena, só quando fizer sentido, com respeito (nunca como piada). Nunca os devolva à vida como personagem do jogador.";
+    ". Faça-os reaparecer na narração, de forma natural e arrepiante, para os aventureiros vivos: como cadáver com seus pertences, zumbi ou morto-vivo com a aparência do falecido, fantasma ou lenda local. No máximo um por cena, só quando fizer sentido, com respeito (nunca como piada). Nunca os devolva à vida como personagem do jogador. Quando um aventureiro morto voltar como zumbi ou morto-vivo, chame-o SEMPRE de \"NOME (ZUMBI)\" (ex.: \"Thorin (ZUMBI)\") na narração e use esse mesmo nome em iniciar_combate. ";
 }
 let morteEmCurso = false;
 // Personagem novo com o NOME de um aventureiro que já morreu: a IA precisa saber que é outra pessoa
@@ -2110,7 +2111,7 @@ const Mundo = (() => {
       up({ id: "f_" + id8(), tipo: "fato", texto: t, localId: ficha.localAtual || "", por: pessoa() }); return { ok: true };
     },
     alterarMorto(a) {
-      const m = lista("morto").filter(morVis).find(x => norm(x.nome) === norm(a?.nome));
+      const m = lista("morto").filter(morVis).find(x => norm(x.nome) === norm(String(a?.nome || "").replace(/\s*\(zumbi\)\s*$/i, "")));
       if (!m) return { erro: "Não existe um aventureiro morto com esse nome. Corpos conhecidos: " + lista("morto").map(x => x.nome).join(", ") };
       const est = ["cadaver", "meio-vivo", "morto-vivo", "zumbi", "esqueleto", "fantasma"].includes(a.estado) ? a.estado : m.estado;
       up({ ...m, estado: est, nota: a.descricao ? String(a.descricao).slice(0, 160) : m.nota }); return { ok: true, estado: est };
@@ -2123,7 +2124,7 @@ const Mundo = (() => {
     obter: id => ents.get(id), corposAqui: lid => corposEm(lid),
     mapaAtual: () => ents.get(ficha.localAtual)?.mapa || "",
     saquear(a) {                                          // 40% de chance (d100 ≤ 40), uma tentativa por aventureiro; o item é escolhido pela IA
-      let m = lista("morto").filter(morVis).find(x => norm(x.nome) === norm(a?.nome));
+      let m = lista("morto").filter(morVis).find(x => norm(x.nome) === norm(String(a?.nome || "").replace(/\s*\(zumbi\)\s*$/i, "")));
       if (!m) return { erro: "Não existe esse corpo. Corpos conhecidos: " + lista("morto").map(x => x.nome).join(", ") };
       if (m.localId !== ficha.localAtual) return { erro: "Esse corpo não está neste local." };
       const quem = ficha.id, ja = (m.vasculhado || []).includes(quem), liberado = (m.liberado || []).includes(quem);
@@ -2145,7 +2146,7 @@ const Mundo = (() => {
       return { sucesso: true, ok: true, item: p.n };
     },
     async descobrirCorpo(a) {                              // alguém encontra o corpo: 4 descobertas (de contas diferentes) e ele se desfaz
-      const m = lista("morto").filter(morVis).find(x => norm(x.nome) === norm(a?.nome));
+      const m = lista("morto").filter(morVis).find(x => norm(x.nome) === norm(String(a?.nome || "").replace(/\s*\(zumbi\)\s*$/i, "")));
       if (!m) return { erro: "Não existe esse corpo (ou já se desfez). Corpos conhecidos: " + (lista("morto").filter(morVis).map(x => x.nome).join(", ") || "nenhum") };
       if (m.localId !== ficha.localAtual) return { erro: "Esse corpo não está neste local." };
       let r = null;
@@ -2173,7 +2174,7 @@ const Mundo = (() => {
       let t = `\n\nMUNDO PERSISTENTE «${this.nome()}» (guardado e compartilhado; cresce com o jogo). `;
       t += loc ? `LOCAL ATUAL: ${loc.nome}${loc.categoria ? " (" + loc.categoria + ")" : ""}${loc.desc ? " — " + loc.desc : ""}${loc.perigos ? " [SEGREDO: " + loc.perigos + "]" : ""}${loc.mapa ? " [MAPA DE COMBATE DESTE LOCAL: " + loc.mapa + "]" : ""}. SAÍDAS CONHECIDAS: ${(loc.saidas || []).map(i => ents.get(i)?.nome).filter(Boolean).join(", ") || "nenhuma registrada"}. `
                : "O personagem ainda não tem local registrado: chame mudar_local ao descrever onde ele está. ";
-      if (aqui.length) t += `CORPOS NESTE LOCAL: ${aqui.map(m => `${m.nome}${norm(m.nome || "") === norm(ficha.nome || "") && m.id !== ficha.id ? " [o FALECIDO, não o personagem atual]" : ""} (${[m.raca, m.classe].filter(Boolean).join(" ")} nv${m.nivel}; ${m.estado}; morreu: ${m.causa}; há ${dias(m)} dia(s)${m.nota ? "; " + m.nota : ""}${(m.pertences || []).length ? "; pertences: " + m.pertences.map(p => p.q > 1 ? p.q + "× " + p.n : p.n).join(", ") : ""})`).join(" | ")}. Descreva-os na cena; com o tempo podem virar meio-vivo ou morto-vivo (alterar_morto), hostis ou não. `;
+      if (aqui.length) t += `CORPOS NESTE LOCAL: ${aqui.map(m => `${m.nome}${norm(m.nome || "") === norm(ficha.nome || "") && m.id !== ficha.id ? " [o FALECIDO, não o personagem atual]" : ""} (${[m.raca, m.classe].filter(Boolean).join(" ")} nv${m.nivel}; ${m.estado}; morreu: ${m.causa}; há ${dias(m)} dia(s)${m.nota ? "; " + m.nota : ""}${(m.pertences || []).length ? "; pertences: " + m.pertences.map(p => p.q > 1 ? p.q + "× " + p.n : p.n).join(", ") : ""})`).join(" | ")}. Descreva-os na cena; com o tempo podem virar meio-vivo ou morto-vivo (alterar_morto), hostis ou não. Quando um aventureiro morto voltar como zumbi ou morto-vivo, chame-o SEMPRE de "NOME (ZUMBI)" (ex.: "Thorin (ZUMBI)") na narração e use esse mesmo nome em iniciar_combate. `;
       const npcsAqui = lista("npc").filter(n => loc && n.localId === loc.id).slice(-6);
       if (npcsAqui.length) t += `NPCs JÁ CONHECIDOS NESTE LOCAL (mantenha nome, jeito e memória das conversas): ${npcsAqui.map(n => `${n.nome}${n.papel ? " (" + n.papel + ")" : ""}${n.persona ? " — " + n.persona : ""}${(n.falas || []).length ? "; última conversa" + (n.falas.at(-1).por && n.falas.at(-1).por !== pessoa() ? " (com outro aventureiro, " + n.falas.at(-1).por + ")" : "") + ": jogador “" + n.falas.at(-1).j + "” → “" + n.falas.at(-1).n + "”" : ""}`).join(" | ")}. `;
       const fatos = lista("fato").filter(f => !loc || f.localId === loc.id).slice(-5); if (fatos.length) t += `FATOS DESTE LOCAL: ${fatos.map(f => f.texto).join("; ")}. `;
@@ -2338,7 +2339,7 @@ const $ = id => document.getElementById(id);
 const historico = [];   // conversa completa enviada à IA a cada chamada
 
 function corposVisiveis() {                             // modo IA: corpos do local atual (mundo) · Mestre humano: cemitério da mesa
-  try { if (!ficha?.id || ficha.morto) return []; if (!MESTRE_HUMANO) return Mundo.ativoNoModo() && ficha.localAtual ? Mundo.corposAqui(ficha.localAtual).map(m => ({ id: m.id, nome: m.nome, info: `${[m.raca, m.classe].filter(Boolean).join(" ")} · ${m.estado || "cadáver"}`, pert: (m.pertences || []).map(p => p.n), feito: (m.vasculhado || []).includes(ficha.id) })) : [];
+  try { if (!ficha?.id || ficha.morto) return []; if (!MESTRE_HUMANO) return Mundo.ativoNoModo() && ficha.localAtual ? Mundo.corposAqui(ficha.localAtual).map(m => ({ id: m.id, nome: nomeMorto(m), info: `${[m.raca, m.classe].filter(Boolean).join(" ")} · ${m.estado || "cadáver"}`, pert: (m.pertences || []).map(p => p.n), feito: (m.vasculhado || []).includes(ficha.id) })) : [];
     const feitos = JSON.parse(localStorage.getItem("rpg-mesa:vasculhado") || "[]");
     return lerCemiterio().filter(m => m.id !== ficha.id).map(m => ({ id: m.id, nome: m.nome, info: `${[m.raca, m.classe].filter(Boolean).join(" ")} · ${m.causa || ""}`, pert: (m.pertences || []).map(p => p.n), feito: feitos.includes(m.id + "|" + ficha.id) })); } catch (e) { return []; }
 }
@@ -3063,7 +3064,7 @@ function mundoMapaInfo(id) {
   const box = $("mm-info"); box.hidden = false;
   box.innerHTML = `<b>${esc(l.nome)}</b>${l.categoria ? ` <small>(${esc(l.categoria)})</small>` : ""}${l.estado === "citado" ? " <small>· ainda não visitado</small>" : ` <small>· ${l.visitas || 1} visita(s)</small>`}` +
     (l.desc ? `<br>${esc(l.desc)}` : "") +
-    (corpos.length ? `<br>☠ ${corpos.map(m => `${esc(m.nome)} (${esc(m.estado)})`).join(", ")}` : "") +
+    (corpos.length ? `<br>☠ ${corpos.map(m => /zumbi|morto-vivo/.test(m.estado || "") ? esc(nomeMorto(m)) : `${esc(m.nome)} (${esc(m.estado)})`).join(", ")}` : "") +
     (fatos.length ? `<br><small>${fatos.map(f => esc(f.texto)).join(" · ")}</small>` : "") +
     (l.pois ? `<br><small>🗺 Vila com mapa: ${esc(l.pois.nome)} (${l.pois.lugares.length} pontos)</small>` : "") +
     (mp ? `<img src="${mp.img}" alt="Mapa de ${esc(l.nome)}">` : "") + viagemHtml(l);
@@ -7687,7 +7688,26 @@ function combateNaMesa(args) {
     COMBATE_MESA.esperando = esp;
   });
 }
+// Aventureiro morto que volta como zumbi: no tabuleiro aparece com o nome dele e "(ZUMBI)", nunca como criatura anônima
+function marcarZumbis(args) {
+  try {
+    if (!Array.isArray(args?.inimigos)) return args;
+    const l = [...lerCemiterio()]; try { if (Mundo.ativoNoModo()) l.push(...Mundo.lista("morto")); } catch (e) {}
+    const mortos = [...new Set(l.map(m => String(m?.nome || "").trim()).filter(n => n.length >= 3))].sort((a, b) => b.length - a.length);
+    if (!mortos.length) return args;
+    const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const inimigos = args.inimigos.map(q => {
+      const txt = norm(`${q?.nome || ""} ${q?.rotulo || ""}`), m = mortos.find(n => new RegExp(`(^|[^a-z0-9])${esc(norm(n))}([^a-z0-9]|$)`).test(txt));
+      if (!m) return q;
+      const r = `${m.slice(0, 21)} (ZUMBI)`;
+      try { if (Mundo.ativoNoModo()) Mundo.alterarMorto({ nome: m, estado: "zumbi" }); } catch (e) {}
+      return { ...q, nome: r, rotulo: r, tipo: "Morto-vivo" };
+    });
+    return { ...args, inimigos };
+  } catch (e) { return args; }
+}
 function executarCombate(args) {
+  args = marcarZumbis(args || {});
   if (typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE)) return combateNaMesa(args || {});
   return executarCombateSolo(args || {});
 }
