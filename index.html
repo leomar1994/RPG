@@ -630,7 +630,7 @@
       <p class="dica">Cada perícia usa um atributo. A perícia treinada soma o bônus de proficiência ao modificador dele. ★ marca o seu melhor atributo: aí o treino rende mais.</p>
       <div id="f-pericias"></div>
     </fieldset>
-    <fieldset>
+    <fieldset id="f-modo-box">
       <legend>Modo de jogo</legend>
       <label class="opcao"><input type="radio" name="modo" value="solo" checked> Solo: dificuldade normal, sem penalidade</label>
       <label class="opcao"><input type="radio" name="modo" value="grupo"> Grupo: aliados ao seu lado e inimigos mais numerosos e perigosos (até 5×)</label>
@@ -641,7 +641,7 @@
         <p class="dica" id="f-rodada-dica" hidden>Um único Mestre IA narra para todos: as ações entram numa fila e a IA responde uma vez por rodada. A IA roda no navegador do anfitrião (o jogador de menor código); só ele precisa da chave.</p>
       </div>
     </fieldset>
-    <fieldset>
+    <fieldset id="f-mestre-box">
       <legend>Quem mestra a aventura?</legend>
       <label class="opcao"><input type="radio" name="mestre" value="ia" checked> Mestre IA (a IA cria e conduz a história)</label>
       <label class="opcao"><input type="radio" name="mestre" value="humano"> Mestre humano (outra aba como Mestre; a IA só narra)</label>
@@ -5316,6 +5316,8 @@ function montarCriacao() {
     r.addEventListener("change", () => { $("f-tamanho-rotulo").hidden = document.querySelector("input[name=modo]:checked").value !== "grupo"; atualizarRodadaForm(); }));
   document.querySelectorAll("input[name=mestre]").forEach(r => r.addEventListener("change", atualizarRodadaForm));
   $("f-rodada").addEventListener("change", atualizarRodadaForm); atualizarRodadaForm();
+  try { new MutationObserver(() => { if (!$("criacao").hidden) ajustarModoForm(); }).observe($("criacao"), { attributes: true, attributeFilter: ["hidden"] }); } catch (e) {}
+  setTimeout(ajustarModoForm, 0);
 }
 function atualizarRodadaForm() {
   const ok = document.querySelector("input[name=modo]:checked").value === "grupo" && document.querySelector("input[name=mestre]:checked").value === "ia";
@@ -10806,7 +10808,16 @@ async function salaDoMestre() {
   try { await Rede.criar(); Rede.definirMestre(true); salaMestreEstado.erro = ""; } catch (e) { salaMestreEstado.erro = e.message || String(e); }
   salaMestreEstado.criando = false; atualizarBarraSala();
 }
+// Jogo solo (sem sala online): não há o que escolher — fica Solo + Mestre IA e as opções somem da criação
+function ajustarModoForm() {
+  try {
+    const online = !!Rede.estado.online, solo = document.querySelector("input[name=modo][value=solo]"), ia = document.querySelector("input[name=mestre][value=ia]");
+    $("f-modo-box").hidden = $("f-mestre-box").hidden = !online;
+    if (!online && solo && ia) { solo.checked = true; ia.checked = true; $("f-tamanho-rotulo").hidden = true; atualizarRodadaForm(); }
+  } catch (e) {}
+}
 function seguirModoDaSala() {                          // numa sala com Mestre humano, o jogador não usa a IA nem precisa de chave
+  ajustarModoForm();
   const st = Rede.estado, forcar = st.online && !st.anfitriao && st.mestreSala;
   const humano = document.querySelector("input[name=mestre][value=humano]"), ia = document.querySelector("input[name=mestre][value=ia]");
   if (!humano || !ia) return;
