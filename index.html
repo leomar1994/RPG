@@ -25,6 +25,7 @@
   #npc-retrato .npc-nome { font-weight: 600; }
   #npc-retrato small { display: block; opacity: .7; }
   #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  #chat.com-fundo { background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: scroll; }
   .opcoes { display: flex; flex-wrap: wrap; gap: 8px; max-width: 88%; }
   .opcoes button { padding: 6px 12px; border: 1px solid var(--latao); border-radius: 999px; background: transparent; color: var(--texto); font: inherit; cursor: pointer; }
   .opcoes button:hover { background: var(--painel); }
@@ -2377,6 +2378,112 @@ document.addEventListener("click", e => {
   canal.postMessage({ de: "jogador", id: ficha.id, nome: ficha.nome, tipo: "saque_corpo", corpo: m.nome, d100: d, ok, pertences: m.pert.slice(0, 12) });
   atualizarBotaoCorpos();
 });
+/* ---------- Fundo do chat: a IA de imagem (Gemini "Nano Banana", com a chave Gemini do jogador) pinta uma cena da história do personagem ----------
+   Gera uma vez após criar o personagem; fica salva neste aparelho (IndexedDB). Sem chave Gemini ou se falhar, o chat fica com o fundo normal. */
+const FUNDO_PJ = (() => {
+  const db = () => new Promise((ok, no) => { try { const r = indexedDB.open("rpg-fundos", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+  const get = async k => { try { const d = await db(); return await new Promise(ok => { const q = d.transaction("f").objectStore("f").get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } };
+  const put = async (k, v) => { try { const d = await db(); await new Promise(ok => { const t = d.transaction("f", "readwrite"); v == null ? t.objectStore("f").delete(k) : t.objectStore("f").put(v, k); t.oncomplete = ok; t.onerror = ok; }); } catch (e) {} };
+  let aplicadoId = null, gerando = null, modelosOk = null;
+  const FALHA = "rpg-fundo-falha:";
+  const ESTILOS = { conceito: ["🖌 Arte conceitual", "arte conceitual de fantasia medieval (concept art de Dungeons & Dragons), pintura digital"], quadro: ["🖼 Quadro", "pintura a óleo como um quadro clássico de fantasia, pinceladas visíveis"], anime: ["🌸 Anime", "ilustração em estilo anime de fantasia, cenário detalhado como de filme de animação japonesa"] };
+  const estilo = () => { try { const e = localStorage.getItem("rpg-fundo-estilo"); return ESTILOS[e] ? e : "conceito"; } catch (e) { return "conceito"; } };
+  function prompt(f) {
+    return `Crie UMA imagem horizontal (16:9) em ${ESTILOS[estilo()][1]}, com tons escuros e suaves, porque ela será o fundo de um chat de RPG com texto claro por cima. ` +
+      `NÃO escreva textos, letras, números, logotipos, bordas ou interface. Nada de rostos em close no centro: mostre um cenário com atmosfera, e o personagem pequeno ou de costas, se aparecer. ` +
+      `A cena representa a origem e a história deste personagem: ${f.nome || "aventureiro"}, ${f.raca}${f.subraca ? " " + f.subraca : ""}, ${f.classe}, antecedente ${f.antecedente || "—"}, alinhamento ${f.alinhamento || "—"}.` +
+      (String(f.historia || "").trim() ? ` História escrita pelo jogador: «${String(f.historia).trim().slice(0, 900)}».` : " Imagine um lugar de origem coerente com a raça, a classe e o antecedente.");
+  }
+  async function modelos(chave) {                         // pergunta ao Google quais modelos de imagem a chave pode usar
+    if (modelosOk) return modelosOk;
+    const padrao = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"];
+    try {
+      const r = await fetch(`${GEMINI_NATIVO.BASE}/models?pageSize=200`, { headers: { "x-goog-api-key": chave } }); const j = await r.json();
+      const ids = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => String(m.name).replace(/^models\//, "")).filter(n => /flash-image/.test(n) && !/exp/.test(n));
+      ids.sort((a, b) => (/preview/.test(a) - /preview/.test(b)) || b.localeCompare(a, "en", { numeric: true }));
+      return modelosOk = ids.length ? ids.slice(0, 3) : padrao;
+    } catch (e) { return padrao; }
+  }
+  const reduzir = (src, L = 1280) => new Promise(ok => { const im = new Image(); im.onload = () => { const k = Math.min(1, L / im.naturalWidth), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.74)); }; im.onerror = () => ok(""); im.src = src; });
+  async function pedir(chave, modelo, comCfg) {
+    const corpo = { contents: [{ role: "user", parts: [{ text: prompt(ficha) }] }], generationConfig: comCfg ? { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "16:9" } } : { responseModalities: ["TEXT", "IMAGE"] } };
+    const r = await fetch(GEMINI_NATIVO.url(modelo), { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": chave }, body: JSON.stringify(corpo) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return { erro: j?.error?.message || "HTTP " + r.status, status: r.status };
+    for (const c of j.candidates || []) for (const pt of c.content?.parts || []) { const d = pt.inlineData || pt.inline_data; if (d?.data) return { img: `data:${d.mimeType || d.mime_type || "image/png"};base64,${d.data}` }; }
+    return { erro: "A IA não devolveu imagem." };
+  }
+  async function gerar(forcar) {
+    if (!ficha?.id) return { erro: "Sem personagem." };
+    if (gerando) return gerando;
+    const chave = lerLS("gemini_key").trim();
+    if (!chave) return { erro: "Para pintar o fundo, cole a sua chave Gemini (Google AI Studio) em 🔑 Chaves." };
+    if (!forcar) { try { const t = Number(localStorage.getItem(FALHA + ficha.id)) || 0; if (Date.now() - t < 864e5) return { erro: "Já tentei hoje e não deu certo." }; } catch (e) {} }
+    const id = ficha.id, nome = ficha.nome;
+    return gerando = (async () => {
+      let ult = "";
+      try {
+        addMsg(`🎨 Pintando o fundo da história de ${nome} com a IA de imagem do Gemini…`, "sistema");
+        for (const m of await modelos(chave)) {
+          let r = await pedir(chave, m, true);
+          if (r.erro && r.status === 400) r = await pedir(chave, m, false);     // modelo sem imageConfig: pede do jeito antigo
+          if (r.img) { const jpg = await reduzir(r.img); if (!jpg) { ult = "imagem inválida"; continue; } await put(id, { img: jpg, quando: Date.now() }); try { localStorage.removeItem(FALHA + id); } catch (e) {} if (ficha.id === id) { aplicadoId = null; await aplicar(); } addMsg(`🎨 O fundo da história de ${nome} está pronto.`, "sistema"); return { ok: true }; }
+          ult = r.erro || ult; if (r.status === 401 || r.status === 403) break;
+        }
+      } catch (e) { ult = e.message; }
+      try { localStorage.setItem(FALHA + id, String(Date.now())); } catch (e) {}
+      const cota = /quota|exceeded|billing|429|limit/i.test(ult);
+      addMsg(`🎨 Não consegui pintar o fundo agora${cota ? " (a sua chave Gemini não tem cota para gerar imagens; no Google AI Studio a geração de imagem pode exigir o plano pago)" : ult ? ` (${ult.slice(0, 120)})` : ""}. Você pode criar pelo Gemini do navegador em 📜 Ficha → 🎨 Fundo.`, "sistema");
+      return { erro: ult || "falhou" };
+    })().finally(() => { gerando = null; });
+  }
+  async function aplicar() {                               // põe no chat o fundo do personagem atual
+    const id = ficha?.id || ""; if (id === aplicadoId) return; aplicadoId = id;
+    const el = $("chat"); if (!el) return;
+    const f = id ? await get(id) : null; if ((ficha?.id || "") !== id) return;
+    el.classList.toggle("com-fundo", !!f?.img);
+    el.style.backgroundImage = f?.img ? `linear-gradient(rgba(22,17,34,.55), rgba(22,17,34,.72)), url("${f.img}")` : "";
+  }
+  async function garantir() {                              // depois de criar: oferece o fundo (abre o Gemini ou gera com a chave)
+    if (!ficha?.id || MESTRE_HUMANO && EH_MESTRE) return;
+    await aplicar(); if (await get(ficha.id)) return;
+    abrir();
+  }
+  async function tirar() { if (!ficha?.id) return; await put(ficha.id, null); aplicadoId = null; await aplicar(); }
+  async function usarArquivo(arq) {                         // imagem criada no Gemini do navegador (ou qualquer outra) vira o fundo
+    if (!arq || !ficha?.id) return false;
+    const url = URL.createObjectURL(arq), jpg = await reduzir(url, 1600); URL.revokeObjectURL(url);
+    if (!jpg) { alert("Não consegui abrir essa imagem."); return false; }
+    await put(ficha.id, { img: jpg, quando: Date.now() }); aplicadoId = null; await aplicar();
+    addMsg(`🎨 O fundo da história de ${ficha.nome} foi colocado no chat.`, "sistema"); return true;
+  }
+  function html(aviso = "") {                              // janela: escolher o estilo, abrir o Gemini e enviar a imagem
+    const e = estilo(), chave = !!lerLS("gemini_key");
+    return `<div class="caixa-rg"><h2>🎨 Fundo da história de ${esc(ficha.nome || "")}</h2>
+      <div class="fx-tracos">O Gemini pinta uma cena baseada no nome e na história do seu personagem, e ela fica no fundo do chat durante o jogo.</div>${aviso ? `<div class="fx-tracos"><b>${aviso}</b></div>` : ""}
+      <h3>1. Estilo</h3><div class="linha-botoes">${Object.entries(ESTILOS).map(([k, [rot]]) => `<button class="${k === e ? "" : "secundario"}" data-fundo-estilo="${k}">${rot}${k === e ? " ✔" : ""}</button>`).join(" ")}</div>
+      <h3>2. Criar a imagem no Gemini (grátis, com a sua conta Google)</h3>
+      <div class="fx-tracos">O botão copia o pedido e abre o Gemini numa nova aba. Lá, cole (Ctrl+V ou segure e "Colar"), envie, e baixe a imagem que ele criar.</div>
+      <textarea id="fundo-prompt" rows="5" readonly style="width:100%">${esc(prompt(ficha))}</textarea>
+      <div class="linha-botoes"><button data-fundo-abrir>🌐 Copiar o pedido e abrir o Gemini</button>${chave ? ` <button class="secundario" data-fundo-auto title="Usa a sua chave Gemini (API): pode exigir plano pago no Google AI Studio">🤖 Gerar aqui com a minha chave</button>` : ""}</div>
+      <h3>3. Colocar a imagem no fundo</h3>
+      <div class="linha-botoes"><label class="secundario c3-arq">📤 Enviar a imagem baixada<input type="file" id="fundo-arq" accept="image/*" hidden></label> <button class="secundario" data-fundo-tirar>Tirar fundo</button> <button class="acao" data-fechar-rg>Fechar</button></div></div>`;
+  }
+  const abrir = aviso => { if (ficha?.id) abrirRegras(html(aviso)); };
+  async function acao(b) {
+    if (b.dataset.fundoEstilo) { try { localStorage.setItem("rpg-fundo-estilo", b.dataset.fundoEstilo); } catch (e) {} return abrir(); }
+    if (b.dataset.fundoAbrir != null) {
+      const t = prompt(ficha); let copiou = false;
+      try { await navigator.clipboard.writeText(t); copiou = true; } catch (e) { try { const a = $("fundo-prompt"); a.select(); copiou = document.execCommand("copy"); } catch (e2) {} }
+      window.open("https://gemini.google.com/app", "_blank", "noopener");
+      return abrir(copiou ? "Pedido copiado! Cole no Gemini, baixe a imagem e volte aqui para enviar (passo 3)." : "Copie o texto do pedido acima, cole no Gemini, baixe a imagem e volte aqui (passo 3).");
+    }
+    if (b.dataset.fundoAuto != null) { fecharRegras(); return gerar(true); }
+    if (b.dataset.fundoTirar != null) { await tirar(); return abrir("Fundo removido."); }
+  }
+  const tem = async () => !!(ficha?.id && await get(ficha.id));
+  return { gerar, aplicar, garantir, tirar, tem, prompt, abrir, acao, usarArquivo };
+})();
 function mostrarFicha() {
   try { setTimeout(() => { atualizarBotaoCorpos(); CODEX.atualizarBotao(); }, 0); } catch (e) {}
   atualizarBarras(); ECO?.ui(); try { $("abrir-magias").hidden = !MAGIA.conjurador(); } catch {}
@@ -5429,6 +5536,7 @@ $("form-ficha").addEventListener("submit", e => {
   mostrarFicha();
   enviarFichaAoMestre();
   setTimeout(() => { try { if (HABIL.pendentes().length) HABIL.escolhasNivel(0, ficha.nivel); } catch (e) {} }, 800);
+  setTimeout(() => { try { FUNDO_PJ.garantir(); } catch (e) {} }, 1500);   // pinta o fundo do chat com a história do personagem
   entrarNaSala();
 });
 
@@ -5713,7 +5821,7 @@ function renderFicha() {
   const salv = ATR.map(k => { const p = ficha.salvaguardas.includes(k); return `<div class="${p ? "prof" : ""}"><span>${p ? "● " : "○ "}${NOMES_ATRIBUTOS[k]}</span><span>${sinal(mod(k) + (p ? prof : 0))}</span></div>`; }).join("");
   const peri = Object.entries(ROTULOS_PERICIAS).map(([k, r]) => { const p = ficha.proficiencias.includes(k); return `<div class="${p ? "prof" : ""}"><span>${p ? "● " : "○ "}${r} <small>(${ABREV_ATRIBUTO[PERICIA_ATRIBUTO[k]]})</small></span><span>${sinal(per(k))}</span></div>`; }).join("");
   const aviso = edicao ? `<div class="fx-aviso"><b>Aumento de Atributo!</b> Distribua ${edicao.pontos} pontos (+2 em um atributo ou +1 em dois; máximo 20). Restam <b>${restantesEd()}</b>.${modDe(valorEd("constituicao")) > modDe(ficha.atributos.constituicao) ? ` Sua Vida Máxima sobe ${(modDe(valorEd("constituicao")) - modDe(ficha.atributos.constituicao)) * ficha.nivel}.` : ""}</div>` : "";
-  $("ficha-conteudo").innerHTML = `<div class="fx-topo"><button type="button" class="fx-av-bt" data-av="1" title="Editar foto do personagem"><img id="fx-av" class="av-med" src="${ficha.avatar}" alt="Avatar"><span>✏️ Editar</span></button><h2>${esc(ficha.nome)}</h2></div>
+  $("ficha-conteudo").innerHTML = `<div class="fx-topo"><button type="button" class="fx-av-bt" data-av="1" title="Editar foto do personagem"><img id="fx-av" class="av-med" src="${ficha.avatar}" alt="Avatar"><span>✏️ Editar</span></button><h2>${esc(ficha.nome)}</h2></div><div class="linha-botoes"><button type="button" class="secundario" data-fundo="abrir" title="O Gemini pinta uma cena da história do personagem para o fundo do chat">🎨 Fundo da história</button></div>
     <div class="fx-sub">${[ficha.raca && ficha.raca + (ficha.subraca ? " " + ficha.subraca : ""), `${ficha.classe} ${ficha.nivel}`, ficha.antecedente, ficha.alinhamento].filter(Boolean).map(esc).join(" · ")}</div>${aviso}
     <div class="fx-caixas">${caixa("CA", ca)}${caixa("Iniciativa", sinal(mod("destreza")))}${caixa("Deslocamento", R ? kgTxt(Math.max(0, R.desl - cargaEstado().pen)) + " m" + (cargaEstado().pen ? " ⚠" : "") : "—")}${caixa("Vida", ficha.vidaAtual + "/" + ficha.vidaMaxima)}${caixa("Dado de Vida", ficha.nivel + "d" + ficha.dadoVida)}${caixa("Proficiência", "+" + prof)}${caixa("Percepção passiva", 10 + per("percepcao"))}</div>
     <div><h3>Atributos</h3><div class="fx-attrs">${attrs}</div></div>
@@ -5739,6 +5847,7 @@ $("ficha-conteudo").addEventListener("click", async e => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.mapa != null) { abrirMapaLocal(Number(b.dataset.mapa)); return; }
+  if (b.dataset.fundo) { try { $("ficha-tela").hidden = true; fecharFicha?.(); } catch (e) {} FUNDO_PJ.abrir(); return; }   // fundo do chat pintado pelo Gemini
   if (b.dataset.av) {                                   // editar avatar
     const r = await abrirEditorAvatar({ opts: ficha.avatarOpts, foto: ficha.avatarOpts?.foto ? ficha.avatar : "", classe: ficha.classe, raca: ficha.raca, subraca: ficha.subraca });
     if (r) aplicarAvatarFicha(r.auto ? null : r);
@@ -9442,6 +9551,7 @@ regrasDlg().addEventListener("click", e => {
   if (b.dataset.tav) return acaoEstalagem(b.dataset.tav);
   if (b.dataset.lojaSair != null) { fecharLoja(); addMsg("Você se despede do vendedor.", "sistema"); return; }
   if (b.dataset.conserta) { if (!lojaAtiva) return; const it = ficha.inventario[Number(b.dataset.conserta)]; if (it && it.dur != null && it.dur < it.durMax) { const c = custoConserto(it); if (ECO.ouro() < c) alert("Moedas insuficientes."); else { ECO.tirarOuro(c); it.dur = it.durMax; addMsg(`🔧 ${lojaAtiva.npc} conserta ${it.nome} (−${po(c)}).`, "sistema"); notasParaIA.push(`[APLICATIVO: ${it.nome} foi consertado por ${po(c)} (durabilidade cheia).]`); try { mostrarFicha(); salvarPersonagem(); } catch (e) {} } } return abrirRegras(lojaHtml()); }
+  if (b.dataset.fundoEstilo || b.dataset.fundoAbrir != null || b.dataset.fundoAuto != null || b.dataset.fundoTirar != null) return FUNDO_PJ.acao(b);
   if (b.dataset.ofc) { if (!lojaAtiva) return; if (OFICINA.acao(b.dataset.ofc) === "fechou") return; return abrirRegras(lojaHtml()); }
   if (b.dataset.perto) { fecharRegras(); return irLojaPerto(b.dataset.perto); }
   if (b.dataset.compraIt) { if (!lojaAtiva) return; const r = comprarGeral(b.dataset.compraIt); if (r) alert(r); else registrarLoja(lojaAtiva.tipo, lojaAtiva.npc, true); return abrirRegras(lojaHtml()); }
@@ -9459,7 +9569,8 @@ regrasDlg().addEventListener("click", e => {
     else if (!$("entrada").disabled) { fecharRegras(); acaoDoJogador(`Lanço a magia ${s.nome}${circ ? ` (${circ}º círculo)` : ""}: ${s.desc}`); return; }
     return abrirRegras(grimorioHtml()); }
 });
-regrasDlg().addEventListener("change", e => {
+regrasDlg().addEventListener("change", async e => {
+  if (e.target.id === "fundo-arq") { const a = e.target.files[0]; e.target.value = ""; if (a && await FUNDO_PJ.usarArquivo(a)) fecharRegras(); return; }
   const c = e.target.closest("input[data-mg]"); if (!c) return; const g = MAGIA.garantir(), s = MAGIA.porNome(c.dataset.mg); if (!s) return;
   const arr = s.circ === 0 ? g.truques : g.magias, lim = s.circ === 0 ? MAGIA.nTruques() : MAGIA.nMagias();
   if (c.checked) { if (arr.length < lim) arr.push(s.nome); } else arr.splice(arr.indexOf(s.nome), 1);
