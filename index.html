@@ -7485,8 +7485,8 @@ async function ataqueCb(a, d, bonus, danoTxt, nomeA, nomeD, manual, opt) {   // 
   }
   if (!acerta) { logCb(`🎲 ${nomeA} ataca ${nomeD}: d20(${r})${sg}${bonus}${extraTxt} = ${total}${nota} contra CA ${d.ca}. Erra.`); return 0; }
   let pre;
-  if (manual) {
-    const m = String(danoTxt).match(/(\d+)\s*d\s*(\d+)/i) || [0, 1, 6], n = Math.min(10, Number(m[1])) * (r === 20 ? 2 : 1);
+  if (manual && /\d\s*d\s*\d/i.test(String(danoTxt))) {      // dano fixo (soco = 1 + Força) não tem dado para rolar
+    const m = String(danoTxt).match(/(\d+)\s*d\s*(\d+)/i), n = Math.min(10, Number(m[1])) * (r === 20 ? 2 : 1);
     pre = await rolarD(Number(m[2]) || 6, `Dano: role ${n}d${m[2]}${r === 20 ? " (crítico: dados dobrados)" : ""}`, n); await esperar(1200); fecharDado();
   }
   const dano = rolarDano(danoTxt, r === 20, pre); let totalDano = dano.total, extraD = "";
