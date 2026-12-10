@@ -230,7 +230,7 @@
   #cb-grade:not(.quad) .cb-c { border-color: transparent; }
   .cb-c.bloq { background: rgba(10,10,14,.38); pointer-events: none; } .cb-c.dif { background: rgba(190,140,40,.22); box-shadow: inset 0 0 0 1px rgba(220,170,60,.35); }
   .cb-c.alc { background: rgba(47,160,80,.5); } .cb-c.alvo { outline: 2px solid #c0553f; }
-  .cb-c.jog { background: var(--latao); color: #2a2010; } .cb-c.ini { background: #5a2a2a; } .cb-c.vez { box-shadow: 0 0 0 2px #fff inset; }
+  .cb-c.jog { background: var(--latao); color: #2a2010; } .cb-c.ini { background: #5a2a2a; } .cb-c.ali { background: #2f6b45; color: #fff; box-shadow: 0 0 0 2px #6fe08a inset; } .cb-c.vez { box-shadow: 0 0 0 2px #fff inset; }
   #cb-corpo { display: grid; grid-template-columns: 210px minmax(0, 1fr) 210px; gap: 12px; align-items: start; }
   #cb-esq { display: grid; gap: 8px; position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; }
   #cb-dir { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; }
@@ -1290,7 +1290,7 @@ OBRIGATÓRIO: toda resposta que não chame função termina com uma linha só "O
 FUNÇÕES (use sempre; nunca narre o resultado no lugar delas):
 - solicitar_teste_dado: ação arriscada ou incerta e armadilhas (pericia_atributo, cd 12/15/18/20, motivo). NUNCA para atacar: o ataque é rolado no tabuleiro, depois da iniciativa. Um teste por vez, no máximo 1 frase antes, sem narrar o desfecho e sem rolar dados.
 - alterar_vida: SEMPRE que o personagem sofrer dano (armadilha, queda, golpe, veneno) ou se curar. variacao negativa para dano (1d6 a 2d6 nos níveis 1 a 5, ex.: -4) e motivo. Se a narração diz que ele se feriu, a função DEVE ser chamada.
-- conceder_xp: ao fim de combate, enigma ou missão. atualizar_inventario: item ganho, perdido ou consumido. iniciar_combate: quando uma luta começar (sem narrar a luta). registrar_mapa_local: ao apresentar vila ou cidade. mudar_local: sempre que o personagem chegar a um lugar (nome estável; saidas = lugares ligados). registrar_fato: mudança permanente. alterar_morto: corpo do MUNDO que mudou. saquear_morto: o jogador pega item de um corpo. Obedeça o bloco MUNDO PERSISTENTE.
+- conceder_xp: ao fim de combate, enigma ou missão. atualizar_inventario: item ganho, perdido ou consumido. iniciar_combate: quando uma luta começar (sem narrar a luta); NPCs que lutam do lado do jogador (guardas da caravana, companheiros) vão em "aliados", nunca em "inimigos". registrar_mapa_local: ao apresentar vila ou cidade. mudar_local: sempre que o personagem chegar a um lugar (nome estável; saidas = lugares ligados). registrar_fato: mudança permanente. alterar_morto: corpo do MUNDO que mudou. saquear_morto: o jogador pega item de um corpo. Obedeça o bloco MUNDO PERSISTENTE.
 Depois de um teste, narre exatamente o VEREDITO recebido em no máximo 2 parágrafos curtos (sucesso com complicação = consegue mas a complicação acontece; falha com avanço = não consegue mas ganha o que foi indicado; falha = custo ou dano); se vier sucesso_excepcional, acrescente UMA dica extra concreta, sem citar números nem bônus. Nunca decida ações do jogador nem invente números de vida. Vida 0 = caído: 1 frase, sem opções (o app decide entre poção e morte definitiva); se o app avisar que morreu, narre a morte em 2 frases.`;
 // Separa as regras (iguais em toda jogada) da situação atual: no Claude, só a parte fixa vai para o cache e custa ~10%.
 const MARCA_DINAMICO = "\n\n=== SITUAÇÃO ATUAL (muda a cada jogada) ===\n\n";
@@ -1583,6 +1583,11 @@ const FERRAMENTAS = [{
           retrato:       { type: "STRING", description: "Opcional: id de um retrato da lista RETRATOS DE CRIATURAS, se a criatura combinar (ex.: um chefe)." },
           oculto:        { type: "BOOLEAN", description: "Opcional: true = EMBOSCADA. Começa escondido nas árvores/obstáculos do mapa e só ataca depois que os inimigos visíveis caírem (ou se for achado). Use em emboscadas; deixe pelo menos um inimigo visível." }
         }, required: ["rotulo", "nome", "ca", "vida", "ataque_bonus", "dano"] } },
+        aliados: { type: "ARRAY", description: "NPCs que lutam AO LADO do jogador nesta luta (guardas da caravana que ele escolta, companheiros, soldados que o ajudam). NUNCA ponha aliados em inimigos. Até 4.", items: { type: "OBJECT", properties: {
+          nome:      { type: "STRING", description: "Nome ou papel do aliado, ex.: 'Guarda da caravana', 'Elowen'." },
+          bestiario: { type: "STRING", description: "Opcional: criatura da lista BESTIÁRIO com a ficha dele (ex.: 'Guarda', 'Veterano')." },
+          ca: { type: "INTEGER" }, vida: { type: "INTEGER" }, ataque_bonus: { type: "INTEGER" }, dano: { type: "STRING" }
+        }, required: ["nome"] } },
         mapa: { type: "STRING", description: "Id de um mapa da lista MAPAS DE COMBATE que combine com o cenário da luta." },
         ambiente: { type: "STRING", description: "Narração de 2 a 4 frases do ambiente e de como as criaturas aparecem (só aparência, sons e cheiros; nunca o nome nem o tipo delas)." }
       },
@@ -3776,7 +3781,7 @@ async function chamarIAInterna() {
         else if (c.name === "saquear_morto") resposta = Mundo.ativoNoModo() ? await Mundo.saquearComDescoberta(c.args) : { erro: "Indisponível." };
         else if (c.name === "atualizar_inventario") resposta = inventarioPelaIA(c.args);
         else if (c.name === "registrar_mapa_local") { resposta = aplicarMapaLocal(c.args); if (Mundo.ativoNoModo()) Mundo.guardarPois(c.args); }
-        else if (c.name === "iniciar_combate") resposta = await executarCombate(c.args);
+        else if (c.name === "iniciar_combate") { const a0 = { ...(c.args || {}) }; try { if (!(a0.aliados || []).length && COMBATE_AUTO.aliadosAgora().length) a0.aliados = COMBATE_AUTO.aliadosAgora(); const al = new Set((a0.aliados || []).map(x => norm(x.bestiario || x.nome))); a0.inimigos = (a0.inimigos || []).filter(i => !al.has(norm(i.bestiario || "")) || !/guarda|soldado|veterano/i.test(i.bestiario || i.nome || "")); } catch (e) {} resposta = await executarCombate(a0); }
         else resposta = { erro: "Função desconhecida." };
         if (c.name === "registrar_npc" || c.name === "mudar_local") try { CODEX.daFuncao(c.name, c.args); } catch (e) {}
         try { CODEX.logChamada(c, resposta); } catch (e) {}
@@ -6678,7 +6683,7 @@ const SAQUE_CB = (() => {
   }
   function iniciar() {                                     // devolve false se nada caiu (o combate fecha como antes)
     if (!cb || cb.mesa || cb.mina) return false;
-    const mortos = cb.ents.slice(1).filter(e => e.hp <= 0), saque = new Map();
+    const mortos = cb.ents.slice(1).filter(e => e.hp <= 0 && !e.aliado), saque = new Map();
     let primeiro = null;
     for (const e of mortos) {
       const r = sortear(e); primeiro ||= r.primeiro;
@@ -7468,7 +7473,7 @@ const caBase = () => REGRAS.ca();
 // ----- COBERTURA E ESCONDERIJO (vale para todos): quem está na área escura some para o outro lado, até ser achado com Percepção -----
 const terrAtual = () => cb?.cob ? cb : (typeof mc !== "undefined" && mc ? mc : cb);
 function naCob(e) { return !!(e && terrAtual()?.cob?.has(`${e.x},${e.y}`)); }
-const ladoDe = e => e && (e.pj || (cb && !cb.mesa && e === cb.ents?.[0])) ? "j" : "m";        // jogadores x monstros
+const ladoDe = e => e && (e.pj || e.aliado || (cb && !cb.mesa && e === cb.ents?.[0])) ? "j" : "m";        // jogadores x monstros
 function escondido(e) { return !!e && ((!!e.furtivo && naCob(e) && !e.visto) || invisivel(e)); }                      // escondido dos INIMIGOS: passou na Furtividade e está na área escura
 const ehLadino = () => norm(ficha?.classe || "") === "ladino";
 function escondidoDe(e, obs) {                            // quem observa não vê "e": inimigo usa "visto", aliado usa "vistoAli"; colado (1,5 m) sempre é notado
@@ -7488,7 +7493,7 @@ function esconderMonstro(e, emb) {                       // monstro na área esc
   return false;
 }
 function prepararEmboscada() {                            // alguns inimigos começam escondidos nas árvores e só surgem depois que os visíveis caem
-  if (!cb || cb.mesa || cb.mina) return; const P = cb.ents[0], mons = cb.ents.slice(1);
+  if (!cb || cb.mesa || cb.mina) return; const P = cb.ents[0], mons = cb.ents.slice(1).filter(e => !e.aliado);
   mons.forEach(e => { e.furtivo = false; e.visto = false; e.vistoAli = false; e.emboscada = false; e.furtCd = undefined; });
   if (!cb.cob?.size) return;
   const mist = l => l.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
@@ -7501,7 +7506,7 @@ function prepararEmboscada() {                            // alguns inimigos com
 }
 function checarEmboscada() {                              // os visíveis caíram: a emboscada é revelada
   if (!cb || cb.mesa) return;
-  const vivos = cb.ents.slice(1).filter(e => e.hp > 0), esperando = vivos.filter(e => e.emboscada && escondido(e));
+  const vivos = cb.ents.slice(1).filter(e => e.hp > 0 && !e.aliado), esperando = vivos.filter(e => e.emboscada && escondido(e));
   vivos.filter(e => e.emboscada && !escondido(e)).forEach(e => { e.emboscada = false; });        // achado com Procurar: entra na luta
   if (!esperando.length || vivos.some(e => !e.emboscada)) return;
   esperando.forEach(e => { revelar(e); e.emboscada = false; cb.fx.set(e, { surge: true }); });
@@ -7558,7 +7563,8 @@ function posicionarCb() {                                 // jogador de um lado,
   const alto = LINS > COLS * 1.3, usados = new Set(), P = cb.ents[0];
   const pega = (x, y) => { x = Math.min(COLS - 1, Math.max(0, x)); y = Math.min(LINS - 1, Math.max(0, y)); for (let t = 0; usados.has(`${x},${y}`) && t < COLS * LINS; t++) { x = (x + 1) % COLS; if (x === 0) y = (y + 1) % LINS; } usados.add(`${x},${y}`); return [x, y]; };
   [P.x, P.y] = alto ? pega(Math.floor(COLS / 2), LINS - 2) : pega(1, Math.floor(LINS / 2));
-  for (const e of cb.ents.slice(1)) {
+  for (const e of cb.ents.filter(q => q.aliado)) [e.x, e.y] = alto ? pega(P.x - 1 + dadoCb(3) - 1, P.y - 1) : pega(P.x + 1, P.y - 1 + dadoCb(3) - 1);
+  for (const e of cb.ents.slice(1).filter(q => !q.aliado)) {
     const x = alto ? 1 + dadoCb(Math.max(1, COLS - 2)) - 1 : COLS - 5 + dadoCb(4) - 1, y = alto ? 1 + dadoCb(4) - 1 : 1 + dadoCb(Math.max(1, LINS - 2)) - 1;
     [e.x, e.y] = pega(x, y);
   }
@@ -7587,7 +7593,7 @@ function renderCb() {
   let h = "";
   for (let y = 0; y < LINS; y++) for (let x = 0; x < COLS; x++) {
     const eA = vivosCb().find(q => q.x === x && q.y === y), e = (eA && !escondidoDe(eA, P) ? eA : null) || [...fx].find(([q, f]) => f.morte && q.x === x && q.y === y)?.[0];
-    const cls = ["cb-c", e ? (e === P ? "jog" : "ini") : alc.has(`${x},${y}`) ? "alc" : "", e && e === vez ? "vez" : "", e && e !== P && minhaVez && cb.acao && !SKILL.mira() && REGRAS.ataque(distCb(P, e)).ok ? "alvo" : "", e && SKILL.podeMirar(e) ? "mira" : "", e === P && escondido(P) ? "oculto-eu" : "", cb.cob?.has(`${x},${y}`) ? "cob" : "", cb.veios?.has(`${x},${y}`) ? "veio-c" : "", !e && cb.bloq?.has(`${x},${y}`) ? "bloq" : !e && cb.dific?.has(`${x},${y}`) ? "dif" : ""].join(" ");
+    const cls = ["cb-c", e ? (e === P ? "jog" : e.aliado ? "ali" : "ini") : alc.has(`${x},${y}`) ? "alc" : "", e && e === vez ? "vez" : "", e && e !== P && minhaVez && cb.acao && !SKILL.mira() && REGRAS.ataque(distCb(P, e)).ok ? "alvo" : "", e && SKILL.podeMirar(e) ? "mira" : "", e === P && escondido(P) ? "oculto-eu" : "", cb.cob?.has(`${x},${y}`) ? "cob" : "", cb.veios?.has(`${x},${y}`) ? "veio-c" : "", !e && cb.bloq?.has(`${x},${y}`) ? "bloq" : !e && cb.dific?.has(`${x},${y}`) ? "dif" : ""].join(" ");
     h += `<button class="${cls}" data-x="${x}" data-y="${y}" ${e ? `title="${esc(nomeCb(e))}"` : ""}>${e ? token(e) : SAQUE_CB.celula(x, y) || (cb.chao?.some(c => c.x === x && c.y === y) ? `<span title="Arma no chão: passe por cima" style="font-size:1.1em">🗡</span>` : "") || (cb.veios?.has(`${x},${y}`) ? `<span class="veio${cb.minerando && cb.minerando.x === x && cb.minerando.y === y ? " min" : ""}">💎</span>` : "")}</button>`;
   }
   g.innerHTML = h; tokensSeguros(g);
@@ -7598,7 +7604,7 @@ function renderCb() {
     if (e !== P && e.emboscada && escondidoDe(e, P)) return "";
     if (e !== P && escondidoDe(e, P)) return `<div class="cb-card escondido ${e === vez ? "vez" : ""}"><span class="tkn">🌿</span><div><b>${esc(e.letra)} · escondido</b><div class="dica">Some nas áreas escuras. Use 👁 Procurar (Percepção) para achar.</div></div></div>`;
     return `<div class="cb-card ${pv <= 0 ? "morto" : ""} ${e === vez ? "vez" : ""}">${imgToken(e) ? `<img src="${imgToken(e)}" alt="">` : `<span class="tkn">${esc(e.letra)}</span>`}` +
-      `<div><b>${esc(e === P ? ficha.nome : e.letra + " · " + nomeCb(e))}</b><div class="dica">${pv}/${max} PV${e === P ? " · CA " + caBase() : ""}${e !== P && e.info?.ca ? " · CA " + e.ca : ""}${e !== P && e.info?.tipo ? " · " + (e.tipo || inferirTipo(e.nome)) : ""}${e.cond ? " · " + ({ dormir: "😴 dormindo", paralisar: "⛓ preso", debilitar: "😵 debilitado", enfeiticar: "💫 enfeitiçado" }[e.cond.c] || "") : ""}</div><div class="cb-pv"><span style="width:${max ? pv / max * 100 : 0}%"></span></div></div></div>`;
+      `<div><b>${esc(e === P ? ficha.nome : e.aliado ? "🤝 " + e.nome + " (aliado)" : e.letra + " · " + nomeCb(e))}</b><div class="dica">${pv}/${max} PV${e === P ? " · CA " + caBase() : ""}${e !== P && e.info?.ca ? " · CA " + e.ca : ""}${e !== P && e.info?.tipo ? " · " + (e.tipo || inferirTipo(e.nome)) : ""}${e.cond ? " · " + ({ dormir: "😴 dormindo", paralisar: "⛓ preso", debilitar: "😵 debilitado", enfeiticar: "💫 enfeitiçado" }[e.cond.c] || "") : ""}</div><div class="cb-pv"><span style="width:${max ? pv / max * 100 : 0}%"></span></div></div></div>`;
   }).join("");
   ["cb-correr", "cb-fim", "cb-fugir"].forEach(id => $(id).disabled = !minhaVez);
   $("cb-procurar").disabled = !minhaVez || !cb.acao;
@@ -7641,11 +7647,41 @@ async function ataqueCb(a, d, bonus, danoTxt, nomeA, nomeD, manual, opt) {   // 
   logCb(`🎲 ${nomeA} ataca ${nomeD}: d20(${r})${sg}${bonus}${extraTxt} = ${total}${nota} contra CA ${d.ca}. ${r === 20 ? "CRÍTICO! " : ""}Dano ${dano.txt} = ${dano.total}${extraD}.`);
   return totalDano;
 }
+async function passoAte(e, alvo, alcQ, movMax) {           // anda até ficar ao alcance do alvo
+  for (let m = movMax; m > 0 && distCb(e, alvo) > alcQ; m--) {
+    const pass = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([dx, dy]) => ({ x: e.x + dx, y: e.y + dy })).filter(q => livreCb(q.x, q.y)).sort((a, b) => distCb(a, alvo) - distCb(b, alvo))[0];
+    if (!pass || distCb(pass, alvo) >= distCb(e, alvo)) break;
+    e.x = pass.x; e.y = pass.y; aoMover(e); renderCb(); await esperar(200);
+  }
+}
+async function turnoAliadoCb(e) {                          // NPC aliado: vai até o inimigo visível mais perto e ataca
+  const alvo = alvosVivos().filter(q => !q.emboscada || !escondido(q)).filter(q => !escondidoDe(q, e)).sort((a, b) => distCb(a, e) - distCb(b, e))[0];
+  if (!alvo) { logCb(`🤝 ${e.nome} procura o inimigo, de arma em punho.`); return; }
+  const alcQ = Math.max(1, Math.round(e.alc / 1.5)), mv = e.lento ? Math.ceil(e.mov / 2) : e.mov; e.lento = 0;
+  await passoAte(e, alvo, alcQ, mv);
+  if (distCb(e, alvo) > alcQ) { logCb(`🤝 ${e.nome} avança na direção de ${nomeCb(alvo)}.`); return; }
+  const d = await ataqueCb(e, alvo, e.atq, e.dano, "🤝 " + e.nome, nomeCb(alvo), false);
+  if (d) { alvo.hp -= d; if (alvo.cond?.c === "dormir") alvo.cond = null; }
+  cb.fx.set(e, { atq: alvo }); cb.fx.set(alvo, alvo.hp <= 0 ? { dano: d, morte: true } : { dano: d });
+  if (alvo.hp <= 0 && d) logCb(`${nomeCb(alvo)} foi derrotado por ${e.nome}!`);
+  renderCb(); await esperar(500);
+}
+async function inimigoAtacaAliado(e, al, alcQ) {
+  const mv = e.lento ? Math.ceil(e.mov / 2) : e.mov; if (e.lento) { e.lento = 0; logCb(`❄ ${nomeCb(e)} está gelado e anda devagar.`); }
+  await passoAte(e, al, alcQ, mv);
+  if (distCb(e, al) > alcQ) { logCb(`${e.rotulo} se aproxima.`); return; }
+  let tot = 0;
+  for (let n = 0; n < (e.mult || 1) && al.hp > 0; n++) { const d = await ataqueCb(e, al, e.atq, e.dano, nomeCb(e), "🤝 " + al.nome, false, { modo: modoInimigo(e) === "vant" ? "vant" : null }); if (d) { al.hp -= d; tot += d; } }
+  if (e.emboscada) revelar(e);
+  cb.fx.set(e, { atq: al }); cb.fx.set(al, al.hp <= 0 ? { dano: tot, morte: true } : { dano: tot });
+  if (al.hp <= 0) logCb(`💔 ${al.nome} cai ferido!`);
+  renderCb(); await esperar(500);
+}
 function fimCb() {
   if (cb?.mesa) return null;                              // na mesa quem encerra é o Mestre
   checarEmboscada();
   if (ficha.vidaAtual <= 0) return "derrota";
-  if (!cb.ents.slice(1).some(e => e.hp > 0)) return "vitoria";
+  if (!cb.ents.slice(1).some(e => e.hp > 0 && !e.aliado)) return "vitoria";
   return null;
 }
 function encerrarCb(resultado) {
@@ -7654,12 +7690,12 @@ function encerrarCb(resultado) {
   if (cb.mina && resultado === "vitoria") return voltarMina();
   if (resultado === "vitoria" && !cb.saque && SAQUE_CB.iniciar()) return;   // fica no tabuleiro para pegar os itens do chão
   cb.ativo = false; $("combate").hidden = true; fecharPainel(); SKILL.cancelar(); SKILL.render();
-  try { FALAS_NPC.esquecer(cb.ents.slice(1).filter(e => e.hp <= 0).flatMap(e => [e.rotulo, e.nome])); } catch (e) {}
+  try { FALAS_NPC.esquecer(cb.ents.slice(1).filter(e => e.hp <= 0 && !e.aliado).flatMap(e => [e.rotulo, e.nome])); } catch (e) {}
   obsCache = null;                                       // a descrição de antes da luta não vale mais
   const perdaXp = resultado === "fuga" ? penalidadeFuga() : 0;
-  const inimigos = cb.ents.slice(1).map(e => ({ nome: e.nome, estado: e.hp > 0 ? `vivo (${e.hp}/${e.max} PV)` : "derrotado" }));
+  const inimigos = cb.ents.slice(1).filter(e => !e.aliado).map(e => ({ nome: e.nome, estado: e.hp > 0 ? `vivo (${e.hp}/${e.max} PV)` : "derrotado" })), aliadosFim = cb.ents.filter(e => e.aliado).map(e => ({ nome: e.nome, estado: e.hp > 0 ? `de pé (${e.hp}/${e.max} PV)` : "caído" }));
   addMsg(`⚔ Combate encerrado: ${{ vitoria: "vitória", derrota: "derrota", fuga: "fuga" }[resultado]} em ${cb.rodada} rodada(s).`, "sistema");
-  cb.resolve({ resultado, rodadas: cb.rodada, ...(perdaXp ? { penalidade_xp: `O jogador fugiu e perdeu ${perdaXp} XP (50% do XP acumulado no nível).` } : {}), inimigos, vida_do_jogador: `${ficha.vidaAtual}/${ficha.vidaMaxima}`,
+  cb.resolve({ resultado, rodadas: cb.rodada, ...(aliadosFim.length ? { aliados: aliadosFim } : {}), ...(perdaXp ? { penalidade_xp: `O jogador fugiu e perdeu ${perdaXp} XP (50% do XP acumulado no nível).` } : {}), inimigos, vida_do_jogador: `${ficha.vidaAtual}/${ficha.vidaMaxima}`,
     ultimos_eventos: cb.log.slice(-8), ...(cb.saqueFim ? { saque_do_chao: cb.saqueFim } : {}),
     instrucao: "Narre o desfecho em poucas frases, sem rolar dados. Se foi vitória, conceda XP com conceder_xp (respeitando o teto); se o jogador caiu a 0 de vida, narre que está caído e inconsciente." + (cb.saqueFim ? " O SAQUE já foi resolvido pelo aplicativo (saque_do_chao: o que ele recolheu já está na bolsa; o que deixou ficou no chão). NÃO chame atualizar_inventario para esses itens e não invente outro saque dos inimigos." : "") });
 }
@@ -7671,7 +7707,11 @@ async function avancarCb() {
     if (e.cond && e.cond.turnos > 0 && e.cond.c !== "debilitar") { e.cond.turnos--; logCb(`${nomeCb(e)} está ${e.cond.c === "dormir" ? "dormindo" : e.cond.c === "enfeiticar" ? "enfeitiçado" : "imobilizado"} e perde o turno.`); if (!e.cond.turnos) e.cond = null; renderCb(); await esperar(350); continue; }
     if (e.regen && e.hp < e.max && !e.semRegen) { const c = Math.min(e.regen, e.max - e.hp); e.hp += c; logCb(`${nomeCb(e)} regenera ${c} PV.`); }
     renderCb(); await esperar(500);
-    const P = cb.ents[0], alcQ = Math.max(1, Math.round(e.alc / 1.5));
+    if (e.aliado) { await turnoAliadoCb(e); const f0 = fimCb(); if (f0) return encerrarCb(f0); await esperar(300); continue; }
+    const alcQ = Math.max(1, Math.round(e.alc / 1.5));
+    { const al = vivosCb().filter(q => q.aliado && !escondidoDe(q, e)).sort((a, b) => distCb(a, e) - distCb(b, e))[0], J = cb.ents[0];   // ataca o aliado se ele estiver bem mais perto que você
+      if (al && !(e.emboscada && escondido(e)) && (escondidoDe(J, e) || distCb(al, e) < distCb(J, e))) { await inimigoAtacaAliado(e, al, alcQ); const f1 = fimCb(); if (f1) return encerrarCb(f1); await esperar(300); continue; } }
+    const P = cb.ents[0];
     checarEmboscada();
     if (e.emboscada && escondido(e) && distCb(e, P) > 1) { await esperar(150); continue; }     // na emboscada: espera escondido
     if (escondidoDe(P, e)) {                              // não vê o jogador: gasta a ação com Percepção
@@ -7900,7 +7940,7 @@ function executarCombate(args) {
   if (typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE)) return combateNaMesa(args || {});
   return executarCombateSolo(args || {});
 }
-async function executarCombateSolo({ inimigos, mapa, ambiente, surpresa }) {
+async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa }) {
   fecharLoja();
   const lista = (Array.isArray(inimigos) ? inimigos : []).slice(0, 6);
   if (!lista.length) return { erro: "Informe pelo menos um inimigo." };
@@ -7916,7 +7956,15 @@ async function executarCombateSolo({ inimigos, mapa, ambiente, surpresa }) {
       alc: Math.min(36, Math.max(1.5, Number(q.alcance_m) || 1.5)), mov: Math.round(Math.min(18, Math.max(0, Number(q.deslocamento_m ?? 9))) / 1.5),
       oculto: q0.oculto === true || q0.oculto === "true", cat: cat || null, dex: modAttr(cat?.attr_destreza) ?? 2, per: (modAttr(cat?.attr_sabedoria) ?? 0) + 2, mult: cat?.mult || 1, matilha: !!cat?.matilha, regen: cat?.regen || 0 });
   }
+  for (const [k, q0] of (Array.isArray(aliados) ? aliados : []).slice(0, 4).entries()) {     // NPCs do lado do jogador: o app move e ataca por eles
+    const cat = catMonstro(q0.bestiario) || catMonstro(q0.nome) || catMonstro("Guarda"), st = cat ? statsCat(cat) : {}, q = { ...st, ...Object.fromEntries(Object.entries(q0).filter(([, v]) => v != null && v !== "")) };
+    const vida = num(q.vida, 1, 200, 11);
+    ents.push({ aliado: true, nome: String(q0.nome || "Aliado").slice(0, 40), rotulo: String(q0.nome || "Aliado").slice(0, 30), letra: String(k + 1), x: 0, y: 0, img: "", visto: true, vistoAli: true,
+      tipo: String(q.tipo || "Humanoide").slice(0, 30), ca: num(q.ca, 5, 25, 16), hp: vida, max: vida, atq: num(q.ataque_bonus, -2, 15, 3), dano: String(q.dano || "1d6+1"),
+      alc: Math.min(36, Math.max(1.5, Number(q.alcance_m) || 1.5)), mov: Math.round(Math.min(18, Math.max(0, Number(q.deslocamento_m ?? 9))) / 1.5), dex: modAttr(cat?.attr_destreza) ?? 1, per: 2, mult: 1 });
+  }
   cb = { fx: new Map(), prev: new Map(), ents, ordem: [...ents], i: -1, rodada: 0, ativo: true, comecou: false, log: [], mov: 0, acao: false };
+  if (ents.some(e => e.aliado)) addMsg(`🤝 Lutam ao seu lado: ${ents.filter(e => e.aliado).map(e => e.nome).join(", ")}.`, "sistema");
   Object.defineProperty(ents[0], "hp", { get: () => ficha.vidaAtual, set: () => {}, enumerable: true });
   const mpa = achaMapa(mapa) || achaMapa(Mundo.mapaAtual()), fc = mpa ? CENAS[mpa.id] : null;
   const cena = [String(ambiente || "").trim().slice(0, 700), fc?.abertura || ""].filter(Boolean).join("\n\n"), chefe = ents.find(e => e.retrato);
@@ -7937,7 +7985,8 @@ async function executarCombateSolo({ inimigos, mapa, ambiente, surpresa }) {
    "jogador": o inimigo não te vê (você estava furtivo ou ele está desatento): você age primeiro, com vantagem no 1º ataque (Ataque Furtivo do Ladino vale). */
 function comecarSurpresa(modo) {
   if (!cb?.ativo || cb.comecou || cb.mesa) return;
-  const P = cb.ents[0], mons = cb.ents.slice(1);
+  const P = cb.ents[0], mons = cb.ents.slice(1).filter(e => !e.aliado);
+  cb.ents.filter(e => e.aliado).forEach(e => { e.init = modo === "inimigo" ? -6 : 50; });
   cb.comecou = true; cb.rodada = 0; cb.i = -1;
   if (modo === "inimigo") {
     mons.forEach((e, k) => { e.init = 30 - k; e.emboscada = false; e.furtivo = false; e.visto = true; e.vistoAli = true; });
@@ -8084,6 +8133,18 @@ const COMBATE_AUTO = (() => {
   let fim = 0, posCombate = false, ultimo = "", jogadorAtacou = false, armado = null, furtivo = false, furtN = 0, cenaAntes = "", textoJog = "";
   const DESATENTO = /\b(dorm\w+|adormecid\w*|cochil\w+|ronca\w*|distra[ií]d\w*|desatent\w*|de costas|sem (?:te |lhe )?(?:ver|notar|perceber)|n[aã]o (?:te |lhe )?(?:viu|viram|notou|notaram|percebeu|perceberam|v[eê]|v[eê]em))\b/;
   const GUARDA = /\b(guarda\w*|soldad\w*|sentinela\w*|vigia\w*)\b/;
+  // NPCs do lado do jogador (escolta, companheiros, guardas que o ajudam): não viram inimigos e lutam junto no tabuleiro
+  const ALIADO = /\b(aliad\w*|escolt\w*|caravana|mercadores|companheir\w*|ao seu lado|do seu lado|com voce|junto (?:a|de) voce|te acompanha\w*|acompanha\w* voce|te protege\w*|protege\w* (?:voce|a caravana|os mercadores|as carro\w*)|defende\w* (?:voce|a caravana|os mercadores)|em sua defesa|vem te ajudar|lutam? com voce|guarda extra|seus guardas|seus homens|seus soldados)\b/;
+  const PRA_VOCE = /\b(voce|voces|seu|sua|seus|suas|te|ti|o grupo|aventureir\w*)\b/;
+  let aliadosMem = new Map();                                  // nome do bestiário -> quantos, visto há pouco como aliado
+  function lerAliados(texto) {
+    const frases = String(texto || "").split(/(?<=[.!?…])\s+|\n+/);
+    for (const fr of frases) { const n = norm(fr); if (!ALIADO.test(n)) continue;
+      for (const { m, re } of cats()) { if (!re.test(n)) continue; const hostilAVoce = HOSTIL.test(n) && /\b(contra voce|em voce|sobre voce|te ataca\w*|ataca\w* voce|para cima de voce|em sua direcao)\b/.test(n); if (!hostilAVoce) aliadosMem.set(m.nome, { q: Math.max(aliadosMem.get(m.nome)?.q || 0, /(s|es)\b/.test((re.exec(n) || [""])[0]) ? 2 : 1), t: Date.now() }); } }
+    for (const [k, v] of aliadosMem) if (Date.now() - v.t > 20 * 60000) aliadosMem.delete(k);
+  }
+  const ehAliado = nome => aliadosMem.has(nome);
+  const aliadosAgora = () => [...aliadosMem].flatMap(([nome, v]) => Array.from({ length: Math.min(3, v.q) }, (_, i) => ({ nome: v.q > 1 ? `${nome} ${i + 1}` : nome, bestiario: nome }))).slice(0, 4);
   const padrao = nome => new RegExp("\\b" + norm(nome).split(/[\s-]+/).map(w => w + "(?:s|es|is)?").join("[\\s-]+") + "\\b");
   let _cats = null;
   const cats = () => _cats ||= [...CAT_MONSTROS.map(m => ({ m, re: padrao(m.nome) })).sort((a, b) => b.m.nome.length - a.m.nome.length),
@@ -8099,6 +8160,8 @@ const COMBATE_AUTO = (() => {
         const r = re.exec(marcada); if (!r) continue;
         marcada = marcada.slice(0, r.index) + " ".repeat(r[0].length) + marcada.slice(r.index + r[0].length);   // não conta "Lobo" dentro de "Lobo Atroz"
         if (NAO.test(n)) continue;
+        if (ehAliado(m.nome) && !(HOSTIL.test(n) && /\b(contra voce|te ataca\w*|ataca\w* voce|trai\w*)\b/.test(n))) continue;   // está do seu lado
+        if ((GUARDA.test(norm(m.nome)) || /guarda|soldado|veterano|cavaleiro/i.test(m.nome)) && !PRA_VOCE.test(n)) continue;          // guarda lutando contra outra coisa não é seu inimigo
         const depois = n.slice(r.index), v = HOSTIL.exec(depois);
         if (relaxado !== "presente") {
           if (!relaxado && !(v && ALVO.test(n))) continue;
@@ -8115,7 +8178,7 @@ const COMBATE_AUTO = (() => {
     for (const [nome, q] of achados) for (let k = 0; k < q && tot < 5; k++, tot++) lista.push(nome);
     return lista;
   }
-  const presentes = texto => achar(texto, "presente");        // criaturas do bestiário citadas na cena, hostis ou não
+  const presentes = texto => achar(texto, "presente").filter(n => !ehAliado(n));        // criaturas do bestiário citadas na cena, hostis ou não (sem os aliados)
   function armar(nomes) { if (nomes?.length) armado = { nomes, ate: Date.now() + 180000 }; }
   function aposTeste({ pericia, motivo, sucesso }) {            // falhou ao se esconder ou fugir à vista de inimigos: o app abre o combate sem iniciativa
     if (cb?.ativo || mc?.ativo || MESTRE_HUMANO) return "";
@@ -8130,6 +8193,7 @@ const COMBATE_AUTO = (() => {
   }
   const ATAQUE = /\b(atac\w*|golpe\w*|invist\w*|ferir|matar|apunhal\w*|desembainh\w*|sac[ao]\w* (?:a |o |minha |meu )?(?:arma|espada|adaga)|partir? (?:pra|para) cima)\b/i, DIALOGO = /\b(falar|conversar|perguntar|negociar|persuadir|convencer|intimidar|enganar|blefar|barganhar|responder|cumprimentar|pedir|rendi\w*|interrogar|dialogar)\b/i;
   function comAtacar(opcoes, texto) {                    // garante um "⚔ Atacar …" quando há alguém à vista para lutar ou conversar
+    try { lerAliados(texto); } catch (e) {}
     if (!opcoes?.length || opcoes.some(o => ATAQUE.test(norm(o)))) return opcoes;
     const nomes = presentes(texto), dial = opcoes.find(o => DIALOGO.test(norm(o))), fala = /[—“"«]/.test(texto) && /\b(diz|disse|pergunta\w*|responde\w*|fala|murmura|sussurra|grita|explica|rosna)\b/i.test(norm(texto));
     if (!nomes.length && !dial && !fala) return opcoes;
@@ -8141,6 +8205,7 @@ const COMBATE_AUTO = (() => {
   function jogada() { if (furtivo && --furtN < 0) furtivo = false; }
   function verificar(texto) {
     const relaxado = jogadorAtacou; jogadorAtacou = false;
+    try { lerAliados(cenaAntes); lerAliados(texto); } catch (e) {}
     if (!texto || texto.length < 20 || cb?.ativo || mc?.ativo || MESTRE_HUMANO || !ficha?.id || ficha.morto || ficha.vidaAtual <= 0) return false;
     if (armado && Date.now() < armado.ate) {                              // falha de furtividade/fuga à vista: o combate abre de qualquer jeito
       const l = presentes(texto), nomes = l.length ? l : armado.nomes; armado = null; ultimo = texto; furtivo = false;
@@ -8169,7 +8234,7 @@ const COMBATE_AUTO = (() => {
     const inimigos = humano ? [{ nome: humano.nome, rotulo: humano.nome, bestiario: humano.bestiario }] : nomes.map(n => ({ nome: n, rotulo: n, bestiario: n }));
     if (humano) { const c = catMonstro(humano.bestiario); xp0 = Number(c?.xp) || 25; }
     furtivo = false; furtN = 0;
-    let r; try { r = await executarCombate({ inimigos, ambiente: "", mapa: "", surpresa }); } catch (e) { console.warn(e); travarChat(false); return; }
+    let r; try { r = await executarCombate({ inimigos, aliados: aliadosAgora(), ambiente: "", mapa: "", surpresa }); } catch (e) { console.warn(e); travarChat(false); return; }
     fim = Date.now();
     let nota = `[APLICATIVO: combate contra ${resumo} resolvido pelo app: ${r?.resultado || "encerrado"} em ${r?.rodadas ?? "?"} rodada(s); vida ${ficha.vidaAtual}/${ficha.vidaMaxima}.`;
     if (r?.resultado === "vitoria") { try { await executarConcessaoXp({ quantidade: xp || xp0, motivo: `vitória contra ${resumo}`, tipo_resolucao: "combate" }); } catch (e) {} nota += " O XP já foi concedido pelo app: NÃO chame conceder_xp para esse combate."; }
@@ -8189,7 +8254,7 @@ const COMBATE_AUTO = (() => {
     posCombate = true;                                     // a narração do desfecho cita os inimigos caídos: não reabre o combate
     try { await chamarIA(); } catch (e) { console.warn(e); travarChat(false); } finally { posCombate = false; fim = Date.now(); }
   }
-  return { verificar, achar, presentes, comAtacar, armar, aposTeste, jogada, DESATENTO, set cenaAntes(v) { cenaAntes = v || ""; }, set textoJog(v) { textoJog = v || ""; }, get furtivo() { return furtivo; }, get jogadorAtacou() { return jogadorAtacou; }, set jogadorAtacou(v) { jogadorAtacou = v; }, fim: () => { fim = Date.now(); } };
+  return { verificar, achar, presentes, comAtacar, aliadosAgora, ehAliado, lerAliados, armar, aposTeste, jogada, DESATENTO, set cenaAntes(v) { cenaAntes = v || ""; }, set textoJog(v) { textoJog = v || ""; }, get furtivo() { return furtivo; }, get jogadorAtacou() { return jogadorAtacou; }, set jogadorAtacou(v) { jogadorAtacou = v; }, fim: () => { fim = Date.now(); } };
 })();
 $("cb-estilo").addEventListener("click", () => { CHIBI.alternar(); $("cb-estilo").textContent = CHIBI.ligado() ? "🎨 Estilo: desenho" : "🎨 Estilo: retrato"; try { if (cb?.mesa) renderMc(); else if (cb) renderCb(); } catch (e) {} });
 $("cb-comecar").addEventListener("click", async () => {
@@ -8251,7 +8316,7 @@ $("cb-grade").addEventListener("click", async e => {
   if (b && cb?.saque) { const k = `${b.dataset.x},${b.dataset.y}`; if (cb.saque.has(k)) SAQUE_CB.pegar(k); return; }
   if (b && cb?.ativo && cb.mina && !cb.comecou) return minaClique(Number(b.dataset.x), Number(b.dataset.y));
   if (!b || !cb?.ativo || cb.mesa || !cb.comecou || cb.rolando || cb.ordem[cb.i] !== cb.ents[0]) return;
-  const P = cb.ents[0], x = Number(b.dataset.x), y = Number(b.dataset.y), alvo0 = vivosCb().find(q => q !== P && q.x === x && q.y === y), alvo = alvo0 && !escondidoDe(alvo0, P) ? alvo0 : null;
+  const P = cb.ents[0], x = Number(b.dataset.x), y = Number(b.dataset.y), alvo0 = vivosCb().find(q => q !== P && !q.aliado && q.x === x && q.y === y), alvo = alvo0 && !escondidoDe(alvo0, P) ? alvo0 : null;
   if (SKILL.mira()) return SKILL.clicar(alvo);
   if (alvo0 && !alvo) { logCb("Você não consegue ir até aí."); return; }
   if (alvo) {
@@ -8881,7 +8946,7 @@ const modoInimigo = e => HABIL.modoInimigo(modoInimigoBase(e));
 const modoInimigoBase = e => (efAtivos("desvIni").length || cb.esquiva || e.cond?.c === "debilitar" || e.desvProx) ? "desv" : ((cb.surpresaIni && cb.rodada <= 1) || (cb.ents[0].caido && distCb(e, cb.ents[0]) <= 1) || (e.matilha && vivosCb().some(o => o !== e && o !== cb.ents[0] && distCb(o, cb.ents[0]) <= 1))) ? "vant" : null;
 const somaDados = (d, up, k) => { if (!up || k <= 0 || typeof up !== "string") return d; const a = String(d).match(/^(\d+)d(\d+)(.*)$/), b = String(up).match(/^(\d+)d(\d+)$/); if (!a || !b || a[2] !== b[2]) return d; return `${Number(a[1]) + Number(b[1]) * k}d${a[2]}${a[3]}`; };
 const escalaTruque = d => { const l = ficha.nivel || 1, n = l >= 17 ? 4 : l >= 11 ? 3 : l >= 5 ? 2 : 1; return String(d).replace(/^(\d+)d/, (m, q) => `${Number(q) * n}d`); };
-const alvosVivos = () => vivosCb().filter(e => e !== cb.ents[0]);
+const alvosVivos = () => vivosCb().filter(e => e !== cb.ents[0] && !e.aliado);
 const alvosVistos = () => alvosVivos().filter(e => !escondidoDe(e, cb.ents[0]));
 const sqDist = (a, b) => distCb(a, b);
 function atingidos(s, alvo) {                            // criaturas atingidas pela área da magia
@@ -9258,13 +9323,13 @@ var SKILL = (() => {
     const st = estado(s); if (!st.ok) { logCb(`✨ ${s.nome}: ${st.motivo}.`); negar(i); return; }
     const c = s.circ === 0 ? 0 : MAGIA.circuloDisponivel(s.circ)[0];
     if (!precisaAlvo(s)) { mirando = null; return comSombra(X, () => lancarMagia(s, c, null)); }
-    const P = X.ents[0], ok = X.ents.slice(1).filter(e => e.hp > 0 && !escondidoDe(e, P) && distCb(P, e) <= alcQ(s));
+    const P = X.ents[0], ok = X.ents.slice(1).filter(e => e.hp > 0 && !e.aliado && !escondidoDe(e, P) && distCb(P, e) <= alcQ(s));
     if (!ok.length) { logCb(`✨ ${s.nome}: nenhum inimigo visível ao alcance (${s.alc} m).`); negar(i); return; }
     if (ok.length === 1) { mirando = null; return comSombra(X, () => lancarMagia(s, c, ok[0])); }
     mirando = { i, s, c }; render(); if (X.mesa) renderMc(); else renderCb();
     logCb(`🎯 ${s.nome}: toque no inimigo com contorno roxo (Esc ou a mesma tecla cancela).`);
   }
-  const podeMirar = e => { if (!mirando || !e || e.hp <= 0 || e.pj) return false; const X = C(); if (!X) return false; const P = X.ents[0]; return e !== P && !escondidoDe(e, P) && distCb(P, e) <= alcQ(mirando.s); };
+  const podeMirar = e => { if (!mirando || !e || e.hp <= 0 || e.pj || e.aliado) return false; const X = C(); if (!X) return false; const P = X.ents[0]; return e !== P && !escondidoDe(e, P) && distCb(P, e) <= alcQ(mirando.s); };
   function clicar(alvo) {                                   // clique no tabuleiro durante a mira
     const m = mirando; if (!m) return; const ok = podeMirar(alvo); mirando = null; render();
     const X = C(); if (!ok || !X) { if (cb && !cb.mesa) renderCb(); else if (mesaJog()) renderMc(); logCb(`✨ ${m.s.nome} cancelada.`); return; }
