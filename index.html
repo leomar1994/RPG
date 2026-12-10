@@ -287,6 +287,8 @@
   .camp-card { text-align: left; display: block; width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--painel); color: var(--texto); border: 2px solid transparent; font: inherit; }
   .camp-card small { display: block; opacity: .8; margin-top: 3px; font-weight: 400; }
   .camp-card.sel { border-color: var(--latao); }
+  #av-cards .camp-card { background: rgba(255,255,255,.06); color: var(--texto); border: 2px solid rgba(255,255,255,.12); }
+  #av-cards .camp-card.sel { background: rgba(212,175,55,.2); border-color: var(--latao); }
   .caixa-sala .sw button.txt.sel { background: var(--latao); color: #2a2010; }
 
   /* ---------- Mapa do local ---------- */
@@ -707,11 +709,18 @@
 </div>
 <div id="aventura-solo" role="dialog" aria-modal="true" aria-label="Escolha sua aventura" hidden>
   <div class="caixa-sala"><button type="button" class="voltar-btn" id="voltar-aventura">↩ Voltar</button><h2>🗺 Escolha sua aventura</h2>
-    <p class="dica">Cada edição do D&D tem um jeito próprio de jogar. As regras do jogo são sempre as da 5ª edição; a edição escolhida define o <b>tom, o mundo e a campanha</b> que a IA conduz — com segredos que você só descobre jogando.</p>
-<details id="av-meu-box" open><summary><b>🌍 Escolher o mundo e a campanha (como no modo Mestre)</b> — colar, importar ou escrever</summary><div style="display:grid;gap:8px;margin-top:8px">
-      <p class="dica">Igual ao modo Mestre: você decide o mundo e a história; a IA só conduz o jogo e escolhe os monstros e os combates.</p>
-      <label>Mundo <select id="av-m-mundo"></select></label><p id="av-m-mundo-desc" class="dica"></p>
-      <b>Campanhas deste mundo (toque para escolher)</b>
+    <p class="dica">Escolha um mundo e toque numa campanha. As regras são sempre as do D&D 5e.</p>
+    <label class="ch-linha"><b>Mundo</b><select id="av-mundo"></select></label>
+    <p id="av-previa" class="dica" style="white-space:pre-wrap"></p>
+    <div id="av-cards" style="display:grid;gap:6px"></div>
+    <div class="linha-botoes"><button type="button" id="av-ok">▶ Começar esta aventura</button><button type="button" id="av-sorte" class="secundario">🎲 Surpreenda-me</button></div>
+    <div class="linha-botoes"><button type="button" id="av-herdar" hidden>↩ Continuar no mesmo mundo (seus mortos continuam nele)</button></div>
+    <div class="linha-botoes"><button type="button" id="av-pular" class="secundario" hidden>⏭ Escolher depois (ir para os personagens)</button></div>
+<details id="av-meu-box"><summary><b>✍ Criar minha própria campanha</b> — escrever, colar, importar ou pedir à IA</summary><div style="display:grid;gap:8px;margin-top:8px">
+      <div class="linha-botoes"><button type="button" id="av-ia" class="secundario">🤖 A IA cria um mundo e uma campanha novos</button></div>
+      <p class="dica">Ou monte a sua: escolha um estilo de mundo, toque num tipo de campanha para carregar como base e edite à vontade. A IA conduz o jogo e escolhe os monstros e os combates.</p>
+      <label>Estilo de mundo <select id="av-m-mundo"></select></label><p id="av-m-mundo-desc" class="dica"></p>
+      <b>Tipos de campanha (toque para usar como base)</b>
       <div id="av-m-cards" style="display:grid;gap:6px"></div>
       <select id="av-m-tipo" hidden></select><p id="av-m-tipo-desc" class="dica" hidden></p>
       <div class="linha-botoes"><button id="av-m-base" type="button" class="secundario">📋 Usar como base</button><button id="av-m-criar" type="button" class="secundario">🎲 A IA escreve a campanha</button><button id="av-m-melhorar" type="button" class="secundario">✨ A IA melhora o meu texto</button><button id="av-m-desfazer" type="button" class="secundario" hidden>↩ Desfazer</button></div>
@@ -721,16 +730,6 @@
       <p id="av-m-status" class="dica"></p>
       <button id="av-m-ok" type="button">▶ Começar com a minha campanha</button>
     </div></details>
-    <p class="dica"><b>Ou</b> escolha uma aventura pronta por edição:</p>
-    <label class="ch-linha"><b>Edição</b><select id="av-era"></select></label>
-    <label class="ch-linha"><b>Mundo</b><select id="av-mundo"></select></label>
-    <label class="ch-linha"><b>Campanha</b><select id="av-camp"></select></label>
-    <div id="av-previa" class="dica" style="white-space:pre-wrap"></div>
-    <div class="linha-botoes"><button type="button" id="av-ok">▶ Começar esta aventura</button><button type="button" id="av-sorte" class="secundario">🎲 Surpreenda-me</button></div>
-    <div class="linha-botoes"><button type="button" id="av-ia" class="secundario">🤖 A IA cria o mundo e a campanha no estilo da edição</button></div>
-    
-    <div class="linha-botoes"><button type="button" id="av-pular" class="secundario" hidden>⏭ Escolher depois (ir para os personagens)</button></div>
-    <div class="linha-botoes"><button type="button" id="av-herdar" hidden>↩ Continuar no mesmo mundo (seus mortos continuam nele)</button></div>
   </div>
 </div>
 <div id="chave-guia" role="dialog" aria-modal="true" aria-label="Criar chave de IA grátis" hidden>
@@ -5406,20 +5405,19 @@ function escolherAventura(jog = [], pre = false) {
   if (!pre && Mundo.ativoNoModo() && Mundo.online() && Mundo.cfgAtual()?.modo !== "global" && Mundo.meta()?.aventura && Mundo.temConteudo()) {   // mundo compartilhado já existe: o novo aventureiro entra nele
     herdando = true; aventuraSolo = Mundo.meta().aventura; salvarPersonagem(); abrirMundo(jog); return;
   }
-  const era = $("av-era"), mundo = $("av-mundo"), camp = $("av-camp");
-  era.replaceChildren(...ERAS.map((e, i) => new Option(e.n, i)));
-  era.selectedIndex = 4;
-  const mundos = () => mundo.replaceChildren(...ERAS[era.value].mundos.map((m, i) => new Option(m.n, i)));
-  const camps = () => camp.replaceChildren(...ERAS[era.value].mundos[mundo.value].c.map((c, i) => new Option(c.t, i)));
-  const previa = () => { const e = ERAS[era.value], m = e.mundos[mundo.value], c = m.c[camp.value]; $("av-previa").textContent = `${e.estilo}\n\n🌍 ${m.n}: ${m.d}\n\n📖 ${c.t}: ${c.r}`; };
-  era.onchange = () => { mundos(); camps(); previa(); }; mundo.onchange = () => { camps(); previa(); }; camp.onchange = previa;
-  mundos(); camps(); previa();
+  const sel = $("av-mundo"), cartas = $("av-cards");     // um seletor só: mundos agrupados por edição
+  if (!sel.options.length) { sel.replaceChildren(...ERAS.map((e, ei) => { const g = document.createElement("optgroup"); g.label = e.n.split(" · ")[0]; g.append(...e.mundos.map((m, mi) => new Option(m.n, ei + ":" + mi))); return g; })); sel.value = (ERAS.length - 1) + ":0"; }
+  let ce = 0, cm = 0, cc = 0;
+  const mostrar = () => { [ce, cm] = sel.value.split(":").map(Number); const e = ERAS[ce], m = e.mundos[cm]; if (cc >= m.c.length) cc = 0;
+    $("av-previa").textContent = `${m.d}\n🎭 ${e.n.split(" · ")[0]}: ${e.estilo}`;
+    cartas.replaceChildren(...m.c.map((c, i) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "camp-card" + (i === cc ? " sel" : "") }); b.append(Object.assign(document.createElement("b"), { textContent: "📖 " + c.t }), Object.assign(document.createElement("small"), { textContent: c.r })); b.onclick = () => { cc = i; mostrar(); }; return b; })); };
+  sel.onchange = () => { cc = 0; mostrar(); }; mostrar();
   avAntes = pre; $("av-pular").hidden = true; $("av-pular").onclick = () => { $("aventura-solo").hidden = true; mostrarLista(); };
   const iniciar = a => { if (pre) { aventuraPendente = a; $("aventura-solo").hidden = true; const pr = $("av-pendente"); if (pr) { pr.hidden = false; pr.textContent = "🌍 Campanha escolhida: " + (a.custom ? (a.mundo || "a sua") + " (texto seu)" : a.auto ? "criada pela IA" : (ERAS.find(e => e.id === a.era)?.mundos[a.mundo]?.n || "") + " — " + (ERAS.find(e => e.id === a.era)?.mundos[a.mundo]?.c[a.camp]?.t || "")) + ". Só aparecem os personagens desta campanha."; const tr = Object.assign(document.createElement("button"), { type: "button", className: "secundario", textContent: "🔁 Trocar campanha", style: "margin-left:8px" }); tr.onclick = () => { $("criacao").hidden = true; $("personagens").hidden = true; escolherAventura([], true); }; pr.append(tr); } $("criacao").hidden = false; mostrarLista(); window.scrollTo(0, 0); return; }
     aventuraSolo = a; Mundo.sincronizar(a); if (a && Mundo.ativoNoModo()) Mundo.setMeta({ aventura: a }); $("aventura-solo").hidden = true; salvarPersonagem(); abrirMundo(jog); };
-  $("av-ok").onclick = () => iniciar({ era: ERAS[era.value].id, mundo: Number(mundo.value), camp: Number(camp.value) });
+  $("av-ok").onclick = () => iniciar({ era: ERAS[ce].id, mundo: cm, camp: cc });
   $("av-sorte").onclick = () => { const e = Math.floor(Math.random() * ERAS.length), m = Math.floor(Math.random() * ERAS[e].mundos.length), c = Math.floor(Math.random() * ERAS[e].mundos[m].c.length); iniciar({ era: ERAS[e].id, mundo: m, camp: c }); };
-  $("av-ia").onclick = () => iniciar({ era: ERAS[era.value].id, auto: true });
+  $("av-ia").onclick = () => iniciar({ era: ERAS[ce].id, auto: true });
   // ----- minha campanha (mesmas opções do modo Mestre) -----
   const M = id => $("av-m-" + id), mw = () => MUNDOS.find(w => w.id === M("mundo").value) || MUNDOS[0], mt = () => mw().c[Number(M("tipo").value)] || mw().c[0];
   if (!M("mundo").options.length) {
@@ -5450,7 +5448,7 @@ function escolherAventura(jog = [], pre = false) {
   M("melhorar").onclick = () => { if (!M("texto").value.trim()) { M("status").textContent = "Escreva, cole ou importe a campanha primeiro."; return; }
     ia(M("melhorar"), "✨ A IA melhora o meu texto", `Você ajuda um jogador de D&D 5e a melhorar a campanha solo que ele escreveu. Mantenha a ideia, os nomes e os segredos dele. Corrija incoerências, acrescente ganchos, NPCs com motivação, locais marcantes, estrutura em atos e encontros sugeridos (SRD 5e). Mantenha uma seção "SEGREDOS (só o Mestre IA)". Português do Brasil, até 5500 caracteres. Responda só com a campanha melhorada.`, `MUNDO: ${mw().n}. TIPO: ${mt().t}\nCAMPANHA DO JOGADOR:\n${M("texto").value.trim()}`); };
   M("ok").onclick = () => { const t = M("texto").value.trim(); if (t.length < 20) { M("status").textContent = "Escreva ou cole a sua campanha (ou use “Usar como base”) antes de começar."; return; }
-    iniciar({ era: ERAS[era.value].id, custom: t.slice(0, 6000), mundo: `${mw().n}` }); };
+    iniciar({ era: ERAS[ce].id, custom: t.slice(0, 6000), mundo: `${mw().n}` }); };
   let her = null; try { her = JSON.parse(localStorage.getItem(HERDAR_CHAVE)); } catch {}
   $("av-herdar").hidden = !her || (!her.aventura && !her.resumo);
   $("av-herdar").onclick = () => { herdando = true; resumoCampanha = her.resumo || ""; iniciar(her.aventura || null); };
