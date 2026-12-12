@@ -640,9 +640,10 @@
       <label class="opcao"><input type="radio" name="modo" value="grupo"> Grupo: aliados ao seu lado e inimigos mais numerosos e perigosos (até 5×)</label>
       <label id="f-tamanho-rotulo" hidden>Tamanho do grupo <select id="f-tamanho"></select></label>
       <div id="f-rodada-rotulo" hidden>
-        <label>Narração do grupo <select id="f-rodada"><option value="janela" selected>Rodadas compartilhadas · todos ao mesmo tempo (recomendado)</option><option value="ordem">Rodadas compartilhadas · turnos em ordem fixa</option><option value="off">Separados: cada jogador com seu próprio Mestre IA (não compartilham a conversa)</option></select></label>
-        <label id="f-rodada-seg-rotulo" hidden>Tempo por <span id="f-rodada-un">janela</span> <select id="f-rodada-seg"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="0">sem limite</option></select></label>
+        <label>Narração do grupo <select id="f-rodada"><option value="turno" selected>Turnos narrados · a IA narra a jogada de cada um e passa a vez (recomendado)</option><option value="janela">Rodadas compartilhadas · todos ao mesmo tempo</option><option value="ordem">Rodadas compartilhadas · turnos em ordem fixa</option><option value="off">Separados: cada jogador com seu próprio Mestre IA (não compartilham a conversa)</option></select></label>
+        <label id="f-rodada-seg-rotulo" hidden>Tempo por <span id="f-rodada-un">janela</span> <select id="f-rodada-seg"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="120">2 min</option><option value="0">sem limite</option></select></label>
         <p class="dica" id="f-rodada-dica" hidden>Um único Mestre IA narra para todos: as ações entram numa fila e a IA responde uma vez por rodada. A IA roda no navegador do anfitrião (o jogador de menor código); só ele precisa da chave.</p>
+        <p class="dica" id="f-turno-dica" hidden>Um único Mestre IA narra para todos, um jogador por vez: quem está na vez escolhe, a IA narra o que aconteceu para a mesa inteira e entrega as opções ao próximo. Cada narração usa primeiro a chave de IA de quem está jogando (se ele emprestar a IA para a mesa); sem ela, usa a de outro jogador.</p>
       </div>
     </fieldset>
     <fieldset id="f-mestre-box">
@@ -5526,7 +5527,8 @@ function atualizarRodadaForm() {
   const ok = document.querySelector("input[name=modo]:checked").value === "grupo" && document.querySelector("input[name=mestre]:checked").value === "ia";
   $("f-rodada-rotulo").hidden = !ok;
   const m = $("f-rodada").value; $("f-rodada-seg-rotulo").hidden = !ok || m === "off"; $("f-rodada-dica").hidden = !ok || m === "off";
-  $("f-rodada-un").textContent = m === "ordem" ? "turno" : "janela";
+  $("f-rodada-un").textContent = m === "ordem" || m === "turno" ? "turno" : "janela";
+  try { $("f-turno-dica").hidden = !ok || m !== "turno"; if (m === "turno") $("f-rodada-dica").hidden = true; } catch (e) {}
 }
 
 $("form-ficha").addEventListener("submit", e => {
@@ -10190,10 +10192,10 @@ const MESA_IA = (() => {
     });
   }
   // usado pelo anfitrião na narração da rodada
-  API.chamar = async (corpo, container) => {
+  API.chamar = async (corpo, container, preferir) => {
     const eu = meuId(), outros = [...presentes.values()].filter(p => p.papel === "jogador" && p.id !== eu && p.ia).map(p => p.id);
     if (!outros.length) return chamarAPI(corpo, container);
-    const roda = [eu, ...outros.sort()], ini = vez++ % roda.length;
+    const roda = [eu, ...outros.sort()], ini = roda.includes(preferir) ? roda.indexOf(preferir) : vez++ % roda.length;   // turnos narrados: a chave de quem jogou vem primeiro
     const ordem = roda.slice(ini).concat(roda.slice(0, ini));
     let ultimoErro;
     for (const id of ordem) {
@@ -10368,6 +10370,7 @@ addEventListener("pagehide", () => sala.postMessage({ tipo: "saiu", id: souMestr
    10C) RODADAS COMPARTILHADAS — um único Mestre IA narra para o grupo todo
    · Buffer: as ações ficam numa fila e a IA só é chamada UMA vez por rodada.
      - "ordem": turnos fixos (Jogador 1, Jogador 2…); quando o último age, a IA narra.
+     - "turno": turnos narrados — a IA narra a jogada de CADA jogador assim que ele age e passa a vez ao próximo (com a chave de quem jogou).
      - "janela": todos enviam ao mesmo tempo dentro de um tempo limite; ao acabar, tudo vai junto.
    · Prompt estruturado: ações agrupadas por jogador + ESTADO real (vida, CA, arma, bolsa, local).
    · Saída em JSON (narração separada da mecânica); o código valida antes de aplicar vida/itens/XP.
@@ -10375,7 +10378,8 @@ addEventListener("pagehide", () => sala.postMessage({ tipo: "saiu", id: souMestr
    O anfitrião (menor código da sala) é quem chama a IA; os demais só enviam ações e aplicam o resultado.
    ===================================================================== */
 var RODADA = (() => {
-  const cfg = { modo: "off", seg: 30 };                  // modo: "off" | "ordem" | "janela"; seg: 0 = sem limite
+  const cfg = { modo: "off", seg: 30 };                  // modo: "off" | "ordem" | "janela" | "turno"; seg: 0 = sem limite
+  const porVez = () => cfg.modo === "ordem" || cfg.modo === "turno";   // só um jogador age por vez
   const MEM = 6;                                         // rodadas completas mantidas no prompt
   const E = { laco: "", ativo: false, host: false, n: 0, acoes: new Map(), ordem: [], nomes: {}, feitos: [], vez: null, fim: 0, estados: new Map(), eventos: [],
     hist: [], local: "", resolvendo: false, erro: "", meuFeito: false, prontos: new Set(), aguarda: false, limite: 0, inicio: null, tick: null };
@@ -10400,7 +10404,7 @@ var RODADA = (() => {
     if (E.n === 0) motivo = "Aguardando a primeira rodada…";
     else if (E.resolvendo || E.aguarda) motivo = "O Mestre está narrando a rodada…";
     else if (E.meuFeito) motivo = "Ação enviada. Aguardando os outros jogadores…";
-    else if (cfg.modo === "ordem" && E.vez !== meu()) motivo = `Vez de ${nomeDe(E.vez)}…`;
+    else if (porVez() && E.vez !== meu()) motivo = `Vez de ${nomeDe(E.vez)}…`;
     ent.placeholder = motivo || placeholder0;
     travarChat(!!motivo);
   }
@@ -10414,11 +10418,11 @@ var RODADA = (() => {
     if (E.resolvendo || E.aguarda) add(E.resolvendo ? "📜 O Mestre está narrando…" : "⏳ Aguardando os jogadores terminarem testes/combate…");
     else if (E.erro) { add("⚠ " + E.erro); if (E.host) botao("🔄 Tentar de novo", () => { E.erro = ""; resolver(); }); }
     else {
-      add(cfg.modo === "ordem" ? "Turnos:" : "Todos agem ao mesmo tempo:");
+      add(cfg.modo === "turno" ? "Vez de cada um:" : cfg.modo === "ordem" ? "Turnos:" : "Todos agem ao mesmo tempo:");
       const f = feitosIds();
-      for (const id of E.ordem) add(`${morto(id) ? "☠" : f.includes(id) ? "✅" : cfg.modo === "ordem" && id === E.vez ? "▶" : "⏳"} ${nomeDe(id)}`, "rd-j" + (id === meu() ? " eu" : ""));
+      for (const id of E.ordem) add(`${morto(id) ? "☠" : f.includes(id) ? "✅" : porVez() && id === E.vez ? "▶" : "⏳"} ${nomeDe(id)}`, "rd-j" + (id === meu() ? " eu" : ""));
       if (E.fim) add(`⏱ ${Math.max(0, Math.ceil((E.fim - Date.now()) / 1000))}s`, "rd-tempo");
-      if (E.host) botao(cfg.modo === "ordem" ? "⏭ Pular" : "▶ Fechar rodada", forcar);
+      if (E.host) botao(porVez() ? "⏭ Pular" : "▶ Fechar rodada", forcar);
     }
   }
 
@@ -10434,18 +10438,40 @@ var RODADA = (() => {
     if (E.inicio && E.ordem.includes(E.inicio)) { const k = E.ordem.indexOf(E.inicio); E.ordem = [...E.ordem.slice(k), ...E.ordem.slice(0, k)]; }
     E.inicio = null;
     E.estados.set(meu(), estadoMeu());
-    E.vez = cfg.modo === "ordem" ? proxVez() : null;
+    E.vez = porVez() ? proxVez() : null;
     E.fim = cfg.seg ? Date.now() + cfg.seg * 1000 : 0;
-    difundir(); ui(); travar();
+    difundir(); ui(); travar(); avisarVez();
   }
   function registrar(id, nome, texto, est) {
     if (E.resolvendo || E.aguarda || E.acoes.has(id) || !E.ordem.includes(id)) return;
-    if (cfg.modo === "ordem" && E.vez !== id) return;
+    if (porVez() && E.vez !== id) return;
     if (est) E.estados.set(id, est);
     E.nomes[id] = nome || E.nomes[id];
     E.acoes.set(id, { nome: nome || nomeDe(id), texto: texto ? String(texto).slice(0, 400) : null });
+    if (cfg.modo === "turno") { E.fim = 0; if (!texto) return pularVez(id); return resolver(); }   // turnos narrados: a IA narra já a jogada de quem agiu
     if (cfg.modo === "ordem") { E.vez = proxVez(); E.fim = cfg.seg && E.vez ? Date.now() + cfg.seg * 1000 : 0; }
     verificar();
+  }
+  // turnos narrados: quem joga depois de "id" (vivo e na mesa), dando a volta na ordem
+  function depois(id) {
+    // "id" entra na roda mesmo se acabou de sair da sala, para achar a posição certa de quem vem depois dele
+    const roda = [...new Set([...E.ordem, ...jogadoresPresentes().map(j => j.id), id].filter(Boolean))].sort();
+    const k = roda.indexOf(id);
+    for (let i = 1; i <= roda.length; i++) { const c = roda[(k + i) % roda.length]; if ((presentes.has(c) || c === meu()) && !morto(c)) return c; }
+    return null;
+  }
+  function pularVez(id) {                                // ninguém agiu a tempo (ou o anfitrião pulou): passa a vez sem gastar IA
+    if (!E.host) return;
+    const t = `⏭ ${nomeDe(id)} passou a vez.`;
+    addMsg(t, "sistema"); env({ tipo: "rd-aviso", texto: t });
+    E.inicio = depois(id); abrir();
+  }
+  function avisarVez() {                                 // turnos narrados: avisa de quem é a vez quando ela muda
+    if (cfg.modo !== "turno" || !E.vez || E.vezAvisada === E.n) return;
+    E.vezAvisada = E.n;
+    if (E.vezAnunciada === E.vez) { E.vezAnunciada = null; return; }   // a narração anterior já avisou
+    E.vezAnunciada = null;
+    addMsg(E.vez === meu() ? "🎲 Sua vez! Escolha uma das opções." : `⏳ Vez de ${nomeDe(E.vez)}. Aguarde a jogada dele.`, "sistema");
   }
   function verificar() {
     if (!E.ordem.some(id => !E.acoes.has(id) && !morto(id))) return resolver();
@@ -10453,7 +10479,7 @@ var RODADA = (() => {
   }
   function forcar() {
     if (!E.host || E.resolvendo || E.aguarda) return;
-    if (cfg.modo === "ordem") { if (E.vez) registrar(E.vez, nomeDe(E.vez), null); }
+    if (porVez()) { if (E.vez) registrar(E.vez, nomeDe(E.vez), null); }
     else if ([...E.acoes.values()].some(a => a.texto)) resolver();
   }
   function checarProntos() {
@@ -10467,7 +10493,7 @@ var RODADA = (() => {
     const agora = Date.now();
     if (E.aguarda) { if (agora > E.limite) abrir(); return; }
     if (E.resolvendo || !E.fim || agora < E.fim) return;
-    if (cfg.modo === "ordem") { if (E.vez) registrar(E.vez, nomeDe(E.vez), null); }
+    if (porVez()) { if (E.vez) registrar(E.vez, nomeDe(E.vez), null); }
     else if ([...E.acoes.values()].some(a => a.texto)) resolver();
     else { E.fim = agora + cfg.seg * 1000; difundir(); }                  // ninguém agiu: reabre a janela
   }
@@ -10506,18 +10532,23 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       const st = s.morto ? " (MORTO)" : s.vida <= 0 ? " (CAÍDO)" : "";
       return `- ${nomeDe(id)} (${[s.raca || p.raca, s.classe || p.classe].filter(Boolean).join(" ")}${s.nivel ? " nv" + s.nivel : ""}): PV ${s.vida ?? "?"}/${s.vidaMax ?? "?"}${st}, CA ${s.ca ?? "?"}, arma: ${s.arma || "?"}, bolsa: ${(s.inv || []).map(i => `${i.n} ×${i.q}`).join(", ") || "vazia"}${p.historia ? `\n  história pessoal: ${String(p.historia).replace(/\s+/g, " ").slice(0, 220)}` : ""}`;
     });
-    const acoes = E.ordem.map(id => `[${nomeDe(id)}]: ${E.acoes.get(id)?.texto || (morto(id) ? "(morto)" : "(não agiu — fica atento)")}`);
+    const turno = cfg.modo === "turno", quem = turno ? [...E.acoes.keys()][0] : null, prox = turno ? depois(quem) : null;
+    E.proxTurno = prox;
+    const acoes = E.ordem.map(id => `[${nomeDe(id)}]: ${E.acoes.get(id)?.texto || (morto(id) ? "(morto)" : turno ? "(aguardando a vez)" : "(não agiu — fica atento)")}`);
+    const regraTurno = turno ? `\n\nMODO TURNOS NARRADOS: nesta jogada SÓ ${nomeDe(quem)} agiu. Narre para a mesa inteira o que aconteceu com a ação dele (os outros estão na cena e veem tudo, mas não agem agora: não decida nada por eles). ` +
+      `A vez passa agora para ${prox ? nomeDe(prox) : "o próximo jogador"}: termine a narração dirigindo-se a ${prox ? nomeDe(prox) : "ele"} pelo nome, com algo da cena que peça uma reação dele. ` +
+      `Em "opcoes" dê EXATAMENTE 4 opções SÓ para ${prox ? nomeDe(prox) : "o próximo jogador"}, tiradas desta narração. "individual" é opcional (só se algo for exclusivo de um jogador). Testes, efeitos e XP só para quem agiu, salvo se a cena atingir o grupo todo. Ignore "proximo_turno".` : "";
     const ev = E.eventos.splice(0);
     const texto = `ESTADO DO JOGO (dados do aplicativo = verdade):\nLocal atual: ${E.local || "o da abertura da aventura"}\nLAÇO DO GRUPO: ${E.laco || "(ainda não definido: crie em laco_do_grupo)"}\nJogadores (ordem de turno):\n${linhas.join("\n")}\n` +
       (ev.length ? `\nRESULTADOS DESDE A ÚLTIMA RODADA:\n${ev.map(x => "- " + x).join("\n")}\n` : "") +
-      `\nAÇÕES DA RODADA ${E.n} (${cfg.modo === "ordem" ? "em ordem de turno" : "enviadas ao mesmo tempo"}):\n${acoes.join("\n")}\n\nResolva a rodada e responda só com o JSON.`;
+      `\nAÇÕES DA RODADA ${E.n} (${turno ? "turno de " + nomeDe(quem) : cfg.modo === "ordem" ? "em ordem de turno" : "enviadas ao mesmo tempo"}):\n${acoes.join("\n")}${regraTurno}\n\nResolva ${turno ? "a jogada" : "a rodada"} e responda só com o JSON.`;
     E.acoesTxt = acoes.join("\n");
     const sistema = PROMPT + `\n\nTeto de XP total do grupo: ${tetoXp("combate")} por desafio; ${tetoXp("narrativa")} por saída narrativa. Grupo de ${E.ordem.length} jogadores.` +
       (resumoCampanha ? "\n\nRESUMO DA CAMPANHA (fatos principais até agora; mantenha a coerência):\n" + resumoCampanha : "") + homonimosGrupo();
     const contents = [...E.hist.slice(-MEM).flatMap(h => [{ role: "user", parts: [{ text: h.u }] }, { role: "model", parts: [{ text: h.m }] }]), { role: "user", parts: [{ text: texto }] }];
     let ult = "";
     for (let t = 0; t < 2; t++) {
-      const d = await MESA_IA.chamar({ systemInstruction: { parts: [{ text: sistema }] }, contents }, $("chat"));
+      const d = await MESA_IA.chamar({ systemInstruction: { parts: [{ text: sistema }] }, contents }, $("chat"), quem);   // turnos narrados: primeiro a IA de quem jogou
       limparEspera($("chat"));
       ult = d.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
       try { const j = JSON.parse((ult.match(/\{[\s\S]*\}/) || [""])[0]); if (j && typeof j === "object" && String(j.narracao || "").trim()) return j; } catch (e) {}
@@ -10564,12 +10595,12 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       iaAtiva++;
       let r; try { r = validar(await perguntar()); } finally { iaAtiva--; }
       try { r.narracao = AMBIENTACAO.limpar(r.narracao); for (const k in (r.individual || {})) r.individual[k] = AMBIENTACAO.limpar(r.individual[k]); for (const k in (r.opcoes || {})) r.opcoes[k] = (r.opcoes[k] || []).map(o => AMBIENTACAO.limpar(o)); } catch (e) {}
-      E.local = r.local || E.local; E.inicio = r.inicio; const lacoNovo = r.laco && !E.laco ? r.laco : ""; if (lacoNovo) E.laco = lacoNovo;
+      E.local = r.local || E.local; E.inicio = cfg.modo === "turno" ? (E.proxTurno || r.inicio) : r.inicio; const lacoNovo = r.laco && !E.laco ? r.laco : ""; if (lacoNovo) E.laco = lacoNovo;
       E.hist.push({ u: `RODADA ${E.n} — ações:\n${E.acoesTxt}`, m: JSON.stringify({ narracao: r.narracao, individual: Object.fromEntries(Object.entries(r.individual).map(([id, t]) => [nomeDe(id), t.slice(0, 300)])), local_atual: E.local, efeitos: r.efeitos.map(e => ({ jogador: nomeDe(e.id), vida: e.vida, itens: e.itens.map(i => ({ nome: i.nome, qtd: i.qtd })) })) }) });
       E.hist = E.hist.slice(-12);
       pendentesResumo.push({ autor: "jogador", texto: `Rodada ${E.n}: ${E.acoesTxt.replace(/\n/g, " ")}`.slice(0, 600) });
       const pacote = { tipo: "rd-res", n: E.n, narracao: r.narracao, local: E.local, nomes: Object.fromEntries(E.ordem.map(id => [id, nomeDe(id)])),
-        acoes: E.ordem.map(id => ({ id, nome: nomeDe(id), texto: E.acoes.get(id)?.texto || "" })), efeitos: r.efeitos, testes: r.testes, xp: r.xp, combate: r.combate, opcoes: r.opcoes, individual: r.individual, laco: E.laco, lacoNovo };
+        acoes: E.ordem.map(id => ({ id, nome: nomeDe(id), texto: E.acoes.get(id)?.texto || "" })), efeitos: r.efeitos, testes: r.testes, xp: r.xp, combate: r.combate, opcoes: r.opcoes, individual: r.individual, laco: E.laco, lacoNovo, proxVez: cfg.modo === "turno" ? E.inicio : null };
       E.resolvendo = false; E.aguarda = true; E.limite = Date.now() + 240000; E.prontos.clear();
       env(pacote); ui();
       aplicar(pacote);
@@ -10585,7 +10616,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     E.aguarda = true; E.resolvendo = false; E.meuFeito = true; E.local = m.local || E.local; E.nomes = { ...E.nomes, ...(m.nomes || {}) }; ui(); travar();
     try {
       const outros = (m.acoes || []).filter(a => a.id !== meu() && a.texto).map(a => `[${a.nome}]: ${a.texto}`);
-      if (outros.length) addMsg("📋 Ações da rodada:\n" + outros.join("\n"), "sistema");
+      if (outros.length) addMsg((cfg.modo === "turno" ? "🎲 Jogada de " + outros.map(t => t.replace(/^\[([^\]]+)\]:/, "$1:")).join("\n") : "📋 Ações da rodada:\n" + outros.join("\n")), "sistema");
       const ops = (m.opcoes || {})[meu()] || [], ind = m.individual || {};
       if (m.laco) E.laco = m.laco;
       if (m.lacoNovo) addMsg("🔗 Laço do grupo: " + m.lacoNovo, "sistema");
@@ -10594,6 +10625,8 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       addMsg(m.narracao + (ind[meu()] ? "\n\n🎭 Com você: " + ind[meu()] : "") + (ops.length ? "\n\nOPÇÕES:\n" + ops.map((o, k) => `${k + 1}) ${o}`).join("\n") : ""), "mestre");
       if (!E.host) pendentesResumo.length = 0;
       if (m.local) addMsg("📍 " + m.local, "sistema");
+      if (m.proxVez) E.vezAnunciada = m.proxVez;
+      if (m.proxVez) addMsg(m.proxVez === meu() ? "🎲 Agora é a sua vez!" : `⏳ Agora é a vez de ${(m.nomes || {})[m.proxVez] || nomeDe(m.proxVez)}.`, "sistema");
       const ef = (m.efeitos || []).find(e => e.id === meu());
       if (ef) {
         if (ef.vida) aplicarVida({ variacao: ef.vida, motivo: ef.motivo });
@@ -10622,15 +10655,16 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       E.ativo = true; E.n = m.n; E.ordem = m.ordem || []; E.nomes = { ...E.nomes, ...(m.nomes || {}) }; E.vez = m.vez; E.feitos = m.feitos || [];
       E.fim = m.restam ? Date.now() + m.restam : 0; E.local = m.local || E.local; E.erro = m.erro || "";
       E.meuFeito = E.feitos.includes(meu()); E.resolvendo = !!m.resolvendo; if (!m.resolvendo) E.aguarda = false;
-      ui(); travar();
-    } else if (m.tipo === "rd-res" && !E.host) aplicar(m);
+      ui(); travar(); if (!m.resolvendo && !E.feitos.length) avisarVez();
+    } else if (m.tipo === "rd-aviso" && !E.host) addMsg(String(m.texto || "").slice(0, 200), "sistema");
+    else if (m.tipo === "rd-res" && !E.host) aplicar(m);
     else if (!E.host) return;
     else if (m.tipo === "rd-acao" && m.n === E.n) registrar(m.id, m.nome, m.texto, m.est);
     else if (m.tipo === "rd-estado" && m.est?.id) E.estados.set(m.est.id, m.est);
     else if (m.tipo === "rd-evento") E.eventos.push(String(m.texto || "").slice(0, 200));
     else if (m.tipo === "rd-pronto") { if (m.est?.id) E.estados.set(m.est.id, m.est); E.prontos.add(m.id); checarProntos(); }
   }
-  function saiu() { if (E.host && E.ativo) { if (E.aguarda) checarProntos(); else if (!E.resolvendo) { E.ordem = E.ordem.filter(id => presentes.has(id)); if (cfg.modo === "ordem") E.vez = proxVez(); if (E.ordem.length) verificar(); } } }
+  function saiu() { if (E.host && E.ativo) { if (E.aguarda) checarProntos(); else if (!E.resolvendo) { E.ordem = E.ordem.filter(id => presentes.has(id)); if (cfg.modo === "turno" && E.vez && E.vez !== meu() && !presentes.has(E.vez)) return pularVez(E.vez); if (cfg.modo === "ordem") E.vez = proxVez(); if (E.ordem.length && cfg.modo !== "turno") verificar(); } } }
   const iniciarTick = () => { clearInterval(E.tick); E.tick = setInterval(tique, 500); };
   function hospedar(intro) {
     E.ativo = true; E.host = true; E.n = 0; E.hist = [{ u: "[Abertura da aventura]", m: JSON.stringify({ narracao: String(intro || "").slice(0, 1500) }) }];
@@ -10640,7 +10674,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
   function enviar(texto) {
     if (E.n === 0 || E.resolvendo || E.aguarda) { addMsg("Aguarde: o Mestre ainda está narrando a rodada.", "sistema"); return; }
     if (E.meuFeito) { addMsg("Você já enviou sua ação desta rodada.", "sistema"); return; }
-    if (cfg.modo === "ordem" && E.vez !== meu()) { addMsg(`Ainda não é a sua vez: agora é ${nomeDe(E.vez)}.`, "sistema"); return; }
+    if (porVez() && E.vez !== meu()) { addMsg(`Ainda não é a sua vez: agora é ${nomeDe(E.vez)}.`, "sistema"); return; }
     addMsg(texto, "jogador"); E.meuFeito = true;
     const est = estadoMeu();
     if (E.host) registrar(meu(), ficha.nome, texto, est);
