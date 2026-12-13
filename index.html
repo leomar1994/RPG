@@ -648,7 +648,7 @@
         <div id="c3-box"><div id="c3-wrap"><canvas id="c3-gl"></canvas><canvas id="c3-ov"></canvas></div>
           <div id="c3-bar" class="linha-botoes"><span class="dica">Arraste para girar · roda/pinça para aproximar · toque num quadrado para agir. Figura de:</span>
             <select id="c3-quem" aria-label="Personagem ou criatura"></select>
-            <label class="c3-arq secundario">📦 Modelo .glb<input type="file" id="c3-glb" accept=".glb,model/gltf-binary" hidden></label>
+            <label class="c3-arq secundario">📦 Modelo .glb<input type="file" id="c3-glb" accept=".glb,.gltf,model/gltf-binary" hidden></label>
             <label class="c3-arq secundario">🖼 Imagem<input type="file" id="c3-img" accept="image/*" hidden></label>
             <button type="button" id="c3-padrao" class="secundario">↺ Padrão</button><span id="c3-msg" class="dica"></span></div></div>
         <div id="cb-skills" hidden></div>
@@ -6483,14 +6483,15 @@ const C3 = (() => {
   }
   // ---------- GLB ----------
   async function lerGlb(buf) {
-    const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546C67) throw new Error("não é um .glb"); let off = 12, J = null, B = null;
-    while (off < buf.byteLength) { const len = dv.getUint32(off, true), t = dv.getUint32(off + 4, true), ch = buf.slice(off + 8, off + 8 + len); if (t === 0x4E4F534A) J = JSON.parse(new TextDecoder().decode(ch)); else if (t === 0x004E4942) B = ch; off += 8 + len; }
+    const dv = new DataView(buf); let off = 12, J = null, B = null;
+    if (dv.getUint32(0, true) === 0x46546C67) { while (off < buf.byteLength) { const len = dv.getUint32(off, true), t = dv.getUint32(off + 4, true), ch = buf.slice(off + 8, off + 8 + len); if (t === 0x4E4F534A) J = JSON.parse(new TextDecoder().decode(ch)); else if (t === 0x004E4942) B = ch; off += 8 + len; } }
+    else { try { J = JSON.parse(new TextDecoder().decode(buf)); const u = J.buffers?.[0]?.uri; if (u?.startsWith("data:")) { const bin = atob(u.split(",")[1]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); B = a.buffer; } } catch (e) { throw new Error("não é um .glb nem um .gltf com dados embutidos"); } }
     if (!J || !B) throw new Error("glb sem dados");
-    const NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, TY = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array, 5120: Int8Array, 5122: Int16Array };
+    const NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, TY = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array, 5120: Int8Array, 5122: Int16Array };
     const acc = i => { const a = J.accessors[i], bv = J.bufferViews[a.bufferView], C = TY[a.componentType], n = NC[a.type], bo = (bv.byteOffset || 0) + (a.byteOffset || 0), st = bv.byteStride;
       if (!st || st === n * C.BYTES_PER_ELEMENT) return { d: new C(B, bo, a.count * n), n }; const out = new C(a.count * n), vw = new C(B.slice(bo, bo + st * a.count)); const sp = st / C.BYTES_PER_ELEMENT;
       for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) out[k * n + c] = vw[k * sp + c]; return { d: out, n }; };
-    const imgs = []; for (const [i, im] of (J.images || []).entries()) { const bv = J.bufferViews[im.bufferView]; if (!bv) { imgs[i] = null; continue; }
+    const imgs = []; for (const [i, im] of (J.images || []).entries()) { const bv = J.bufferViews[im.bufferView]; if (!bv) { imgs[i] = im.uri?.startsWith("data:") ? im.uri : null; continue; }
       const blob = new Blob([new Uint8Array(B, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType || "image/png" }); imgs[i] = URL.createObjectURL(blob); }
     const parts = new Map(); const mat4 = n => n.matrix ? n.matrix.slice() : (() => { const t = n.translation || [0, 0, 0], q = n.rotation || [0, 0, 0, 1], s = n.scale || [1, 1, 1], [x, y, z, w] = q;
       return [(1 - 2*(y*y + z*z)) * s[0], 2*(x*y + z*w) * s[0], 2*(x*z - y*w) * s[0], 0, 2*(x*y - z*w) * s[1], (1 - 2*(x*x + z*z)) * s[1], 2*(y*z + x*w) * s[1], 0, 2*(x*z + y*w) * s[2], 2*(y*z - x*w) * s[2], (1 - 2*(x*x + y*y)) * s[2], 0, t[0], t[1], t[2], 1]; })();
@@ -6499,16 +6500,45 @@ const C3 = (() => {
     const lista = []; const visita = (i, pm) => { const nd = J.nodes[i], m = mul(pm, mat4(nd)); if (nd.mesh != null) for (const pr of J.meshes[nd.mesh].primitives) { if (pr.mode != null && pr.mode !== 4) continue;
         const P = acc(pr.attributes.POSITION), N = pr.attributes.NORMAL != null ? acc(pr.attributes.NORMAL) : null, UV = pr.attributes.TEXCOORD_0 != null ? acc(pr.attributes.TEXCOORD_0) : null, ID = pr.indices != null ? acc(pr.indices).d : null;
         const mt = pr.material != null ? J.materials[pr.material] : null, pb = mt?.pbrMetallicRoughness || {}, cf = pb.baseColorFactor || [0.8, 0.8, 0.8, 1], ti = pb.baseColorTexture?.index, url = ti != null ? imgs[J.textures[ti].source] : null;
-        const cnt = ID ? ID.length : P.d.length / 3; lista.push({ P, N, UV, ID, cnt, m, cf, url }); }
+        const cnt = ID ? ID.length : P.d.length / 3, sk = nd.skin != null && pr.attributes.JOINTS_0 != null && pr.attributes.WEIGHTS_0 != null && P.d.length / 3 <= 60000 ? { si: nd.skin, JJ: acc(pr.attributes.JOINTS_0).d, WW: acc(pr.attributes.WEIGHTS_0).d, wd: J.accessors[pr.attributes.WEIGHTS_0].componentType === 5121 ? 255 : J.accessors[pr.attributes.WEIGHTS_0].componentType === 5123 ? 65535 : 1 } : null;
+        lista.push({ P, N, UV, ID, cnt, m: sk ? I4() : m, cf, url, sk }); }
       (nd.children || []).forEach(c => visita(c, m)); };
     for (const r of J.scenes[J.scene || 0].nodes) visita(r, I4());
-    let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const o of lista) for (let k = 0; k < o.P.d.length; k += 3) { const p = tf(o.m, [o.P.d[k], o.P.d[k+1], o.P.d[k+2]]); for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], p[c]); mx[c] = Math.max(mx[c], p[c]); } }
+    // ----- esqueleto e animações (glTF com skin): pose por nó + skinning na CPU -----
+    const ANIM = lista.some(o => o.sk) ? (() => {
+      const nodes = J.nodes, par = new Array(nodes.length).fill(-1); nodes.forEach((n, i) => (n.children || []).forEach(c => { par[c] = i; }));
+      const loc0 = nodes.map(n => ({ t: (n.translation || [0, 0, 0]).slice(), r: (n.rotation || [0, 0, 0, 1]).slice(), s: (n.scale || [1, 1, 1]).slice(), m: n.matrix || null }));
+      const ibm = (J.skins || []).map(sk => sk.inverseBindMatrices == null ? sk.joints.map(() => I4()) : (a => sk.joints.map((_, j) => Array.from(a.slice(j * 16, j * 16 + 16))))(acc(sk.inverseBindMatrices).d));
+      const clips = (J.animations || []).map(a => { let dur = 0; const ch = a.channels.map(c => { const sm = a.samplers[c.sampler], T = acc(sm.input).d, V = acc(sm.output).d; dur = Math.max(dur, T[T.length - 1] || 0); return { node: c.target.node, path: c.target.path, T, V, st: sm.interpolation === "STEP", cub: sm.interpolation === "CUBICSPLINE" }; }).filter(c => c.node != null && ["translation", "rotation", "scale"].includes(c.path)); return { nome: a.name || "", dur, ch }; });
+      const amostra = (c, t) => { const T = c.T, n = T.length, w = c.path === "rotation" ? 4 : 3, off = c.cub ? w : 0, stride = c.cub ? w * 3 : w; let i = 0;
+        if (t >= T[n - 1]) i = n - 1; else if (t > T[0]) { while (i < n - 2 && T[i + 1] <= t) i++; }
+        const get = k => Array.from(c.V.slice(k * stride + off, k * stride + off + w)); if (i >= n - 1 || t <= T[0] || c.st) return get(Math.min(i, n - 1));
+        const a = get(i), b = get(i + 1), u = (t - T[i]) / (T[i + 1] - T[i] || 1); if (c.path !== "rotation") return a.map((x, k) => x + (b[k] - x) * u);
+        let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const bb = d < 0 ? b.map(x => -x) : b; d = Math.abs(d); let s0 = 1 - u, s1 = u; if (d < 0.9995) { const th = Math.acos(Math.min(1, d)), sn = Math.sin(th); s0 = Math.sin((1 - u) * th) / sn; s1 = Math.sin(u * th) / sn; }
+        const r = a.map((x, k) => x * s0 + bb[k] * s1), L = Math.hypot(...r) || 1; return r.map(x => x / L); };
+      const pose = (clip, t) => { const loc = loc0.map(l => ({ ...l, t: l.t, r: l.r, s: l.s }));
+        if (clip) for (const c of clip.ch) { const v = amostra(c, t), l = { ...loc[c.node] }; if (c.path === "translation") l.t = v; else if (c.path === "rotation") l.r = v; else l.s = v; l.m = null; loc[c.node] = l; }
+        const W = new Array(nodes.length), calc = i => W[i] || (W[i] = par[i] < 0 ? mat4({ matrix: loc[i].m, translation: loc[i].t, rotation: loc[i].r, scale: loc[i].s }) : mul(calc(par[i]), mat4({ matrix: loc[i].m, translation: loc[i].t, rotation: loc[i].r, scale: loc[i].s })));
+        return (J.skins || []).map((sk, si) => sk.joints.map((jn, j) => mul(calc(jn), ibm[si][j]))); };
+      const re = { atq: /atac|attack|golpe|slash|punch|strike|swing|hit_?1|sword/i, andar: /andar|walk|run|corr|move/i, parado: /parado|idle|stand|wait|breath/i };
+      return { clips, pose, achar: acao => clips.find(c => re[acao].test(c.nome)) || (acao === "parado" ? clips.find(c => !re.atq.test(c.nome) && !re.andar.test(c.nome)) : null) || null };
+    })() : null;
+    const JM0 = ANIM ? ANIM.pose(null, 0) : null;
+    const skinPos = (o, JM, i, out) => { const J4 = o.sk.JJ, W4 = o.sk.WW, wd = o.sk.wd, M = JM[o.sk.si]; const px = o.P.d[i * 3], py = o.P.d[i * 3 + 1], pz = o.P.d[i * 3 + 2]; let x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0; const hn = o.N ? 1 : 0, ax = hn ? o.N.d[i * 3] : 0, ay = hn ? o.N.d[i * 3 + 1] : 1, az = hn ? o.N.d[i * 3 + 2] : 0;
+      for (let q = 0; q < 4; q++) { const w = W4[i * 4 + q] / wd; if (!w) continue; const m = M[J4[i * 4 + q]]; x += w * (m[0] * px + m[4] * py + m[8] * pz + m[12]); y += w * (m[1] * px + m[5] * py + m[9] * pz + m[13]); z += w * (m[2] * px + m[6] * py + m[10] * pz + m[14]);
+        nx += w * (m[0] * ax + m[4] * ay + m[8] * az); ny += w * (m[1] * ax + m[5] * ay + m[9] * az); nz += w * (m[2] * ax + m[6] * ay + m[10] * az); }
+      out[0] = x; out[1] = y; out[2] = z; const L = Math.hypot(nx, ny, nz) || 1; out[3] = nx / L; out[4] = ny / L; out[5] = nz / L; };
+    let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; const tmp6 = [0, 0, 0, 0, 0, 0];
+    for (const o of lista) { if (o.sk && JM0) { for (let i = 0; i < o.P.d.length / 3; i++) { skinPos(o, JM0, i, tmp6); for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], tmp6[c]); mx[c] = Math.max(mx[c], tmp6[c]); } } continue; }
+      for (let k = 0; k < o.P.d.length; k += 3) { const p = tf(o.m, [o.P.d[k], o.P.d[k+1], o.P.d[k+2]]); for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], p[c]); mx[c] = Math.max(mx[c], p[c]); } } }
     const alt = Math.max(mx[1] - mn[1], 1e-6), k = 1.35 / alt, cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2, saida = [];
-    for (const o of lista) { const g = new G(); for (let t = 0; t < o.cnt; t += 3) { const ix = [0, 1, 2].map(c => o.ID ? o.ID[t + c] : t + c), ps = ix.map(i => { const p = tf(o.m, [o.P.d[i*3], o.P.d[i*3+1], o.P.d[i*3+2]]); return [(p[0] - cx) * k, (p[1] - mn[1]) * k, (p[2] - cz) * k]; });
+    for (const o of lista) { const g = new G(), vid = []; for (let t = 0; t < o.cnt; t += 3) { const ix = [0, 1, 2].map(c => o.ID ? o.ID[t + c] : t + c), ps = ix.map(i => { let p; if (o.sk && JM0) { skinPos(o, JM0, i, tmp6); p = tmp6.slice(0, 3); } else p = tf(o.m, [o.P.d[i*3], o.P.d[i*3+1], o.P.d[i*3+2]]); return [(p[0] - cx) * k, (p[1] - mn[1]) * k, (p[2] - cz) * k]; }); if (o.sk) vid.push(...ix);
         const fn = norm3(cross(sub3(ps[1], ps[0]), sub3(ps[2], ps[0])));
         g.v.push(...[0, 1, 2].flatMap(c => { const i = ix[c], n = o.N ? tn(o.m, [o.N.d[i*3], o.N.d[i*3+1], o.N.d[i*3+2]]) : fn; return [...ps[c], ...n, o.cf[0], o.cf[1], o.cf[2], o.cf[3], o.UV ? o.UV.d[i*2] : 0, o.UV ? o.UV.d[i*2+1] : 0]; })); }
-      const mk = g.make(); saida.push({ ...mk, off: 0.12, tex: o.url ? (() => { const t = gl.createTexture(), im = new Image(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 200, 200, 255]));
+      const mk = g.make(); const base0 = o.sk && JM0 ? Float32Array.from(g.v) : null, skp = base0 ? { base: base0, skinar: (JM, out) => { out.set(base0); for (let q = 0; q < vid.length; q++) { skinPos(o, JM, vid[q], tmp6); const b = q * 12; out[b] = (tmp6[0] - cx) * k; out[b + 1] = (tmp6[1] - mn[1]) * k; out[b + 2] = (tmp6[2] - cz) * k; } } } : null;
+      saida.push({ ...mk, ...(skp ? { sk: skp } : {}), off: 0.12, tex: o.url ? (() => { const t = gl.createTexture(), im = new Image(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 200, 200, 255]));
         im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); S.dirty = true; }; im.src = o.url; return t; })() : null, glbTex: !!o.url }); }
+    if (ANIM) saida.anim = ANIM;
     return saida;
   }
   // ---------- figuras do jogador (IndexedDB) ----------
@@ -6522,7 +6552,7 @@ const C3 = (() => {
     S.mod.set(ck, null); let m;
     const fig = await idbGet(k);
     try {
-      if (fig?.glb) { const ps = await lerGlb(fig.glb); m = { partes: [{ ...(() => { const b = new G(); b.cyl(0, 0, 0, 0.5, 0.12, rgb(cor), 24); return b.make(); })(), fixa: true }, ...ps.map(p => ({ ...p, esc: esc * 0.9 }))], h: 1.6 * esc }; }
+      if (fig?.glb) { const ps = await lerGlb(fig.glb); m = { partes: [{ ...(() => { const b = new G(); b.cyl(0, 0, 0, 0.5, 0.12, rgb(cor), 24); return b.make(); })(), fixa: true }, ...ps.map(p => ({ ...p, esc: esc * 0.9 }))], h: 1.6 * esc, anim: ps.anim || null }; }
       else if (fig?.img) m = moeda(fig.img, cor);
       else if (e === cb?.ents?.[0] && e.img) m = moeda(e.img, cor);
       else if (e.retrato && e.retrato.img) m = moeda(e.retrato.img, cor);
@@ -6581,7 +6611,10 @@ const C3 = (() => {
         // sombra
         gl.depthMask(false); const sg = S.sombra || (() => { const q = new G(); for (let i = 0; i < 16; i++) { const a0 = i / 16 * 6.2832, a1 = (i + 1) / 16 * 6.2832; q.tri([0, 0.02, 0], [Math.cos(a0) * 0.55, 0.02, Math.sin(a0) * 0.55], [Math.cos(a1) * 0.55, 0.02, Math.sin(a1) * 0.55], [0, 0, 0], [0, 0, 0, 0.4]); } return (S.sombra = q.make()); })(); draw(sg, mul(VP, trans(px, 0, pz))); gl.depthMask(true);
         const flash = e.fx?.dano ? 0 : 0, sc = o.mod.partes.find(p => p.esc)?.esc || 1;
-        for (const p of o.mod.partes) {
+        let pm = null; const an = o.mod.anim;
+        if (an) { const atq = o.lunge ? (now - o.lunge.t) / 420 : -1, acao = atq >= 0 ? "atq" : andando ? "andar" : "parado", cl = an.achar(acao); pm = an.pose(cl, !cl || !cl.dur ? 0 : acao === "atq" ? Math.min(atq, 1) * cl.dur : (now / 1000) % cl.dur); }
+        for (const p0 of o.mod.partes) {
+          let p = p0; if (p0.sk && pm) { const st = (o.sb ||= new Map()); let x = st.get(p0); if (!x) st.set(p0, x = { buf: gl.createBuffer(), arr: new Float32Array(p0.sk.base.length) }); p0.sk.skinar(pm, x.arr); gl.bindBuffer(gl.ARRAY_BUFFER, x.buf); gl.bufferData(gl.ARRAY_BUFFER, x.arr, gl.DYNAMIC_DRAW); p = { ...p0, buf: x.buf }; }
           if (p.fixa) { draw(p, mul(VP, trans(px, 0, pz))); continue; }
           let ang = p.billboard ? Math.atan2(eye[0] - px, eye[2] - pz) : o.ang; const T = trans(px, bob + (p.off || 0) * 0, pz), Rm = rotY(ang), Sm = p.billboard ? scl(1.2, 1.2, 1.2) : scl((p.esc || 1) * 1.3, (p.esc || 1) * 1.3, (p.esc || 1) * 1.3);
           const mm = mul(T, mul(Rm, mul(Sm, trans(0, p.off || 0, 0)))); draw(p, mul(VP, mm), Rm, 0);
