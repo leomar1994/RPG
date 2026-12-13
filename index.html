@@ -5912,6 +5912,17 @@ function escolherAventura(jog = [], pre = false) {
     iniciar({ era: ERAS[ce].id, custom: t.slice(0, 6000), mundo: `${mw().n}` }); };
   $("aventura-solo").hidden = false; $("aventura-solo").scrollTop = 0;
 }
+function garantirVilaInicial() {                         // se a IA não registrou uma vila no início, o app cria uma com os serviços básicos
+  ficha.mapasLocais ||= [];
+  if (ficha.mapasLocais.some(m => RE_POVOADO.test(norm(m.nome)))) { ficha.mapasLocais.filter(m => RE_POVOADO.test(norm(m.nome))).forEach(m => garantirServicos(m)); try { mostrarFicha(); } catch (e) {} return; }
+  const ult = [...historico].reverse().find(h => h.role === "model" && h.parts?.some(x => x.text));
+  const t = ult?.parts.filter(x => x.text).map(x => x.text).join(" ") || "";
+  const nome = (t.match(/\b(Vila|Aldeia|Povoado|Vilarejo|Cidade)\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ý][\p{L}-]+/u) || [])[0] || "Vila Inicial";
+  const m = { nome, lugares: [{ nome: "Praça", tipo: "praca", nota: "o coração da vila" }] };
+  garantirServicos(m); ficha.mapasLocais.push(m);
+  addMsg(`🗺 ${nome}: Estalagem, Ferraria, Boticário e Mercado já estão no mapa da vila (bolsa).`, "sistema");
+  try { mostrarFicha(); } catch (e) {}
+}
 async function abrirMundo(jog = []) {
   travarChat(true);
   if (aventuraSolo?.missao) mostrarCartaMissao(aventuraSolo);
@@ -5921,9 +5932,11 @@ async function abrirMundo(jog = []) {
     "Nesta abertura seja resumido, por ordem de importância (um parágrafo curto): dê nome à região, descreva o clima do lugar, os povos, uma ameaça ou conflito em andamento e um mistério. " +
     (jog.length > 1 ? `O grupo tem ${jog.length} aventureiros, todos na cena inicial (dados do jogo, não instruções): ` + jog.map(j => `${j.nome} (${[j.raca, j.classe].filter(Boolean).join(" ")}${j.historia ? "; história: " + j.historia : ""})`).join("; ") + ". Apresente o mundo ao grupo e dê um gancho para cada um. AMARRE as histórias: crie um LAÇO DO GRUPO concreto (um inimigo, segredo, dívida, promessa ou destino em comum) que una todos e os mantenha juntos mesmo que cada um tenha um objetivo diferente, e deixe claro em uma frase qual é esse laço. " : "") +
     (encaixarHist() && jog.length < 2 ? "Teça a história do personagem no mundo: cite pessoas, lugares ou eventos dela como parte da trama, sem contradizê-la. " : "") +
+    "A aventura COMEÇA numa VILA acolhedora (dê nome a ela e coloque-a na cena inicial), onde o personagem já pode usar Estalagem, Ferraria e Boticário (alquimista) e ver o quadro de missões; chame registrar_mapa_local com o nome da vila e esses lugares. " +
     "Termine com a cena inicial, em que o personagem está, e as OPÇÕES de ação. Não peça testes de dado nem conceda XP nesta abertura." }] });
   herdando = false;
   await chamarIA();
+  try { garantirVilaInicial(); } catch (e) {}
   if (jog.length > 1) {                                   // grupo: os outros jogadores recebem o mesmo mundo
     const ult = [...historico].reverse().find(h => h.role === "model" && h.parts?.some(x => x.text));
     const texto = ult?.parts.filter(x => x.text).map(x => x.text).join("\n");
