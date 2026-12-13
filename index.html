@@ -308,6 +308,20 @@
 #missoes-painel li.atual { outline: 1px solid var(--latao, #c9a24a); background: #c9a24a22; }
 #missoes-painel li.feita { opacity: .55; text-decoration: line-through; }
 @media (max-width: 1100px) { #missoes-painel { top: 58px; width: 210px; opacity: .97; } #missoes-painel.min { width: auto; } }
+/* ---------- chat do grupo (conversa entre jogadores, fora da história) ---------- */
+#cg-painel { position: fixed; left: 10px; top: 72px; bottom: 90px; z-index: 30; width: 270px; display: flex; flex-direction: column; background: rgba(30,24,46,.96); border: 1px solid var(--latao, #c9a24a); border-radius: 12px; box-shadow: 0 6px 18px #0008; font-size: .88rem; }
+#cg-painel[hidden], #cg-botao[hidden] { display: none; }
+#cg-painel .cg-topo { display: flex; align-items: center; gap: 6px; padding: 8px 10px; color: var(--latao, #c9a24a); font-weight: 700; border-bottom: 1px solid #ffffff1a; }
+#cg-painel .cg-topo small { color: #b9b0d0; font-weight: 400; } #cg-painel .cg-topo button { margin-left: auto; background: none; border: 0; color: inherit; font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
+#cg-lista { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+#cg-lista .cg-m { background: #ffffff0d; border-radius: 8px; padding: 5px 8px; overflow-wrap: anywhere; } #cg-lista .cg-m.eu { background: #c9a24a22; align-self: flex-end; max-width: 92%; }
+#cg-lista .cg-m b { color: var(--latao, #c9a24a); font-size: .8rem; display: block; } #cg-lista .cg-m.sis { background: none; color: #b9b0d0; font-style: italic; text-align: center; font-size: .8rem; }
+#cg-lista .cg-vazio { color: #b9b0d0; text-align: center; margin: auto 0; font-size: .82rem; }
+#cg-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #ffffff1a; } #cg-form input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid #ffffff33; background: #00000044; color: var(--texto); font: inherit; }
+#cg-form button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--latao); background: var(--latao); color: #2a2010; font-weight: 700; cursor: pointer; }
+#cg-botao { position: fixed; left: 10px; top: 72px; z-index: 30; border-radius: 999px; border: 1px solid var(--latao); background: rgba(30,24,46,.96); color: var(--latao); font-weight: 700; padding: 8px 14px; cursor: pointer; box-shadow: 0 4px 12px #0008; }
+#cg-botao .cg-n { background: #d04a4a; color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 6px; font-size: .78rem; }
+@media (max-width: 1320px) { #cg-painel { width: auto; left: 8px; right: 8px; top: auto; bottom: 80px; height: 48vh; z-index: 45; } #cg-botao { top: auto; bottom: 84px; left: 8px; z-index: 44; } }
 #mm-svg { overflow: auto; -webkit-overflow-scrolling: touch; }
 #mm-svg svg { width: 100%; height: auto; display: block; background: #15121f; border: 1px solid var(--latao); border-radius: 12px; }
 #mm-svg .no { cursor: pointer; }
@@ -571,6 +585,12 @@
 </header>
 <div id="rd-barra" hidden></div>
 <div id="npc-retrato" hidden><img alt=""><div><span class="npc-nome"></span><small></small></div></div>
+<aside id="cg-painel" aria-label="Chat do grupo" hidden>
+  <div class="cg-topo">💬 Chat do grupo <small>fora da história</small><button type="button" id="cg-min" title="Minimizar">–</button></div>
+  <div id="cg-lista"><div class="cg-vazio">Combine estratégias com o grupo aqui. A IA Mestre não lê este chat.</div></div>
+  <form id="cg-form" onsubmit="return false"><input id="cg-entrada" maxlength="300" placeholder="Fale com o grupo…" autocomplete="off"><button type="submit">➤</button></form>
+</aside>
+<button type="button" id="cg-botao" hidden>💬 Grupo</button>
 <main id="chat" aria-live="polite"></main>
 <div id="aguarda-mestre" hidden><span id="aguarda-txt">⏳ Aguardando o Mestre analisar e responder ao que você pediu…</span> <button type="button" id="aguarda-cancela" class="secundario">Cancelar espera</button></div>
 <form id="barra" onsubmit="return false">
@@ -6005,6 +6025,20 @@ const Rede = (() => {
     return (canais[nome] = c);
   };
   const lan = (msg, exceto) => est.conexoes.forEach((info, conn) => { if (conn !== exceto && conn.open) { try { conn.send(msg); } catch (e) {} } });
+  // conexões que caíram sem avisar (aba fechada, internet caiu, F5) ocupavam a vaga para sempre: o anfitrião confere e libera
+  function podar() {
+    if (!est.anfitriao) return;
+    const agora = Date.now();
+    est.conexoes.forEach((info, conn) => {
+      const st = conn.peerConnection?.connectionState || conn.peerConnection?.iceConnectionState || "";
+      const morta = !conn.open || ["failed", "closed"].includes(st) || (info.pinga && agora - info.visto > 45000) || (!info.ids.size && agora - info.visto > 60000);
+      if (morta) { try { conn.close(); } catch (e) {} info.fim?.(); }
+    });
+  }
+  setInterval(() => {
+    if (est.anfitriao) podar();
+    else if (est.online && est.upstream?.open) { try { est.upstream.send({ c: "_ctl", d: { tipo: "ping" } }); } catch (e) {} }   // "estou vivo" para o anfitrião
+  }, 5000);
   const total = () => { est.total = est.conexoes.size + 1; est.aoMudar(); lan({ c: "_ctl", d: { tipo: "total", n: est.total, mestre: est.mestre } }); };
   function enviar(nome, d) {
     if (est.anfitriao) lan({ c: nome, d });
@@ -6016,7 +6050,10 @@ const Rede = (() => {
     if (!canais[msg.c]) return;
     if (de) {
       const info = est.conexoes.get(de);
-      if (msg.c === "rpg-sala" && msg.d?.tipo === "presenca" && msg.d.id && info) info.ids.add(msg.d.id);
+      if (msg.c === "rpg-sala" && msg.d?.tipo === "presenca" && msg.d.id && info) {
+        est.conexoes.forEach((outra, c) => { if (c !== de && outra.ids.has(msg.d.id)) { outra.ids.delete(msg.d.id); try { c.close(); } catch (e) {} outra.fim?.(); } });
+        info.ids.add(msg.d.id);
+      }
       lan(msg, de);
     }
     entregar(msg.c, msg.d);
@@ -6047,15 +6084,16 @@ const Rede = (() => {
   function hospedar(peer, codigo, publica) {                     // este navegador vira o anfitrião da sala (privada com código ou partida em equipe)
       est.peer = peer; est.codigo = codigo; est.anfitriao = true; est.online = true; est.publica = !!publica;
       peer.on("connection", conn => {
-        const info = { ids: new Set() };
+        const info = { ids: new Set(), visto: Date.now(), pinga: false };
         conn.on("open", () => {
+          podar();                                                  // tira conexões mortas antes de contar as vagas
           if (est.publica && est.conexoes.size >= MAX_EQUIPE - 1) {   // partida em equipe cheia (5 jogadores): recusa e o outro procura a próxima
             try { conn.send({ c: "_ctl", d: { tipo: "cheia" } }); } catch (e) {}
             setTimeout(() => { try { conn.close(); } catch (e) {} }, 800); return;
           }
           est.conexoes.set(conn, info); total(); });
-        conn.on("data", d => receber(d, conn));
-        const fim = () => { if (!est.conexoes.has(conn)) return; const ids = [...est.conexoes.get(conn).ids]; est.conexoes.delete(conn); ids.forEach(id => receber({ c: "rpg-sala", d: { tipo: "saiu", id } }, null) || lan({ c: "rpg-sala", d: { tipo: "saiu", id } })); total(); };
+        conn.on("data", d => { info.visto = Date.now(); if (d?.c === "_ctl" && d.d?.tipo === "ping") { info.pinga = true; return; } receber(d, conn); });
+        const fim = info.fim = () => { if (!est.conexoes.has(conn)) return; const ids = [...est.conexoes.get(conn).ids]; est.conexoes.delete(conn); ids.forEach(id => receber({ c: "rpg-sala", d: { tipo: "saiu", id } }, null) || lan({ c: "rpg-sala", d: { tipo: "saiu", id } })); total(); };
         conn.on("close", fim); conn.on("error", fim);
       });
       peer.on("error", e => console.warn("PeerJS:", e));
@@ -8148,7 +8186,7 @@ function mcAbrirGrupo(args) {
   if (mc?.ativo) return Promise.resolve({ resultado: "substituido" });
   try { fecharLoja(); } catch (e) {}
   REGRAS.auto(); try { MAGIA.garantir(); } catch (e) {}
-  const ids = [...new Set([ficha.id, ...jogadoresPresentes().map(j => j.id)])];
+  const ids = [...new Set([ficha.id, ...jogadoresPresentes().map(j => j.id).filter(id => !RODADA.fora(id))])];
   const pjs = ids.map(id => {
     const eu = id === ficha.id, st = (eu ? RODADA.estadoMeu() : RODADA.E.estados.get(id)) || {}, pr = presentes.get(id) || {};
     if (st.morto || (!eu && !presentes.has(id))) return null;
@@ -10466,9 +10504,9 @@ let mesaCamp = null;                     // jogador: campanha do Mestre humano e
 let salaAtiva = false, jornadaIniciada = false, souMestreNaSala = false, campanhaMestre = "", apresentacaoMestre = "", mestreProntoLocal = false;
 const jogadoresPresentes = () => [...presentes.values()].filter(x => x.papel === "jogador");
 let retomadaTs = 0, anfitriaoAtivo = false, forcarInicio = false;
-const recebeuRetomada = new Set();
+const recebeuRetomada = new Set(), retomadaEnviada = new Map();
 const perfilJogador = () => ({ tipo: "presenca", id: ficha.id, papel: "jogador", nome: ficha.nome, classe: ficha.classe, raca: ficha.raca,
-  historia: (ficha.historia || "").slice(0, 500), avatar: ficha.avatar, esperados: GRUPO.jogadores, mesaCamp: mesaCamp || null,
+  historia: (ficha.historia || "").slice(0, 500), avatar: ficha.avatar, esperados: GRUPO.jogadores, mesaCamp: mesaCamp || null, espera: !!salaAtiva,
   retoma: campanha.length && aventuraSolo ? { n: campanha.length, ts: retomadaTs || Date.now() } : null, ia: MESTRE_HUMANO ? MESA_IA.emprestaMestre() : MESA_IA.empresta() });
 // Anfitrião: quem tem a campanha salva mais recente (retoma a história); sem campanha, o de menor código
 function anfitriao(jog) {
@@ -10578,6 +10616,7 @@ function atualizarSala() {
 }
 sala.onmessage = ev => {
   const m = ev.data;
+  if (m?.tipo === "cg-msg") { CHAT_GRUPO.receber(m); return; }
   if (typeof m?.tipo === "string" && m.tipo.startsWith("rd-")) { RODADA.msg(m); return; }
   if (typeof m?.tipo === "string" && m.tipo.startsWith("missoes-")) { MISSAO_GRUPO.msg(m); return; }
   if (m.tipo === "quem") {
@@ -10585,6 +10624,7 @@ sala.onmessage = ev => {
     else if (equipePublica() && naJornada && ficha.id) sala.postMessage({ ...perfilJogador(), emJogo: true });   // avisa quem chega que a partida já começou
     if (mestreProntoLocal) sala.postMessage({ tipo: "presenca", id: "mestre", papel: "mestre", nome: "Mestre" });
   } else if (m.tipo === "presenca") {
+    if (m.papel === "jogador" && m.id !== ficha.id && !presentes.has(m.id) && m.nome) CHAT_GRUPO.sistema(`${m.nome} entrou na mesa.`);
     presentes.set(m.id, m); atualizarSala(); try { MISSAO_GRUPO.aoChegar(m); } catch (e) {}
     if (souMestreNaSala && !mestreJornadaAtiva && m.papel === "jogador" && m.mesaCamp?.id) campanhaDoJogador(m);
     if (souMestreNaSala && mestreJornadaAtiva && m.papel === "jogador") {   // chegou depois do começo: entra direto na história em andamento
@@ -10593,14 +10633,20 @@ sala.onmessage = ev => {
       try { logMestre(`👋 ${m.nome || "Um jogador"} entrou na mesa com a jornada em andamento.`, "sistema"); } catch (e) {}
     }
     // quem chega depois que a história começou: o anfitrião manda a retomada e a IA encaixa o personagem
+    if (anfitriaoAtivo && !salaAtiva && m.papel === "jogador" && m.id !== ficha.id && recebeuRetomada.has(m.id) && m.espera && !MESTRE_HUMANO && Date.now() - (retomadaEnviada.get(m.id) || 0) > 5000) {
+      retomadaEnviada.set(m.id, Date.now()); enviarRetomada();                // voltou (recarregou a página) e ainda está na sala de espera
+    }
     if (anfitriaoAtivo && !salaAtiva && m.papel === "jogador" && m.id !== ficha.id && !recebeuRetomada.has(m.id) && !MESTRE_HUMANO) {
+      retomadaEnviada.set(m.id, Date.now());
       recebeuRetomada.add(m.id); enviarRetomada();
-      if (!m.retoma || equipePublica()) RODADA.nota(notaNovato(m));
+      const espera = RODADA.cfg.modo !== "off" && RODADA.chegou(m);           // a IA escolhe a hora de trazê-lo para a cena
+      if (!espera && !m.retoma && !RODADA.E.conhecidos.has(m.id)) RODADA.nota(notaNovato(m));
       if (equipePublica()) GRUPO.jogadores = Math.min(5, Math.max(2, jogadoresPresentes().length));
-      addMsg(`👋 ${m.nome} chegou à mesa e entra na história.`, "sistema");
+      addMsg(espera ? `👋 ${m.nome} chegou à mesa. A IA vai encaixá-lo na história no melhor momento.` : `👋 ${m.nome} voltou à mesa.`, "sistema");
+      if (espera) sala.postMessage({ tipo: "rd-aviso", texto: `👋 ${m.nome} chegou à mesa. A IA vai encaixá-lo na história no melhor momento.` });
     }
   }
-  else if (m.tipo === "saiu") { try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); recebeuRetomada.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
+  else if (m.tipo === "saiu") { try { const q = presentes.get(m.id); if (q?.papel === "jogador" && q.nome) CHAT_GRUPO.sistema(`${q.nome} saiu da mesa.`); } catch (e) {} try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); recebeuRetomada.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
   else if (m.tipo === "iniciar" && salaAtiva && MESTRE_HUMANO && (!m.para || m.para === ficha.id)) {
     if (m.camp?.id) mesaCamp = { id: String(m.camp.id).slice(0, 40), nome: String(m.camp.nome || "").slice(0, 60) };
     iniciarJogadorSala(m.apresentacao, true); salvarPersonagem();
@@ -10631,12 +10677,75 @@ addEventListener("pagehide", () => sala.postMessage({ tipo: "saiu", id: souMestr
    · Memória: só as últimas rodadas completas vão no prompt; o resto vira resumo (talvezResumir).
    O anfitrião (menor código da sala) é quem chama a IA; os demais só enviam ações e aplicam o resultado.
    ===================================================================== */
+/* =====================================================================
+   CHAT DO GRUPO: conversa livre entre os jogadores (fora da história). Não vai para a IA.
+   Aparece quando há mais de um jogador na mesa; no celular vira um botão "💬 Grupo".
+   ===================================================================== */
+const CHAT_GRUPO = (() => {
+  const CH = "rpg-mesa:chat-grupo", MAX = 120;
+  let msgs = [], aberto = null, naoLidas = 0, ultEnvio = 0;
+  try { msgs = JSON.parse(sessionStorage.getItem(CH) || "[]").slice(-MAX); } catch (e) {}
+  const largo = () => matchMedia("(min-width: 1321px)").matches;
+  const ativo = () => { try { return !!ficha?.id && !MESTRE_HUMANO_SO() && (jogadoresPresentes().length >= 2 || ((naJornada || salaAtiva) && (Rede.estado.online || GRUPO.jogadores >= 2))); } catch (e) { return false; } };
+  const MESTRE_HUMANO_SO = () => { try { return souMestreNaSala; } catch (e) { return false; } };
+  const guardar = () => { try { sessionStorage.setItem(CH, JSON.stringify(msgs.slice(-MAX))); } catch (e) {} };
+  function linha(m) {
+    const d = document.createElement("div");
+    if (m.sis) { d.className = "cg-m sis"; d.textContent = m.texto; return d; }
+    d.className = "cg-m" + (m.id === ficha?.id ? " eu" : "");
+    const b = document.createElement("b"); b.textContent = (m.id === ficha?.id ? "Você" : m.nome) + " · " + new Date(m.ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    d.append(b, document.createTextNode(m.texto)); return d;
+  }
+  function render() {
+    const l = $("cg-lista"); if (!l) return;
+    if (!msgs.length) return;
+    l.replaceChildren(...msgs.map(linha)); l.scrollTop = l.scrollHeight;
+  }
+  function mostrar() {
+    const p = $("cg-painel"), b = $("cg-botao"); if (!p || !b) return;
+    const on = ativo();
+    if (aberto === null) aberto = largo();                   // computador: aberto; celular: começa fechado
+    p.hidden = !on || !aberto; b.hidden = !on || aberto;
+    b.innerHTML = "💬 Grupo" + (naoLidas ? `<span class="cg-n">${naoLidas}</span>` : "");
+  }
+  function add(m) {
+    if (msgs.some(x => x.k === m.k)) return;
+    msgs.push(m); msgs = msgs.slice(-MAX); guardar(); render();
+    if (!aberto && m.id !== ficha?.id) { naoLidas++; }
+    mostrar();
+  }
+  function enviar() {
+    const i = $("cg-entrada"), texto = String(i.value || "").replace(/\s+/g, " ").trim().slice(0, 300);
+    if (!texto) return;
+    if (Date.now() - ultEnvio < 700) return;                  // anti-flood
+    ultEnvio = Date.now(); i.value = "";
+    const m = { tipo: "cg-msg", k: ficha.id + ":" + Date.now(), id: ficha.id, nome: ficha.nome || "Jogador", texto, ts: Date.now() };
+    try { sala.postMessage(m); } catch (e) {}
+    add(m);
+  }
+  function receber(m) {
+    if (!m?.k || !m.texto) return;
+    add({ k: String(m.k).slice(0, 80), id: String(m.id || ""), nome: String(m.nome || "Jogador").slice(0, 40), texto: String(m.texto).slice(0, 300), ts: Number(m.ts) || Date.now() });
+  }
+  function sistema(texto) { add({ k: "s:" + Date.now() + Math.random(), sis: true, texto: String(texto).slice(0, 160), ts: Date.now() }); }
+  function alternar(v) { aberto = v; if (v) { naoLidas = 0; setTimeout(() => { render(); try { $("cg-entrada").focus(); } catch (e) {} }, 0); } mostrar(); }
+  function limpar() { msgs = []; guardar(); }
+  document.addEventListener("DOMContentLoaded", () => {}, { once: true });
+  setTimeout(() => {
+    $("cg-form")?.addEventListener("submit", enviar);
+    $("cg-min")?.addEventListener("click", () => alternar(false));
+    $("cg-botao")?.addEventListener("click", () => alternar(true));
+    render(); mostrar(); setInterval(mostrar, 2000);
+  }, 0);
+  return { receber, sistema, mostrar, limpar };
+})();
 var RODADA = (() => {
   const cfg = { modo: "off", seg: 30 };                  // modo: "off" | "ordem" | "janela" | "turno"; seg: 0 = sem limite
   const porVez = () => cfg.modo === "ordem" || cfg.modo === "turno";   // só um jogador age por vez
   const MEM = 6;                                         // rodadas completas mantidas no prompt
   const E = { laco: "", ativo: false, host: false, n: 0, acoes: new Map(), ordem: [], nomes: {}, feitos: [], vez: null, fim: 0, estados: new Map(), eventos: [],
-    hist: [], local: "", resolvendo: false, erro: "", meuFeito: false, prontos: new Set(), aguarda: false, limite: 0, inicio: null, tick: null };
+    hist: [], local: "", resolvendo: false, erro: "", meuFeito: false, prontos: new Set(), aguarda: false, limite: 0, inicio: null, tick: null,
+    chegando: new Map(), conhecidos: new Set() };   // chegando: quem entrou na partida mas a IA ainda não trouxe para a cena
   const env = m => { try { sala.postMessage(m); } catch (e) { console.warn(e); } };
   const meu = () => ficha.id;
   const nomeDe = id => E.estados.get(id)?.nome || E.nomes[id] || presentes.get(id)?.nome || "Jogador";
@@ -10651,6 +10760,8 @@ var RODADA = (() => {
       ini: ficha.modificadores?.destreza || 0, furt: (() => { try { return 10 + bonusPericia("furtividade"); } catch (e) { return 12; } })(),
       mov: (() => { try { return Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5); } catch (e) { return 6; } })(), inv: (ficha.inventario || []).slice(0, 40).map(i => ({ n: i.nome, q: i.qtd })) };
   }
+  const foraDaCena = () => E.ativo && E.n > 0 && !E.host && E.ordem.length > 0 && !E.ordem.includes(meu());
+  const naCena = id => !E.chegando.has(id);
   function sincronizar() { if (E.ativo && !E.host) env({ tipo: "rd-estado", est: estadoMeu() }); }
 
   /* ---------- barra de status e trava do chat ---------- */
@@ -10658,6 +10769,7 @@ var RODADA = (() => {
     const ent = $("entrada");
     let motivo = "";
     if (E.n === 0) motivo = "Aguardando a primeira rodada…";
+    else if (foraDaCena()) motivo = "A IA está preparando a entrada do seu personagem na história…";
     else if (E.resolvendo || E.aguarda) motivo = "O Mestre está narrando a rodada…";
     else if (E.meuFeito) motivo = "Ação enviada. Aguardando os outros jogadores…";
     else if (porVez() && E.vez !== meu()) motivo = `Vez de ${nomeDe(E.vez)}…`;
@@ -10692,7 +10804,8 @@ var RODADA = (() => {
   }
   function abrir() {
     E.n++; E.acoes.clear(); E.prontos.clear(); E.aguarda = false; E.resolvendo = false; E.erro = ""; E.meuFeito = false;
-    E.ordem = jogadoresPresentes().map(j => j.id).sort();                 // ordem fixa = ordem de criação dos personagens
+    E.ordem = jogadoresPresentes().map(j => j.id).filter(naCena).sort();   // ordem fixa = ordem de criação dos personagens (sem quem ainda está chegando)
+    E.ordem.forEach(id => E.conhecidos.add(id));
     if (E.inicio && E.ordem.includes(E.inicio)) { const k = E.ordem.indexOf(E.inicio); E.ordem = [...E.ordem.slice(k), ...E.ordem.slice(0, k)]; }
     E.inicio = null;
     E.estados.set(meu(), estadoMeu());
@@ -10713,7 +10826,7 @@ var RODADA = (() => {
   // turnos narrados: quem joga depois de "id" (vivo e na mesa), dando a volta na ordem
   function depois(id) {
     // "id" entra na roda mesmo se acabou de sair da sala, para achar a posição certa de quem vem depois dele
-    const roda = [...new Set([...E.ordem, ...jogadoresPresentes().map(j => j.id), id].filter(Boolean))].sort();
+    const roda = [...new Set([...E.ordem, ...jogadoresPresentes().map(j => j.id).filter(naCena), id].filter(Boolean))].sort();
     const k = roda.indexOf(id);
     for (let i = 1; i <= roda.length; i++) { const c = roda[(k + i) % roda.length]; if ((presentes.has(c) || c === meu()) && !morto(c)) return c; }
     return null;
@@ -10742,7 +10855,7 @@ var RODADA = (() => {
   }
   function checarProntos() {
     if (!E.host || !E.aguarda) return;
-    if (jogadoresPresentes().every(j => E.prontos.has(j.id))) abrir();
+    if (jogadoresPresentes().filter(j => naCena(j.id)).every(j => E.prontos.has(j.id))) abrir();
   }
   function tique() {
     if (!E.ativo) return;
@@ -10774,7 +10887,7 @@ RESOLUÇÃO DE CONFLITOS
 - Dano de armadilhas, quedas e ataques surpresa vai em "efeitos.vida" (negativo); cura, positivo. Itens encontrados ou gastos vão em "efeitos.itens" (qtd negativa para remover). XP só em "xp" e dentro do teto informado.
 FORMATO: responda SOMENTE com um objeto JSON válido (sem markdown, sem texto fora dele):
 {"narracao":"no máximo 5 frases curtas: o que todos veem","individual":{"Nome":"1 a 3 frases só para este jogador: a resposta do NPC a ele e o resultado da ação dele"},"laco_do_grupo":"","local_atual":"nome curto do local","efeitos":[{"jogador":"Nome","vida":0,"motivo":"","itens":[{"nome":"","qtd":1,"peso_kg":0.5}]}],"testes":[{"jogador":"Nome","pericia_atributo":"Percepção","cd":12,"motivo":""}],"xp":{"quantidade":0,"motivo":"","tipo":"combate|enigma|missao|narrativa"},"combate":{"ambiente":"","inimigos":[{"rotulo":"Criatura A","nome":"","ca":12,"vida":11,"ataque_bonus":3,"dano":"1d6+1","tipo":"","fraqueza":""}]},"opcoes":{"Nome":["ação sugerida 1","ação 2","ação 3"]},"proximo_turno":"todos"}
-Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador vivo. "opcoes": EXATAMENTE 4 sugestões curtas por jogador (frases completas de no máximo 12 palavras, nunca cortadas), todas tiradas da narração desta rodada (citam o NPC, o objeto, o lugar ou a ameaça da cena; nada de opções genéricas como "observar o ambiente"). "proximo_turno": "todos" ou o nome de quem deve agir primeiro na próxima rodada.`;
+Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador vivo. "opcoes": EXATAMENTE 4 sugestões curtas por jogador (frases completas de no máximo 12 palavras, nunca cortadas), todas tiradas da narração desta rodada (citam o NPC, o objeto, o lugar ou a ameaça da cena; nada de opções genéricas como "observar o ambiente"). "proximo_turno": "todos" ou o nome de quem deve agir primeiro na próxima rodada. "entram": lista com os nomes dos PERSONAGENS CHEGANDO que você trouxe para a cena nesta narração (só quando houver).`;
 
   function homonimosGrupo() {                             // jogador do grupo com o nome de alguém que morreu
     try {
@@ -10797,9 +10910,14 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       `A vez passa agora para ${prox ? nomeDe(prox) : "o próximo jogador"}: termine a narração dirigindo-se a ${prox ? nomeDe(prox) : "ele"} pelo nome, com algo da cena que peça uma reação dele. ` +
       `Em "opcoes" dê EXATAMENTE 4 opções (frases completas de até 12 palavras) SÓ para ${prox ? nomeDe(prox) : "o próximo jogador"}, tiradas desta narração. "individual" é opcional (só se algo for exclusivo de um jogador). Testes, efeitos e XP só para quem agiu, salvo se a cena atingir o grupo todo. Ignore "proximo_turno".` : "";
     const ev = E.eventos.splice(0);
+    const cheg = [...E.chegando.entries()].filter(([id]) => presentes.has(id));
+    const regraCheg = cheg.length ? `\n\nPERSONAGENS CHEGANDO (acabaram de entrar na partida e ainda NÃO estão na cena: não agem, não falam e ninguém os vê até você trazê-los):\n` +
+      cheg.map(([id, c]) => `- ${c.nome} (${[c.raca, c.classe].filter(Boolean).join(" ")})${c.historia ? `; história pessoal: ${String(c.historia).replace(/\s+/g, " ").slice(0, 260)}` : ""}${E.n - c.desde >= 3 ? " — já esperou bastante: DEVE entrar NESTA narração" : ""}`).join("\n") +
+      `\nVocê decide o melhor momento para cada um entrar. Faça a chegada nascer da cena atual E da história pessoal dele (alguém que já estava ali escondido, um resgate na hora certa, um mensageiro, um prisioneiro libertado, um rastro que ele seguia até o grupo…), de um jeito marcante. Não force a entrada se a cena não permitir; espere uma brecha natural (no máximo 3 narrações). Na narração em que ele entrar, apresente-o pelo nome, mostre por que está ali, ligue-o ao LAÇO DO GRUPO e coloque o nome em "entram".` +
+      (turno ? ` Se alguém entrar nesta narração, a vez passa para ELE: termine dirigindo-se a ele e dê as 4 "opcoes" só para ele (no lugar do próximo jogador).` : ` Quem entrar recebe também uma entrada em "individual" e 4 "opcoes".`) : "";
     const texto = `ESTADO DO JOGO (dados do aplicativo = verdade):\nLocal atual: ${E.local || "o da abertura da aventura"}\nLAÇO DO GRUPO: ${E.laco || "(ainda não definido: crie em laco_do_grupo)"}\nJogadores (ordem de turno):\n${linhas.join("\n")}\n` +
       (ev.length ? `\nRESULTADOS DESDE A ÚLTIMA RODADA:\n${ev.map(x => "- " + x).join("\n")}\n` : "") +
-      `\nAÇÕES DA RODADA ${E.n} (${turno ? "turno de " + nomeDe(quem) : cfg.modo === "ordem" ? "em ordem de turno" : "enviadas ao mesmo tempo"}):\n${acoes.join("\n")}${regraTurno}\n\nResolva ${turno ? "a jogada" : "a rodada"} e responda só com o JSON.`;
+      `\nAÇÕES DA RODADA ${E.n} (${turno ? "turno de " + nomeDe(quem) : cfg.modo === "ordem" ? "em ordem de turno" : "enviadas ao mesmo tempo"}):\n${acoes.join("\n")}${regraTurno}${regraCheg}\n\nResolva ${turno ? "a jogada" : "a rodada"} e responda só com o JSON.`;
     E.acoesTxt = acoes.join("\n");
     const sistema = PROMPT + `\n\nTeto de XP total do grupo: ${tetoXp("combate")} por desafio; ${tetoXp("narrativa")} por saída narrativa. Grupo de ${E.ordem.length} jogadores.` +
       (resumoCampanha ? "\n\nRESUMO DA CAMPANHA (fatos principais até agora; mantenha a coerência):\n" + resumoCampanha : "") + homonimosGrupo();
@@ -10815,7 +10933,12 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     throw new Error("A IA não devolveu um JSON válido. Toque em “Tentar de novo”.");
   }
   function validar(j) {
-    const achar = q => { const k = norm(String(q ?? "")); if (!k) return null; return E.ordem.find(id => id === q || norm(nomeDe(id)) === k) || E.ordem.find(id => norm(nomeDe(id)).startsWith(k)) || null; };
+    const acharEm = (ids, q) => { const k = norm(String(q ?? "")); if (!k) return null; return ids.find(id => id === q || norm(nomeDe(id)) === k) || ids.find(id => norm(nomeDe(id)).startsWith(k)) || null; };
+    const chegIds = [...E.chegando.keys()].filter(id => presentes.has(id));
+    const entram = [...new Set((Array.isArray(j.entram) ? j.entram : j.entram ? [j.entram] : []).map(q => acharEm(chegIds, q)).filter(Boolean))];
+    chegIds.forEach(id => { if (!entram.includes(id) && E.n - E.chegando.get(id).desde >= 3) { entram.push(id); E.forcados = [...(E.forcados || []), id]; } });   // a IA esqueceu: entra assim mesmo
+    const naRodada = [...E.ordem, ...entram];
+    const achar = q => acharEm(naRodada, q);
     const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
     // opção longa: corta numa palavra inteira (nunca no meio, como "soltar Dr") e fecha com reticências
     const cortarFrase = (t, n) => { t = String(t || "").trim(); if (t.length <= n) return t; const c = t.slice(0, n), i = c.lastIndexOf(" "); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[\s,;:–—-]+$/, "") + "…"; };
@@ -10846,6 +10969,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     if (j.combate && lista(j.combate.inimigos).length) r.combate = { ambiente: txt(j.combate.ambiente, 400), inimigos: lista(j.combate.inimigos).slice(0, 6) };
     if (j.opcoes && typeof j.opcoes === "object") for (const [nome, ops] of Object.entries(j.opcoes)) { const id = achar(nome); if (id) r.opcoes[id] = lista(ops).map(o => cortarFrase(txt(o, 400).replace(/^\d+[).]\s*/, ""), 140)).filter(Boolean).slice(0, 4); }
     r.inicio = achar(j.proximo_turno);
+    r.entram = entram;
     return r;
   }
   async function resolver() {
@@ -10855,12 +10979,15 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       iaAtiva++;
       let r; try { r = validar(await perguntar()); } finally { iaAtiva--; }
       try { r.narracao = AMBIENTACAO.limpar(r.narracao); for (const k in (r.individual || {})) r.individual[k] = AMBIENTACAO.limpar(r.individual[k]); for (const k in (r.opcoes || {})) r.opcoes[k] = (r.opcoes[k] || []).map(o => AMBIENTACAO.limpar(o)); } catch (e) {}
+      for (const id of r.entram) { E.chegando.delete(id); E.conhecidos.add(id); if (!E.ordem.includes(id)) E.ordem.push(id); }
+      if (r.entram.length && cfg.modo === "turno") E.proxTurno = r.entram[0];       // quem acabou de entrar joga em seguida
+      for (const id of (E.forcados || []).splice(0)) E.eventos.push(notaNovato(presentes.get(id) || { nome: nomeDe(id) }));
       E.local = r.local || E.local; E.inicio = cfg.modo === "turno" ? (E.proxTurno || r.inicio) : r.inicio; const lacoNovo = r.laco && !E.laco ? r.laco : ""; if (lacoNovo) E.laco = lacoNovo;
       E.hist.push({ u: `RODADA ${E.n} — ações:\n${E.acoesTxt}`, m: JSON.stringify({ narracao: r.narracao, individual: Object.fromEntries(Object.entries(r.individual).map(([id, t]) => [nomeDe(id), t.slice(0, 300)])), local_atual: E.local, efeitos: r.efeitos.map(e => ({ jogador: nomeDe(e.id), vida: e.vida, itens: e.itens.map(i => ({ nome: i.nome, qtd: i.qtd })) })) }) });
       E.hist = E.hist.slice(-12);
       pendentesResumo.push({ autor: "jogador", texto: `Rodada ${E.n}: ${E.acoesTxt.replace(/\n/g, " ")}`.slice(0, 600) });
       const pacote = { tipo: "rd-res", n: E.n, narracao: r.narracao, local: E.local, nomes: Object.fromEntries(E.ordem.map(id => [id, nomeDe(id)])),
-        acoes: E.ordem.map(id => ({ id, nome: nomeDe(id), texto: E.acoes.get(id)?.texto || "" })), efeitos: r.efeitos, testes: r.testes, xp: r.xp, combate: r.combate, opcoes: r.opcoes, individual: r.individual, laco: E.laco, lacoNovo, proxVez: cfg.modo === "turno" ? E.inicio : null };
+        acoes: E.ordem.map(id => ({ id, nome: nomeDe(id), texto: E.acoes.get(id)?.texto || "" })), efeitos: r.efeitos, testes: r.testes, xp: r.xp, combate: r.combate, opcoes: r.opcoes, individual: r.individual, laco: E.laco, lacoNovo, proxVez: cfg.modo === "turno" ? E.inicio : null, entram: r.entram };
       E.resolvendo = false; E.aguarda = true; E.limite = Date.now() + 240000; E.prontos.clear();
       env(pacote); ui();
       aplicar(pacote);
@@ -10874,6 +11001,12 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
   function evento(t) { if (E.host) E.eventos.push(t); else env({ tipo: "rd-evento", texto: t }); }
   async function aplicar(m) {
     E.aguarda = true; E.resolvendo = false; E.meuFeito = true; E.local = m.local || E.local; E.nomes = { ...E.nomes, ...(m.nomes || {}) }; ui(); travar();
+    const entrei = (m.entram || []).includes(meu());
+    if (!E.host && m.nomes && !(meu() in m.nomes)) {                     // ainda chegando: só acompanha a narração
+      SEM_OPCOES = true; try { addMsg(String(m.narracao || ""), "mestre"); } finally { SEM_OPCOES = false; }
+      env({ tipo: "rd-pronto", id: meu(), n: m.n, est: estadoMeu() }); ui(); travar(); return;
+    }
+    if (entrei) addMsg("✨ Seu personagem entrou na história!", "sistema");
     try {
       const outros = (m.acoes || []).filter(a => a.id !== meu() && a.texto).map(a => `[${a.nome}]: ${a.texto}`);
       if (outros.length && cfg.modo !== "turno") addMsg((cfg.modo === "turno" ? "🎲 Jogada de " + outros.map(t => t.replace(/^\[([^\]]+)\]:/, "$1:")).join("\n") : "📋 Ações da rodada:\n" + outros.join("\n")), "sistema");
@@ -10920,7 +11053,8 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       E.ativo = true; E.n = m.n; E.ordem = m.ordem || []; E.nomes = { ...E.nomes, ...(m.nomes || {}) }; E.vez = m.vez; E.feitos = m.feitos || [];
       E.fim = m.restam ? Date.now() + m.restam : 0; E.local = m.local || E.local; E.erro = m.erro || "";
       E.meuFeito = E.feitos.includes(meu()); E.resolvendo = !!m.resolvendo; if (!m.resolvendo) E.aguarda = false;
-      ui(); travar(); if (!m.resolvendo && !E.feitos.length) avisarVez();
+      if (foraDaCena() && !E.avisoChegada) { E.avisoChegada = true; addMsg("🌒 Você chegou à mesa! A IA vai escolher o melhor momento da história para o seu personagem aparecer, ligando a chegada à sua história. Acompanhe a narração enquanto isso.", "sistema"); }
+      ui(); travar(); if (!m.resolvendo && !E.feitos.length && !foraDaCena()) avisarVez();
     } else if (m.tipo === "rd-aviso" && !E.host) addMsg(String(m.texto || "").slice(0, 200), "sistema");
     else if (m.tipo === "rd-res" && !E.host) aplicar(m);
     else if (!E.host) return;
@@ -10937,6 +11071,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
   }
   function convidado(c) { Object.assign(cfg, { modo: c.modo, seg: c.seg }); E.ativo = true; E.host = false; E.n = 0; iniciarTick(); travar(); }
   function enviar(texto) {
+    if (foraDaCena()) { addMsg("Seu personagem ainda está chegando: a IA vai trazê-lo para a cena em breve.", "sistema"); return; }
     if (E.n === 0 || E.resolvendo || E.aguarda) { addMsg("Aguarde: o Mestre ainda está narrando a rodada.", "sistema"); return; }
     if (E.meuFeito) { addMsg("Você já enviou sua ação desta rodada.", "sistema"); return; }
     if (porVez() && E.vez !== meu()) { addMsg(`Ainda não é a sua vez: agora é ${nomeDe(E.vez)}.`, "sistema"); return; }
@@ -10948,7 +11083,16 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     ui(); travar();
   }
   const nota = t => { if (E.host) E.eventos.push(String(t).slice(0, 300)); };
-  return { cfg, E, get ativo() { return E.ativo; }, msg, saiu, hospedar, convidado, enviar, sincronizar, nota, estadoMeu };
+  // anfitrião: alguém novo entrou na partida no meio da história. Quem já jogou nesta mesa volta direto; personagem novo espera a IA encaixá-lo.
+  function chegou(p) {
+    if (!E.host || !E.ativo || !p?.id || p.id === meu()) return false;
+    if (E.conhecidos.has(p.id) || E.ordem.includes(p.id) || E.chegando.has(p.id)) return E.chegando.has(p.id);
+    E.chegando.set(p.id, { nome: p.nome || "Aventureiro", raca: p.raca || "", classe: p.classe || "", historia: String(p.historia || "").slice(0, 400), desde: E.n });
+    if (E.n > 0) setTimeout(difundir, 400);                  // quem chega já vê a rodada em andamento
+    return true;
+  }
+  const fora = id => E.chegando.has(id);
+  return { cfg, E, get ativo() { return E.ativo; }, msg, saiu, hospedar, convidado, enviar, sincronizar, nota, estadoMeu, chegou, fora };
 })();
 
 
@@ -12227,7 +12371,7 @@ function exportarCampanha() {
   catch (e) { addMsg("Não foi possível gerar o resumo: " + e.message, "sistema"); }
 }
 const JOGANDO_CHAVE = "rpg-mesa:jogando"; let saindoMenu = false;   // personagem em jogo nesta aba: recarregar (F5) volta direto para ele
-function sairParaMenu() { try { MISSAO_GRUPO.perder(); } catch (e) {} saindoMenu = true; try { sessionStorage.removeItem(JOGANDO_CHAVE); } catch (e) {} esquecerEquipe(); location.reload(); }
+function sairParaMenu() { try { MISSAO_GRUPO.perder(); } catch (e) {} try { CHAT_GRUPO.limpar(); } catch (e) {} saindoMenu = true; try { sessionStorage.removeItem(JOGANDO_CHAVE); } catch (e) {} esquecerEquipe(); location.reload(); }
 function salvarPersonagem() {
   if (!ficha.id || ficha.morto) return;                // morto não volta para a lista
   try { if (!saindoMenu && !MESTRE_HUMANO && GRUPO.jogadores < 2) sessionStorage.setItem(JOGANDO_CHAVE, ficha.id); } catch (e) {}
