@@ -206,3 +206,18 @@ begin
 end $$;
 revoke execute on function public.rpg_mundo_corpo(text, text) from public, anon;
 grant execute on function public.rpg_mundo_corpo(text, text) to authenticated;
+
+-- Imagens do Codex (NPCs e lugares) compartilhadas por mundo/campanha: quem joga a mesma campanha já recebe as imagens prontas.
+-- Caminho: <mundo>/<npc|local>-<nome>.webp · leitura pública · só quem está logado envia · só o dono troca ou apaga.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('rpg-mundo-img', 'rpg-mundo-img', true, 307200, array['image/webp','image/png','image/jpeg'])
+on conflict (id) do update set public = true, file_size_limit = 307200, allowed_mime_types = array['image/webp','image/png','image/jpeg'];
+drop policy if exists "rpg-mundo-img: logado envia" on storage.objects;
+create policy "rpg-mundo-img: logado envia" on storage.objects for insert to authenticated
+  with check (bucket_id = 'rpg-mundo-img' and (storage.foldername(name))[1] is not null);
+drop policy if exists "rpg-mundo-img: dono troca" on storage.objects;
+create policy "rpg-mundo-img: dono troca" on storage.objects for update to authenticated
+  using (bucket_id = 'rpg-mundo-img' and owner_id = auth.uid()::text) with check (bucket_id = 'rpg-mundo-img' and owner_id = auth.uid()::text);
+drop policy if exists "rpg-mundo-img: dono apaga" on storage.objects;
+create policy "rpg-mundo-img: dono apaga" on storage.objects for delete to authenticated
+  using (bucket_id = 'rpg-mundo-img' and owner_id = auth.uid()::text);
