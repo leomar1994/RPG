@@ -1897,7 +1897,9 @@ function aplicarXp(quantidade) {
    ===================================================================== */
 const GRUPO = {
   modo: "solo",            // "solo" ou "grupo"
-  jogadores: 1,            // solo = 1; grupo = 2 a 5
+  jogadores: 1,            // solo = 1; grupo = 2 a 5 (mesa aberta: começa com 1 e cresce)
+  aberta: false,           // mesa aberta: o grupo começa com 1 jogador e os amigos entram depois
+  rodadaEscolha: "off",    // modo de rodadas escolhido na criação (ligado quando o 2º jogador entra)
   multiplicadorMaximo: 5,  // dificuldade máxima
   fracaoXpNarrativa: 0.1   // no modo grupo, saída narrativa rende no máximo 10% do teto
 };
@@ -5637,7 +5639,7 @@ function montarCriacao() {
   atualizarInfoRaca();
   $("f-classe").replaceChildren(...Object.entries(CLASSES).map(([c, d]) => new Option(`${c} (d${d})`, c)));
   $("f-nivel").replaceChildren(...[1, 2, 3, 4, 5].map(n => new Option(n, n)));
-  $("f-tamanho").replaceChildren(...[2, 3, 4, 5].map(n => new Option(`${n} jogadores (${n}×)`, n)));
+  $("f-tamanho").replaceChildren(new Option("🚪 Mesa aberta (começo sozinho, amigos entram depois)", 1), ...[2, 3, 4, 5].map(n => new Option(`${n} jogadores (${n}×)`, n)));
   $("f-atributos").innerHTML = Object.entries(NOMES_ATRIBUTOS).map(([k, nome]) => `
     <div class="attr" data-k="${k}">
       <span class="attr-nome">${nome}</span>
@@ -5737,13 +5739,13 @@ $("form-ficha").addEventListener("submit", e => {
   // Modo de jogo: SOLO = sem penalidade; GRUPO = dificuldade multiplicada pelo número de jogadores
   const grupo = document.querySelector("input[name=modo]:checked").value === "grupo";
   GRUPO.modo = grupo ? "grupo" : "solo"; jogoAmigos = false;
-  GRUPO.jogadores = grupo ? Number($("f-tamanho").value) : 1;
+  GRUPO.jogadores = grupo ? Number($("f-tamanho").value) : 1; GRUPO.aberta = grupo && GRUPO.jogadores === 1;
 
   ficha.id = Date.now().toString(36); mesaCamp = null;
   ficha.equipe = equipePublica();                       // criado na partida em equipe: só aparece nesse modo (e os de outros modos não aparecem nela)
   campanha = []; resumoRetomada = ""; resumoCampanha = ""; pendentesResumo = []; aventuraSolo = null;
   MESTRE_HUMANO = document.querySelector("input[name=mestre]:checked").value === "humano";
-  RODADA.cfg.modo = grupo && !MESTRE_HUMANO ? $("f-rodada").value : "off"; RODADA.cfg.seg = Number($("f-rodada-seg").value);
+GRUPO.rodadaEscolha = grupo && !MESTRE_HUMANO ? $("f-rodada").value : "off"; RODADA.cfg.modo = GRUPO.aberta ? "off" : GRUPO.rodadaEscolha; RODADA.cfg.seg = Number($("f-rodada-seg").value);
   forcarModoEquipe();
   $("criacao").hidden = true;
   salvarPersonagem();                                  // grava já na criação (antes só gravava ao escolher a aventura)
@@ -11101,7 +11103,8 @@ let mestreJornadaAtiva = false;
 let mesaCamp = null;                     // jogador: campanha do Mestre humano em que este personagem joga ({ id, nome })          // Mestre humano: a jornada já começou (quem chega depois entra direto)
 let salaAtiva = false, jornadaIniciada = false, souMestreNaSala = false, campanhaMestre = "", apresentacaoMestre = "", mestreProntoLocal = false;
 const jogadoresPresentes = () => [...presentes.values()].filter(x => x.papel === "jogador");
-let retomadaTs = 0, anfitriaoAtivo = false, forcarInicio = false;
+let retomadaTs = 0, anfitriaoAtivo = false, forcarInicio = false, esperaBusca = false;
+const aprovados = new Set(), recusados = new Set();
 const recebeuRetomada = new Set(), retomadaEnviada = new Map();
 const perfilJogador = () => ({ tipo: "presenca", id: ficha.id, papel: "jogador", nome: ficha.nome, classe: ficha.classe, raca: ficha.raca,
   historia: (ficha.historia || "").slice(0, 500), nivel: ficha.nivel || 1, avatar: ficha.avatar, esperados: GRUPO.jogadores, mesaCamp: mesaCamp || null, espera: !!salaAtiva,
@@ -11118,7 +11121,9 @@ function notaNovato(p) {
 }
 function textoRetomada() {
   const ult = campanha.filter(l => l.autor === "mestre").slice(-3).map(l => String(l.texto).slice(0, 700));
-  return "📜 A campanha do grupo continua de onde parou." + (ult.length ? "\n\n" + ult.join("\n\n") : "");
+  const quem = jogadoresPresentes().map(p => `${p.nome} (${[p.raca, p.classe].filter(Boolean).join(" ")})`).join(", ");
+  return "📜 A campanha do grupo continua de onde parou." + (() => { const c = nomeCampanhaReg({ ficha, aventura: aventuraSolo }); return c ? `\n\nCampanha: ${c}` : ""; })() + (RODADA.E.local ? `\nLocal atual: ${RODADA.E.local}` : "") + (quem ? `\nNa mesa: ${quem}` : "") +
+    (resumoCampanha ? "\n\nResumo até aqui: " + String(resumoCampanha).slice(0, 900) : "") + (ult.length ? "\n\nAs últimas cenas:\n\n" + ult.join("\n\n") : "");
 }
 function retomarGrupo(jog) {                             // o anfitrião retoma a história salva para todo o grupo
   const texto = textoRetomada();
@@ -11130,7 +11135,7 @@ function retomarGrupo(jog) {                             // o anfitrião retoma 
   jog.filter(p => p.id !== ficha.id).forEach(p => { recebeuRetomada.add(p.id); if (!p.retoma) RODADA.nota(notaNovato(p)); });
 }
 function enviarRetomada(texto) {
-  sala.postMessage({ tipo: "retomar", de: ficha.id, texto: texto || textoRetomada(), aventura: aventuraSolo, resumo: resumoCampanha,
+  sala.postMessage({ tipo: "retomar", de: ficha.id, texto: texto || textoRetomada(), aventura: aventuraSolo, resumo: resumoCampanha, jogadores: GRUPO.jogadores, aberta: !!GRUPO.aberta, rodadaEscolha: GRUPO.rodadaEscolha,
     laco: RODADA.E.laco || "", local: RODADA.E.local || "", rodada: { ...RODADA.cfg } });
 }
 
@@ -11146,9 +11151,11 @@ function preencherLista(ul, esperados, comMestre) {
   }));
 }
 function entrarNaSala() {
-  if (!MESTRE_HUMANO && GRUPO.jogadores < 2) { escolherAventura(); return; }   // solo com Mestre IA: começa direto
+  if (!MESTRE_HUMANO && GRUPO.jogadores < 2 && !GRUPO.aberta) { escolherAventura(); return; }   // solo com Mestre IA: começa direto
 lembrarEquipe();
   jogoAmigos = true; salaAtiva = true; jornadaIniciada = false; forcarInicio = false; anfitriaoAtivo = false; recebeuRetomada.clear();
+  // mesa aberta: procura 3 s por uma mesa em andamento (quem já joga responde e manda o resumo); se não houver, abre a própria
+  esperaBusca = !MESTRE_HUMANO && !!GRUPO.aberta; if (esperaBusca) setTimeout(() => { esperaBusca = false; atualizarSala(); }, 3000);
   presentes.set(ficha.id, perfilJogador());
   sala.postMessage(perfilJogador()); sala.postMessage({ tipo: "quem" });
   travarChat(true);
@@ -11202,10 +11209,11 @@ function atualizarSala() {
     // Mestre IA: quando o grupo está completo, o jogador de menor código cria o mundo e envia aos demais
     const jog = jogadoresPresentes();
     const souAnf = !MESTRE_HUMANO && jog.length && anfitriao(jog) === ficha.id, retomando = jog.some(x => x.retoma);
-    if (!MESTRE_HUMANO) $("esp-info").textContent = (retomando ? "Retomando a campanha: a história continua quando o grupo chegar. " : "") +
+    if (!MESTRE_HUMANO && GRUPO.aberta && jog.length < 2) $("esp-info").textContent = esperaBusca ? "🚪 Mesa aberta: procurando uma mesa em andamento…" : "🚪 Abrindo a sua mesa…";
+    else if (!MESTRE_HUMANO) $("esp-info").textContent = (retomando ? "Retomando a campanha: a história continua quando o grupo chegar. " : "") +
       `Na mesa: ${jog.length} de ${GRUPO.jogadores} jogadores.` + (souAnf ? " Você abre a mesa." : "");
     const bt = $("esp-comecar"); if (bt) bt.hidden = !(souAnf && jog.length < GRUPO.jogadores && !jornadaIniciada);
-    if (!MESTRE_HUMANO && !jornadaIniciada && (jog.length >= GRUPO.jogadores || forcarInicio) && souAnf) {
+    if (!MESTRE_HUMANO && !jornadaIniciada && !esperaBusca && (jog.length >= GRUPO.jogadores || forcarInicio) && souAnf) {
       jornadaIniciada = true; salaAtiva = false; forcarInicio = false; $("espera").hidden = true;
       if (campanha.length && aventuraSolo) retomarGrupo(jog); else { anfitriaoAtivo = true; jog.forEach(p => recebeuRetomada.add(p.id)); escolherAventura(jog); }
     }
@@ -11234,9 +11242,18 @@ sala.onmessage = ev => {
     if (anfitriaoAtivo && !salaAtiva && m.papel === "jogador" && m.id !== ficha.id && recebeuRetomada.has(m.id) && m.espera && !MESTRE_HUMANO && Date.now() - (retomadaEnviada.get(m.id) || 0) > 5000) {
       retomadaEnviada.set(m.id, Date.now()); enviarRetomada();                // voltou (recarregou a página) e ainda está na sala de espera
     }
-    if (anfitriaoAtivo && !salaAtiva && m.papel === "jogador" && m.id !== ficha.id && !recebeuRetomada.has(m.id) && !MESTRE_HUMANO) {
+    if (anfitriaoAtivo && !salaAtiva && m.papel === "jogador" && m.id !== ficha.id && !recebeuRetomada.has(m.id) && !recusados.has(m.id) && !MESTRE_HUMANO) {
+      if (jogadoresPresentes().length > 5) { recusados.add(m.id); sala.postMessage({ tipo: "recusado", para: m.id, motivo: "A mesa já tem 5 jogadores." }); return; }
+      if (GRUPO.aberta && !aprovados.has(m.id)) {   // mesa aberta: o anfitrião decide quem entra
+        let ok = false; try { ok = confirm(`${m.nome} (${[m.raca, m.classe].filter(Boolean).join(" ")}) quer entrar na sua mesa. Aceitar?`); } catch (e) { ok = true; }
+        if (!ok) { recusados.add(m.id); sala.postMessage({ tipo: "recusado", para: m.id, motivo: "O anfitrião não aceitou a entrada agora." }); return; }
+        aprovados.add(m.id);
+      }
       retomadaEnviada.set(m.id, Date.now());
-      recebeuRetomada.add(m.id); enviarRetomada();
+      recebeuRetomada.add(m.id);
+      if (GRUPO.aberta) GRUPO.jogadores = Math.max(GRUPO.jogadores, Math.min(5, jogadoresPresentes().length));
+      if (GRUPO.aberta && RODADA.cfg.modo === "off" && GRUPO.rodadaEscolha !== "off") { RODADA.cfg.modo = GRUPO.rodadaEscolha; try { RODADA.hospedar(textoRetomada()); } catch (e) { console.warn(e); } }
+      enviarRetomada();
       const espera = RODADA.cfg.modo !== "off" && RODADA.chegou(m);           // a IA escolhe a hora de trazê-lo para a cena
       if (!espera && !m.retoma && !RODADA.E.conhecidos.has(m.id)) RODADA.nota(notaNovato(m));
       if (equipePublica()) GRUPO.jogadores = Math.min(5, Math.max(2, jogadoresPresentes().length));
@@ -11244,6 +11261,8 @@ sala.onmessage = ev => {
       if (espera) sala.postMessage({ tipo: "rd-aviso", texto: `👋 ${m.nome} chegou à mesa. A IA vai encaixá-lo na história no melhor momento.` });
     }
   }
+  else if (m.tipo === "recusado" && m.para === ficha.id && salaAtiva) {
+    esperaBusca = false; $("esp-info").textContent = "🚫 " + (m.motivo || "Entrada recusada."); }
   else if (m.tipo === "saiu") { try { const q = presentes.get(m.id); if (q?.papel === "jogador" && q.nome) CHAT_GRUPO.sistema(`${q.nome} saiu da mesa.`); } catch (e) {} try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); recebeuRetomada.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
   else if (m.tipo === "iniciar" && salaAtiva && MESTRE_HUMANO && (!m.para || m.para === ficha.id)) {
     if (m.camp?.id) mesaCamp = { id: String(m.camp.id).slice(0, 40), nome: String(m.camp.nome || "").slice(0, 60) };
@@ -11254,6 +11273,8 @@ sala.onmessage = ev => {
   else if (m.tipo === "retomar" && salaAtiva && !MESTRE_HUMANO) {
     MESA_IA.anfitriao = m.de || "";
     aventuraSolo = m.aventura || aventuraSolo; if (m.resumo) resumoCampanha = m.resumo; aplicarFundoMissao(aventuraSolo);
+    if (m.jogadores) { GRUPO.modo = "grupo"; GRUPO.jogadores = Math.max(2, Math.min(5, m.jogadores)); GRUPO.aberta = !!m.aberta; GRUPO.rodadaEscolha = m.rodadaEscolha || "off"; }
+    esperaBusca = false;
     if (m.laco) RODADA.E.laco = m.laco; if (m.local) RODADA.E.local = m.local;
     jornadaIniciada = true; iniciarJogadorSala(m.texto, true);
     if (m.rodada && m.rodada.modo !== "off") RODADA.convidado(m.rodada);
@@ -12487,7 +12508,7 @@ let restaurando = false;
 const regOk = r => {                                   // registros antigos, importados ou incompletos ganham os campos que faltam
   if (!r || typeof r !== "object" || !r.ficha || typeof r.ficha !== "object") return null;
   r.id = String(r.id || r.ficha.id || Date.now().toString(36)).slice(0, 20);
-  r.grupo = { modo: r.grupo?.modo === "grupo" ? "grupo" : "solo", jogadores: Math.max(1, Math.min(5, Math.round(Number(r.grupo?.jogadores)) || 1)) };
+  r.grupo = { modo: r.grupo?.modo === "grupo" ? "grupo" : "solo", jogadores: Math.max(1, Math.min(5, Math.round(Number(r.grupo?.jogadores)) || 1)), aberta: r.grupo?.modo === "grupo" && !!r.grupo?.aberta, rodadaEscolha: ["off", "ordem", "janela"].includes(r.grupo?.rodadaEscolha) ? r.grupo.rodadaEscolha : "off" };
   r.campanha = Array.isArray(r.campanha) ? r.campanha : []; r.resumo = String(r.resumo || ""); r.atualizadoEm = Number(r.atualizadoEm) || Date.now();
   return r;
 };
@@ -12995,9 +13016,9 @@ const JOGANDO_CHAVE = "rpg-mesa:jogando"; let saindoMenu = false;   // personage
 function sairParaMenu() { try { MISSAO_GRUPO.perder(); } catch (e) {} try { CHAT_GRUPO.limpar(); } catch (e) {} saindoMenu = true; try { sessionStorage.removeItem(JOGANDO_CHAVE); } catch (e) {} esquecerEquipe(); location.reload(); }
 function salvarPersonagem() {
   if (!ficha.id || ficha.morto) return;                // morto não volta para a lista
-  try { if (!saindoMenu && !MESTRE_HUMANO && GRUPO.jogadores < 2) sessionStorage.setItem(JOGANDO_CHAVE, ficha.id); } catch (e) {}
+  try { if (!saindoMenu && !MESTRE_HUMANO && GRUPO.jogadores < 2 && !GRUPO.aberta) sessionStorage.setItem(JOGANDO_CHAVE, ficha.id); } catch (e) {}
   const saves = lerSaves();
-  const registro = { id: ficha.id, ficha: { ...ficha }, grupo: { modo: GRUPO.modo, jogadores: GRUPO.jogadores },
+  const registro = { id: ficha.id, ficha: { ...ficha }, grupo: { modo: GRUPO.modo, jogadores: GRUPO.jogadores, aberta: !!GRUPO.aberta, rodadaEscolha: GRUPO.rodadaEscolha },
                      mestreHumano: MESTRE_HUMANO, amigos: jogoAmigos, campanha, resumo: resumoCampanha, aventura: aventuraSolo, atualizadoEm: Date.now(),
                      rodada: { ...RODADA.cfg }, laco: RODADA.E.laco || "", local: RODADA.E.local || "", mesaCamp: mesaCamp || null };
   const i = saves.findIndex(x => x.id === ficha.id);
@@ -13008,7 +13029,7 @@ function salvarPersonagem() {
 function continuarPersonagem(reg) {
   Object.assign(ficha, completarFicha({ ...reg.ficha }));
   mesaCamp = reg.mesaCamp || null;
-  GRUPO.modo = reg.grupo.modo; GRUPO.jogadores = reg.grupo.jogadores; jogoAmigos = !!reg.amigos;
+  GRUPO.modo = reg.grupo.modo; GRUPO.jogadores = reg.grupo.jogadores; GRUPO.aberta = !!reg.grupo.aberta; GRUPO.rodadaEscolha = reg.grupo.rodadaEscolha || "off"; jogoAmigos = !!reg.amigos;
   MESTRE_HUMANO = reg.mestreHumano || (Rede.estado.online && !Rede.estado.anfitriao && Rede.estado.mestreSala);
   campanha = reg.campanha || [];
   if (reg.rodada) Object.assign(RODADA.cfg, reg.rodada); else if (reg.grupo?.jogadores < 2 || reg.mestreHumano) RODADA.cfg.modo = "off";
@@ -13029,7 +13050,7 @@ function continuarPersonagem(reg) {
   restaurando = false;
   enviarFichaAoMestre();
   forcarModoEquipe();                                  // partida em equipe: personagem solo também entra no grupo
-  if (!MESTRE_HUMANO && GRUPO.jogadores >= 2) {        // grupo com Mestre IA: volta para a sala e retoma junto com os outros
+  if (!MESTRE_HUMANO && (GRUPO.jogadores >= 2 || GRUPO.aberta)) {        // grupo com Mestre IA: volta para a sala e retoma junto com os outros
     addMsg("👥 Campanha de grupo: aguardando os companheiros na sala para retomar a história juntos.", "sistema");
     entrarNaSala(); return;
   }
@@ -13161,7 +13182,7 @@ function validarRegistro(d) {
              dadoVida: CLASSES[f.classe], vidaMaxima: vidaMax, vidaAtual: n(f.vidaAtual, 0, vidaMax, vidaMax),
              bonusProficiencia: bonusProficienciaPorNivel(nivel),
              proficiencias: (Array.isArray(f.proficiencias) ? f.proficiencias : []).filter(k => PERICIA_ATRIBUTO[k]).slice(0, 12) }),
-    grupo: { modo: grupo ? "grupo" : "solo", jogadores: grupo ? n(r.grupo.jogadores, 2, 5, 2) : 1 },
+    grupo: { modo: grupo ? "grupo" : "solo", jogadores: grupo ? n(r.grupo.jogadores, r.grupo.aberta ? 1 : 2, 5, 2) : 1, aberta: grupo && !!r.grupo.aberta, rodadaEscolha: ["off", "ordem", "janela"].includes(r.grupo?.rodadaEscolha) ? r.grupo.rodadaEscolha : "off" },
     campanha: (Array.isArray(r.campanha) ? r.campanha : []).slice(-LINHAS_SALVAS), resumo: String(r.resumo || "").slice(0, 800)
                 .map(l => ({ autor: l?.autor === "mestre" ? "mestre" : "jogador", texto: String(l?.texto || "").slice(0, 600) })) };
 }
