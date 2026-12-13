@@ -7592,6 +7592,7 @@ const MISSAO_GRUPO = (() => {
   function adicionar(mis, quem) {                            // true se é nova
     if (lista().some(x => x.gid === mis.gid)) return false;
     lista().push({ ...mis, feita: false }); sinc();
+    if (mis.conflito) { try { const o = lista().find(x => !x.feita && x.conflito && x.conflito.chave === mis.conflito.chave && x.conflito.lado !== mis.conflito.lado); if (o) notasParaIA.push(`[APLICATIVO: CONFLITO ENTRE JOGADORES. ${o.por} (${o.conflito.lado === "A" ? "protege" : "ataca"}: "${o.titulo}") e ${mis.por} (${mis.conflito.lado === "A" ? "protege" : "ataca"}: "${mis.titulo}") têm missões OPOSTAS ${mis.conflito.onde}. Conduza a história para que os dois lados se encontrem lá, cada um com 2 aliados NPC (${o.conflito.aliados?.[0]?.nome} × ${mis.conflito.aliados?.[0]?.nome}). NÃO resolva nem narre a luta entre eles: quando se encontrarem, o anfitrião abre o duelo no aplicativo (botão ⚔). Os derrotados sobrevivem.]`); } catch (e) {} }
     if (quem) { addMsg(`📜 ${quem} escolheu a missão “${mis.titulo}” (${mis.xp} XP e ${po(mis.ouro)} para cada um). Posição ${pos(lista().find(x => x.gid === mis.gid))} na fila do grupo.`, "sistema"); notasParaIA.push(notaFila()); }
     return true;
   }
@@ -7655,20 +7656,195 @@ const MISSAO_GRUPO = (() => {
   function painel() {                                        // lista lateral de missões (todos veem)
     try {
       let el = document.getElementById("missoes-painel");
-      if (!el) { el = document.createElement("aside"); el.id = "missoes-painel"; el.addEventListener("click", e => { if (e.target.closest("[data-mp-t]")) { aberto = !aberto; painel(); } }); document.body.appendChild(el); }
+      if (!el) { el = document.createElement("aside"); el.id = "missoes-painel"; el.addEventListener("click", e => { if (e.target.closest("[data-duelo]")) { DUELO.iniciar(); return; } if (e.target.closest("[data-mp-t]")) { aberto = !aberto; painel(); } }); document.body.appendChild(el); }
       const L = lista().length ? lista() : (ficha?.missao ? [{ ...ficha.missao, solo: true }] : []), vis = !!document.getElementById("chat")?.offsetParent && !!ficha?.id && L.length > 0;
       el.hidden = !vis; if (!vis) return;
       const a = L.find(m => !m.feita), feitas = L.filter(m => m.feita).length;
       el.className = aberto ? "" : "min";
       el.innerHTML = `<button type="button" data-mp-t class="mp-t">📜 ${L[0].solo ? "Missão" : "Missões do grupo"} <small>${L[0].solo ? "" : feitas + "/" + L.length}</small> <span>${aberto ? "▾" : "▸"}</span></button>` +
         (aberto ? `<ol>${L.map(m => `<li class="${m.feita ? "feita" : m === a ? "atual" : ""}"><b>${m.feita ? "✔" : m === a ? "▶" : "○"} ${esc(m.titulo)}</b><small>${m.onde ? esc(m.onde) + " · " : ""}${m.solo ? "" : esc(m.por || "") + " · "}${m.xp} XP</small></li>`).join("")}</ol>` : "");
+      try { if (!L[0].solo && DUELO.par() && anfitriaoAtivo && !salaAtiva && !DUELO.ativo()) { const bt = document.createElement("button"); bt.type = "button"; bt.dataset.duelo = "1"; bt.textContent = "⚔ Iniciar o confronto"; bt.title = "As missões de dois jogadores são opostas: quando os caminhos se cruzarem na história, abra o duelo"; el.append(bt); } } catch (e2) {}
     } catch (e) {}
   }
   setInterval(painel, 2500);
-  return { ativo, perder, aoSair, aceitar, aceitarNaMesa, desistir, msg, aoChegar, aoConcluir, quadro, minha, painel, atual };
+  return { ativo, perder, aoSair, aceitar, aceitarNaMesa, desistir, msg, aoChegar, aoConcluir, quadro, minha, painel, atual, lista };
 })();
+/* =====================================================================
+   CONFRONTO ENTRE JOGADORES (PvP por caminho da história)
+   Só acontece quando dois jogadores aceitam missões OPOSTAS da mesma trama (ex.: escoltar × saquear a caravana).
+   Cada lado leva o seu personagem e 2 aliados NPC. O anfitrião é o árbitro (rola os dados e conduz os NPCs);
+   os jogadores só enviam o que querem fazer (andar, atacar, passar). Quem cai fica a 1 PV (ninguém morre no duelo).
+   ===================================================================== */
+const FACCOES = {
+  caravana: { nomes: ["Bertrand", "Ismênia", "Corvino", "Dagmar", "Olívio"],
+    A: { t: m => `Escoltar a caravana de ${m}`, d: (m, o) => `${m}, mercador, precisa de escolta ${o}: há quem queira a carga dele. Proteja a caravana até o destino.`, al: "Guarda da caravana", tipo: "guarda" },
+    B: { t: m => `Saquear a caravana de ${m}`, d: (m, o) => `Um contratante pagou para que a caravana de ${m} nunca chegue ao destino. Embosque-a ${o} e fique com a carga.`, al: "Bandido", tipo: "bandido" } },
+  mensageiro: { nomes: ["Aldric", "Selene", "Tobias", "Rhaena", "Gorm"],
+    A: { t: m => `Proteger o mensageiro ${m}`, d: (m, o) => `${m} leva uma carta lacrada importante e precisa atravessar ${o} vivo. Garanta que ela chegue.`, al: "Soldado da guarda", tipo: "guarda" },
+    B: { t: m => `Interceptar o mensageiro ${m}`, d: (m, o) => `Alguém quer essa carta antes do destinatário. Intercepte ${m} ${o} e tome a mensagem.`, al: "Capanga", tipo: "bandido" } },
+  reliquia: { nomes: ["a Relíquia da Aurora", "o Cálice Partido", "o Selo de Ferro", "o Olho de Vidro", "a Coroa Rachada"],
+    A: { t: m => `Guardar ${m} durante o transporte`, d: (m, o) => `${m} será levada ${o} e não pode cair em mãos erradas. Defenda o comboio.`, al: "Guarda do templo", tipo: "guarda" },
+    B: { t: m => `Roubar ${m}`, d: (m, o) => `${m} passará ${o}, com pouca escolta. Há um comprador esperando: pegue-a.`, al: "Ladrão contratado", tipo: "bandido" } },
+};
+function montarConflito(faccao, lado, n, base) {
+  const F = FACCOES[faccao]; if (!F) return null; const S = F[lado], sorte = a => a[Math.floor(Math.random() * a.length)];
+  const nomeM = base?.nomeM || sorte(F.nomes), onde = base?.onde || sorte(["na estrada do leste", "na ponte do rio", "no desfiladeiro", "na encruzilhada da floresta", "perto das ruínas do velho forte"]);
+  const guarda = S.tipo === "guarda", al = { nome: S.al, vida: 9 + n * 4, ca: 12 + Math.floor(n / 4) + (guarda ? 2 : 0), atq: 3 + Math.floor((n - 1) / 4), dano: `1d${guarda ? 8 : 6}+${1 + Math.floor(n / 5)}`, alc: 1 };
+  const tab = XP_ENCONTRO[Math.min(19, n) - 1];
+  return { titulo: S.t(nomeM), desc: S.d(nomeM, onde) + " ⚔ Atenção: outro aventureiro da mesa pode ter a missão OPOSTA — se os caminhos se cruzarem, haverá confronto, cada um com 2 aliados.", onde, ondeId: "", inimigos: "outro aventureiro e seus aliados (PvP)",
+    dific: "difícil", nivel: n, xp: tab[2], ouro: Math.round(n * 20 * (0.8 + Math.random() * .4)), conflito: { faccao, lado, nomeM, onde, chave: faccao + "|" + nomeM + "|" + onde, aliados: [al, { ...al }] } };
+}
+function conflitoOferta(n) {                               // oferta de missão com lado: oposta à de outro jogador, ou (às vezes) a primeira da trama
+  try {
+    if (MESTRE_HUMANO || !MISSAO_GRUPO.ativo() || jogadoresPresentes().length < 2) return null;
+    const L = MISSAO_GRUPO.lista().filter(m => !m.feita && m.conflito);
+    const alheia = L.find(m => m.pid !== ficha.id && !L.some(x => x.conflito.chave === m.conflito.chave && x.pid === ficha.id));
+    if (alheia) return montarConflito(alheia.conflito.faccao, alheia.conflito.lado === "A" ? "B" : "A", n, alheia.conflito);
+    if (L.length || Math.random() > 0.3) return null;
+    const fs = Object.keys(FACCOES); return montarConflito(fs[Math.floor(Math.random() * fs.length)], Math.random() < .5 ? "A" : "B", n);
+  } catch (e) { return null; }
+}
+const DUELO = (() => {
+  const CL = 14, LN = 9; let D = null, esp = null, timer = 0, el = null;
+  const env = m => { try { sala.postMessage(m); } catch (e) {} };
+  const dist = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const vivo = e => e.hp > 0, d20 = () => 1 + Math.floor(Math.random() * 20);
+  const sou = () => anfitriaoAtivo && !salaAtiva;
+  function par() {
+    try { const L = MISSAO_GRUPO.lista().filter(m => !m.feita && m.conflito), ids = new Set(jogadoresPresentes().map(p => p.id));
+      for (const a of L) { const b = L.find(x => x.conflito.chave === a.conflito.chave && x.conflito.lado !== a.conflito.lado && x.pid !== a.pid); if (b && ids.has(a.pid) && ids.has(b.pid)) return a.conflito.lado === "A" ? { A: a, B: b } : { A: b, B: a }; } } catch (e) {}
+    return null;
+  }
+  function snap() {
+    REGRAS.auto(); const a = REGRAS.eqArma(), at = REGRAS.ataque(a?.dist ? 4 : 1), alc = a?.dist ? 6 : 1;
+    let mov = 6; try { mov = Math.max(1, Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5) - REGRAS.penForca()); } catch (e) {}
+    return { id: ficha.id, nome: ficha.nome, hp: Math.max(1, ficha.vidaAtual), max: ficha.vidaMaxima, ca: REGRAS.ca(), mov, atq: at.ok ? at.bonus : 0, dano: at.ok ? at.dano : "1d2", alc, arma: a?.nome || "punhos", avatar: (typeof ficha.avatar === "string" && ficha.avatar.length < 60000) ? ficha.avatar : "" };
+  }
+  // ---------- anfitrião ----------
+  function iniciar() {
+    if (!sou() || D || esp) return; const p = par(); if (!p) { addMsg("⚔ Não há duas missões opostas na mesa.", "sistema"); return; }
+    esp = { p, snaps: new Map() }; env({ tipo: "duelo-pedido", A: p.A.pid, B: p.B.pid }); responderPedido({ A: p.A.pid, B: p.B.pid });
+    addMsg("⚔ Preparando o confronto…", "sistema"); setTimeout(() => { if (esp) montar(true); }, 4000);
+  }
+  function responderPedido(m) { if (ficha.id === m.A || ficha.id === m.B) { const s = snap(); if (sou()) guardarSnap(s); else env({ tipo: "duelo-snap", snap: s }); } }
+  function guardarSnap(s) { if (!esp || !s?.id) return; esp.snaps.set(s.id, s); if (esp.snaps.size >= 2) montar(false); }
+  function montar(forcado) {
+    if (!esp) return; const { p, snaps } = esp; esp = null;
+    if (snaps.size < 2) { addMsg("⚔ Um dos jogadores não respondeu: o confronto não começou.", "sistema"); return; }
+    const bloq = []; for (let k = 0; k < 6; k++) { const x = 4 + Math.floor(Math.random() * 6), y = Math.floor(Math.random() * LN); if (!bloq.some(b => b[0] === x && b[1] === y)) bloq.push([x, y]); }
+    const ents = [], lado = (L, mis) => { const s = snaps.get(mis.pid), x0 = L === "A" ? 1 : CL - 2, dx = L === "A" ? 1 : -1, c = Math.floor(LN / 2);
+      ents.push({ id: s.id, nome: s.nome, lado: L, pj: true, x: x0, y: c, hp: s.hp, max: s.max, ca: s.ca, atq: s.atq, dano: s.dano, alc: s.alc, mov: s.mov, avatar: s.avatar, letra: (s.nome[0] || "?").toUpperCase(), arma: s.arma });
+      (mis.conflito.aliados || []).slice(0, 2).forEach((a, i) => ents.push({ id: `n${L}${i}`, nome: a.nome, lado: L, pj: false, x: x0 + dx * (i ? 0 : 1), y: c + (i ? 2 : -2), hp: a.vida, max: a.vida, ca: a.ca, atq: a.atq, dano: a.dano, alc: 1, mov: 6, letra: a.nome[0] })); };
+    lado("A", p.A); lado("B", p.B);
+    ents.forEach(e => { if (bloq.some(b => b[0] === e.x && b[1] === e.y)) { const i = bloq.findIndex(b => b[0] === e.x && b[1] === e.y); bloq.splice(i, 1); } });
+    ents.forEach(e => { e.ini = d20() + (e.pj ? 2 : 0); });
+    const ordem = [...ents].sort((a, b) => b.ini - a.ini).map(e => e.id);
+    D = { host: true, ents, bloq, ordem, i: -1, rodada: 0, vez: null, mov: 0, acao: false, log: [], midA: p.A.gid, midB: p.B.gid, fim: null };
+    env({ tipo: "duelo-ini", ents: D.ents, bloq, ordem, cols: CL, lins: LN }); abrirUI(); log(`⚔ O confronto começa! ${ents[0].nome} e aliados contra ${ents.find(e => e.lado === "B").nome} e aliados.`);
+    avancar();
+  }
+  function log(t) { D.log.push(t); D.novas = (D.novas || []); D.novas.push(t); }
+  function transmitir(fx) {
+    if (!D) return; env({ tipo: "duelo-estado", ents: D.ents.map(e => [e.x, e.y, e.hp]), vez: D.vez, rodada: D.rodada, mov: D.mov, acao: D.acao, log: D.novas || [], fx: fx || null });
+    (D.novas || []).forEach(t => addLogUI(t)); D.novas = []; render(fx);
+  }
+  const porId = id => D.ents.find(e => e.id === id);
+  const livre = (x, y) => x >= 0 && y >= 0 && x < CL && y < LN && !D.bloq.some(b => b[0] === x && b[1] === y) && !D.ents.some(e => vivo(e) && e.x === x && e.y === y);
+  function alcance(e, mov) {
+    const m = new Map([[`${e.x},${e.y}`, 0]]), f = [[e.x, e.y]];
+    while (f.length) { const [x, y] = f.shift(), d = m.get(`${x},${y}`); if (d >= mov) continue;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) { const nx = x + dx, ny = y + dy, k = `${nx},${ny}`; if (livre(nx, ny) && !m.has(k)) { m.set(k, d + 1); f.push([nx, ny]); } } }
+    return m;
+  }
+  function fimCond() { for (const L of ["A", "B"]) if (!D.ents.some(e => e.lado === L && vivo(e))) return L === "A" ? "B" : "A"; return null; }
+  async function avancar() {
+    if (!D?.host || D.fim) return;
+    for (let g = 0; g < 200; g++) {
+      D.i = (D.i + 1) % D.ordem.length; if (D.i === 0) D.rodada++;
+      const e = porId(D.ordem[D.i]); if (!vivo(e)) continue;
+      D.vez = e.id; D.mov = e.mov; D.acao = true;
+      if (e.pj) { transmitir(); clearTimeout(timer); timer = setTimeout(() => { if (D && D.vez === e.id && !D.fim) { log(`⏳ ${e.nome} demorou demais e perdeu a vez.`); avancar(); } }, 90000); return; }
+      transmitir(); await new Promise(r => setTimeout(r, 600));
+      await turnoNpc(e); const f = fimCond(); if (f) return terminar(f); await new Promise(r => setTimeout(r, 400));
+    }
+  }
+  async function turnoNpc(e) {
+    const al = D.ents.filter(q => q.lado !== e.lado && vivo(q)).sort((a, b) => dist(e, a) - dist(e, b)), T = al[0]; if (!T) return;
+    for (let m = e.mov; m > 0 && dist(e, T) > e.alc; m--) { const p = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([dx, dy]) => ({ x: e.x + dx, y: e.y + dy })).filter(q => livre(q.x, q.y)).sort((a, b) => dist(a, T) - dist(b, T))[0]; if (!p || dist(p, T) >= dist(e, T)) break; e.x = p.x; e.y = p.y; transmitir(); await new Promise(r => setTimeout(r, 230)); }
+    if (dist(e, T) <= e.alc) { const fx = golpe(e, T); transmitir(fx); await new Promise(r => setTimeout(r, 650)); }
+  }
+  function golpe(a, t) {
+    const r = d20(), tot = r + a.atq, ok = r === 20 || (r !== 1 && tot >= t.ca); let dano = 0;
+    if (ok) { const d = rolarDano(a.dano, r === 20); dano = d.total; t.hp = Math.max(0, t.hp - dano); log(`🎲 ${a.nome} ataca ${t.nome}: d20(${r})${a.atq >= 0 ? "+" : ""}${a.atq} = ${tot} contra CA ${t.ca}. ${r === 20 ? "CRÍTICO! " : ""}Dano ${dano}.`); if (t.hp <= 0) log(`💥 ${t.nome} foi derrotado!`); }
+    else log(`🎲 ${a.nome} ataca ${t.nome}: d20(${r})${a.atq >= 0 ? "+" : ""}${a.atq} = ${tot} contra CA ${t.ca}. Erra.`);
+    return { atq: [a.id, t.id], dano: ok ? dano : 0, morte: t.hp <= 0 && ok };
+  }
+  function agir(m) {                                       // chegou uma intenção de um jogador (ou do próprio anfitrião)
+    if (!D?.host || D.fim || D.vez !== m.id) return; const e = porId(m.id); if (!e?.pj || !vivo(e)) return;
+    if (m.acao === "mover") { const k = alcance(e, D.mov).get(`${m.x},${m.y}`); if (!k) return; D.mov -= k; e.x = m.x; e.y = m.y; transmitir(); }
+    else if (m.acao === "atacar") { const t = porId(m.alvo); if (!t || t.lado === e.lado || !vivo(t) || !D.acao || dist(e, t) > e.alc) return; D.acao = false; const fx = golpe(e, t); transmitir(fx); const f = fimCond(); if (f) setTimeout(() => terminar(f), 900); }
+    else if (m.acao === "passar") { clearTimeout(timer); avancar(); }
+  }
+  function terminar(venc) {
+    if (!D || D.fim) return; clearTimeout(timer); D.fim = venc; const hp = {}; D.ents.filter(e => e.pj).forEach(e => { hp[e.id] = e.hp; });
+    const vN = D.ents.find(e => e.pj && e.lado === venc)?.nome, pN = D.ents.find(e => e.pj && e.lado !== venc)?.nome;
+    env({ tipo: "duelo-fim", venc, hp, midA: D.midA, midB: D.midB, vN, pN }); aplicarFim({ venc, hp, midA: D.midA, midB: D.midB, vN, pN });
+  }
+  async function aplicarFim(m) {
+    if (!D) return; const eu = D.ents.find(e => e.pj && e.id === ficha.id); clearTimeout(timer); const lista = MISSAO_GRUPO.lista();
+    const mA = lista.find(x => x.gid === m.midA), mB = lista.find(x => x.gid === m.midB), venceu = !!eu && eu.lado === m.venc, minha = eu ? (eu.lado === "A" ? mA : mB) : null, outra = eu ? (eu.lado === "A" ? mB : mA) : null;
+    addLogUI(`🏁 Fim do confronto: vitória de ${m.vN}. ${m.pN} fica caído(a).`);
+    setTimeout(() => { fecharUI(); D = null; }, 3500);
+    if (eu) { ficha.vidaAtual = Math.max(1, Number(m.hp[ficha.id]) || 1); try { mostrarFicha(); salvarPersonagem(); } catch (e) {} }
+    addMsg(`⚔ Confronto encerrado: ${m.vN} venceu ${m.pN}.` + (eu && !venceu ? " Você caiu, mas sobreviveu (1 PV)." : ""), "sistema");
+    try {
+      if (venceu && minha) { ficha.missao = { ...minha }; await executarConcessaoXp({ quantidade: minha.xp, motivo: "vencer o confronto", tipo_resolucao: "missao" }); if (outra) MISSAO_GRUPO.aoConcluir(outra); }
+      else { if (mA) MISSAO_GRUPO.aoConcluir(mA); if (mB) MISSAO_GRUPO.aoConcluir(mB); }
+    } catch (e) { console.warn("duelo recompensa", e); }
+    if (sou()) notasParaIA.push(`[APLICATIVO: o CONFRONTO entre jogadores terminou: ${m.vN} (e seus aliados) venceu ${m.pN}. Os derrotados sobreviveram com 1 PV (caídos, sem a carga/objetivo). Narre o desfecho em poucas frases, sem rolar dados nem reabrir a luta; XP e ouro da missão já foram dados ao vencedor.]`);
+  }
+  // ---------- mensagens ----------
+  function msg(m) {
+    if (m.tipo === "duelo-pedido") { if (!sou()) responderPedido(m); }
+    else if (m.tipo === "duelo-snap") { if (sou()) guardarSnap(m.snap); }
+    else if (m.tipo === "duelo-ini") { if (sou()) return; D = { host: false, ents: m.ents, bloq: m.bloq, ordem: m.ordem, rodada: 0, vez: null, mov: 0, acao: false, log: [] }; abrirUI(); addMsg("⚔ O confronto começou!", "sistema"); }
+    else if (m.tipo === "duelo-estado") { if (!D || D.host) return; m.ents.forEach((d, k) => { const e = D.ents[k]; if (e) { e.x = d[0]; e.y = d[1]; e.hp = d[2]; } }); D.vez = m.vez; D.rodada = m.rodada; D.mov = m.mov; D.acao = m.acao; (m.log || []).forEach(addLogUI); render(m.fx); }
+    else if (m.tipo === "duelo-acao") { if (sou()) agir(m); }
+    else if (m.tipo === "duelo-fim") { if (D && !D.host) aplicarFim(m); }
+  }
+  function saiu(id) { if (!D?.host || D.fim) return; const e = porId(id); if (e?.pj && vivo(e)) { e.hp = 0; log(`🚪 ${e.nome} abandonou o confronto.`); transmitir(); const f = fimCond(); if (f) terminar(f); else if (D.vez === id) avancar(); } }
+  // ---------- interface ----------
+  function abrirUI() {
+    if (!el) { const st = document.createElement("style"); st.textContent = `#duelo{position:fixed;inset:0;z-index:9000;background:#12101cf2;overflow:auto;padding:12px;color:#eee}#duelo h2{margin:4px 0}#duelo .dg{display:grid;gap:2px;max-width:640px;margin:8px auto}#duelo .dc{aspect-ratio:1;border:1px solid #ffffff22;background:#1d1a2b;border-radius:4px;padding:0;font-size:12px;position:relative;color:#eee;display:flex;align-items:center;justify-content:center;overflow:hidden}#duelo .dc.b{background:#05050a}#duelo .dc.al{background:#2f4a2f}#duelo .dc.vez{outline:2px solid #ffd35a}#duelo .dc.A{background:#27406b}#duelo .dc.B{background:#6b2727}#duelo .dc.alvo{outline:2px dashed #ff6a6a}#duelo .dc img{width:100%;height:100%;object-fit:cover}#duelo .dc small{position:absolute;bottom:0;right:2px;font-size:9px;background:#000a;border-radius:3px;padding:0 2px}#duelo #dl-log{max-width:640px;margin:6px auto;max-height:22vh;overflow:auto;font-size:13px}`; document.head.append(st);
+      el = document.createElement("div"); el.id = "duelo"; el.innerHTML = `<h2>⚔ Confronto</h2><div id="dl-st" class="dica"></div><div class="dg" id="dl-g"></div><div style="text-align:center"><button type="button" id="dl-passar" class="secundario">⏭ Encerrar turno</button></div><div id="dl-log"></div>`; document.body.append(el);
+      el.querySelector("#dl-passar").onclick = () => enviarAcao({ acao: "passar" });
+      el.querySelector("#dl-g").addEventListener("click", ev => { const b = ev.target.closest("[data-x]"); if (!b || !D) return; const x = +b.dataset.x, y = +b.dataset.y, eu = D.ents.find(q => q.id === ficha.id); if (!eu || D.vez !== eu.id) return;
+        const t = D.ents.find(q => vivo(q) && q.x === x && q.y === y); if (t && t.lado !== eu.lado) enviarAcao({ acao: "atacar", alvo: t.id }); else if (!t) enviarAcao({ acao: "mover", x, y }); }); }
+    el.hidden = false; el.querySelector("#dl-log").replaceChildren(); document.getElementById("combate") && 0; render();
+  }
+  function fecharUI() { if (el) el.hidden = true; }
+  function addLogUI(t) { if (!el) return; const l = el.querySelector("#dl-log"); l.append(Object.assign(document.createElement("div"), { textContent: t })); l.scrollTop = l.scrollHeight; }
+  function enviarAcao(a) { const m = { tipo: "duelo-acao", id: ficha.id, ...a }; if (sou()) agir(m); else env(m); }
+  function render(fx) {
+    if (!el || !D) return; const g = el.querySelector("#dl-g"), eu = D.ents.find(q => q.id === ficha.id), minhaVez = !!eu && D.vez === eu.id && !D.fim, vez = D.ents.find(q => q.id === D.vez);
+    const alc = minhaVez && D.host ? alcance(eu, D.mov) : minhaVez ? alcanceCli(eu, D.mov) : new Map();
+    g.style.gridTemplateColumns = `repeat(${CL}, 1fr)`; let h = "";
+    for (let y = 0; y < LN; y++) for (let x = 0; x < CL; x++) {
+      const e = D.ents.find(q => vivo(q) && q.x === x && q.y === y), b = D.bloq.some(q => q[0] === x && q[1] === y);
+      const alvo = minhaVez && e && eu.lado !== e.lado && D.acao && dist(eu, e) <= eu.alc;
+      h += `<button type="button" class="dc ${b ? "b" : e ? e.lado : alc.has(`${x},${y}`) ? "al" : ""} ${e && vez && e.id === vez.id ? "vez" : ""} ${alvo ? "alvo" : ""}" data-x="${x}" data-y="${y}" title="${e ? esc(e.nome) + " " + e.hp + "/" + e.max : ""}">${e ? (e.avatar ? `<img src="${e.avatar}" alt="">` : esc(e.letra)) + `<small>${e.hp}</small>` : ""}</button>`;
+    }
+    g.innerHTML = h; try { tokensSeguros(g); } catch (e) {}
+    el.querySelector("#dl-st").textContent = D.fim ? "Fim do confronto." : `Rodada ${D.rodada} · vez de ${vez ? vez.nome : "…"}` + (minhaVez ? ` — sua vez: ${D.mov} passo(s), ${D.acao ? "ação disponível (toque num inimigo ao alcance)" : "ação usada"}` : "") + ` · Time azul: ${D.ents.filter(q => q.lado === "A").map(q => q.nome + " " + q.hp).join(", ")} · Time vermelho: ${D.ents.filter(q => q.lado === "B").map(q => q.nome + " " + q.hp).join(", ")}`;
+    el.querySelector("#dl-passar").hidden = !minhaVez;
+  }
+  function alcanceCli(e, mov) { return alcance(e, mov); }
+  return { par, iniciar, msg, saiu, ativo: () => !!D, estado: () => D, enviar: enviarAcao };
+})();
+
 function novaMissaoTaverna(tipo = "taverna") {
   const n = Math.min(20, Math.max(1, ficha.nivel || 1)), tier = n <= 4 ? 0 : n <= 10 ? 1 : n <= 16 ? 2 : 3, sorte = a => a[Math.floor(Math.random() * a.length)];
+  if (tipo !== "boticario") { const cf = conflitoOferta(n); if (cf) return cf; }
   const lugares = (() => { try { return Mundo.listaVis("local").filter(l => l.id !== ficha.localAtual && !RE_POVOADO.test(norm(l.nome + " " + (l.categoria || "")))); } catch (e) { return []; } })();
   const lugarEsc = lugares.length && Math.random() < .6 ? sorte(lugares) : null;
   const onde = lugarEsc ? "em " + lugarEsc.nome : sorte(["na floresta ao norte", "nas ruínas da colina", "na mina abandonada", "na estrada do leste", "no pântano ao sul", "na velha torre de vigia", "nas cavernas do rio"]);
@@ -11225,6 +11401,7 @@ sala.onmessage = ev => {
   if (m?.tipo === "cg-msg") { CHAT_GRUPO.receber(m); return; }
   if (typeof m?.tipo === "string" && m.tipo.startsWith("rd-")) { RODADA.msg(m); return; }
   if (typeof m?.tipo === "string" && m.tipo.startsWith("missoes-")) { MISSAO_GRUPO.msg(m); return; }
+  if (typeof m?.tipo === "string" && m.tipo.startsWith("duelo-")) { DUELO.msg(m); return; }
   if (m.tipo === "quem") {
     if (salaAtiva) sala.postMessage(perfilJogador());
     else if (equipePublica() && naJornada && ficha.id) sala.postMessage({ ...perfilJogador(), emJogo: true });   // avisa quem chega que a partida já começou
@@ -11263,7 +11440,7 @@ sala.onmessage = ev => {
   }
   else if (m.tipo === "recusado" && m.para === ficha.id && salaAtiva) {
     esperaBusca = false; $("esp-info").textContent = "🚫 " + (m.motivo || "Entrada recusada."); }
-  else if (m.tipo === "saiu") { try { const q = presentes.get(m.id); if (q?.papel === "jogador" && q.nome) CHAT_GRUPO.sistema(`${q.nome} saiu da mesa.`); } catch (e) {} try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); recebeuRetomada.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
+  else if (m.tipo === "saiu") { try { DUELO.saiu(m.id); } catch (e) {} try { const q = presentes.get(m.id); if (q?.papel === "jogador" && q.nome) CHAT_GRUPO.sistema(`${q.nome} saiu da mesa.`); } catch (e) {} try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); recebeuRetomada.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
   else if (m.tipo === "iniciar" && salaAtiva && MESTRE_HUMANO && (!m.para || m.para === ficha.id)) {
     if (m.camp?.id) mesaCamp = { id: String(m.camp.id).slice(0, 40), nome: String(m.camp.nome || "").slice(0, 60) };
     iniciarJogadorSala(m.apresentacao, true); salvarPersonagem();
