@@ -579,7 +579,7 @@
   <img id="av-topo" class="av-topo" alt="Avatar (abre a ficha)" hidden>
   <h1 id="nome-personagem"></h1>
   <div id="resumo-ficha"></div>
-  <button id="voltar-menu" type="button" title="Salva e volta ao menu inicial">🏠 Menu</button> <button id="abrir-ficha" type="button">📜 Ficha</button> <button id="abrir-codex" type="button">📖 Codex</button> <button id="abrir-cena" type="button" title="Estado da cena e conversa entre NPCs">🎬 Cena</button> <button id="abrir-habil" type="button" title="Habilidades da sua classe (D&D 5e)">⚔ Habilidades</button> <button id="abrir-corpos" type="button" hidden title="Corpos de aventureiros mortos por aqui">☠ Corpos</button> <button id="abrir-bolsa" type="button">🎒 Bolsa</button> <button id="abrir-pergaminho" type="button" title="Pergaminho de Viagem: leva a tavernas conhecidas, ao local da missão ou de volta ao ponto onde você estava">🧭 Pergaminho</button> <button id="abrir-salvar" type="button" title="O jogo salva sozinho a cada jogada. Toque para ver onde está salvo.">💾 Salvo automático</button> <button id="abrir-resumo" type="button" title="Salva o resumo da campanha em arquivo .txt">📄 Resumo</button> <button id="abrir-equip" type="button">⚔ Equip.</button> <button id="abrir-loja" type="button" hidden>🛒 Loja</button> <button id="abrir-magias" type="button" hidden>✨ Magias</button> <button id="abrir-oficio" type="button" hidden>⚒ Ofício</button> <button id="abrir-taverna" hidden type="button" title="Ir à taverna: comer, beber, descansar e pegar missões">🍺 Taverna</button> <button id="abrir-mundomapa" hidden type="button">🌍 Mapa</button>
+  <button id="voltar-menu" type="button" title="Salva e volta ao menu inicial">🏠 Menu</button> <button id="abrir-ficha" type="button">📜 Ficha</button> <button id="abrir-codex" type="button">📖 Codex</button> <button id="abrir-cena" type="button" title="Estado da cena e conversa entre NPCs">🎬 Cena</button> <button id="abrir-habil" type="button" title="Habilidades da sua classe (D&D 5e)">⚔ Habilidades</button> <button id="abrir-corpos" type="button" hidden title="Corpos de aventureiros mortos por aqui">☠ Corpos</button> <button id="abrir-bolsa" type="button">🎒 Bolsa</button> <button id="abrir-pergaminho" type="button" title="Pergaminho de Viagem: leva a tavernas conhecidas, ao local da missão ou de volta ao ponto onde você estava">🧭 Pergaminho</button> <button id="abrir-salvar" type="button" title="O jogo salva sozinho a cada jogada. Toque para ver onde está salvo.">💾 Salvo automático</button> <button id="abrir-resumo" type="button" title="Salva o resumo da campanha em arquivo .txt">📄 Resumo</button> <button id="abrir-equip" type="button">⚔ Equip.</button> <button id="abrir-loja" type="button" hidden>🛒 Loja</button> <button id="abrir-magias" type="button" hidden>✨ Magias</button> <button id="abrir-oficio" type="button" hidden>⚒ Ofício</button> <button id="abrir-taverna" hidden type="button" title="Ir à taverna: comer, beber, descansar e pegar missões">🍺 Taverna</button> <button id="abrir-mundomapa" type="button">🌍 Mapa</button>
   <div id="xp-barra"><div id="xp-preenchimento"></div></div>
   <div id="barras">
     <div class="barra"><span>Vida</span><div class="trilho"><div id="b-vida" class="fill vida"></div></div><b id="n-vida"></b></div>
@@ -3155,7 +3155,7 @@ function tokenVoce(x, y, r, id, rotulo) {               // marcador do jogador n
 function mundoMapaDesenhar() {                          // pergaminho medieval: vilas em grupos, natureza separando, sem linhas retas
   const locais = Mundo.listaVis("local");
   const dest = new Map(); try { if (temPergaminho()) destinosPergaminho().forEach(d => dest.set(d.l.id, d.tipo)); } catch (e) {}
-  $("mm-titulo").textContent = "🧭 Pergaminho de Viagem — " + Mundo.nome();
+  $("mm-titulo").textContent = (temPergaminho() ? "🧭 Pergaminho de Viagem — " : "🌍 Mapa do mundo — ") + Mundo.nome();
   $("mm-dica").innerHTML = temPergaminho() ? `Lugares <b>em destaque</b> você já visitou; os <b>apagados</b> ainda não. Os que têm 🍺 taverna · 🔨 ferreiro · ⚗ alquimista · 📜 missão · ↩ ponto de retorno são destinos de viagem: toque para viajar. ☠ = corpos.` : "Você não tem o Pergaminho de Viagem na bolsa: só dá para ver o mapa.";
   $("mm-taverna").hidden = $("mm-ferreiro").hidden = $("mm-alquimista").hidden = !emPovoado();
   if (!locais.length) { $("mm-svg").innerHTML = '<p class="dica">Ainda não há lugares: eles aparecem conforme a história avança.</p>'; return; }
@@ -3857,6 +3857,7 @@ async function chamarIAInterna() {
     }
     texto = CODEX.extrairJson(texto);
     if (texto) addMsg(texto, "mestre");
+    try { registrarLugarNarrado(texto, chamadas, doTexto); } catch (e) {}
     if (doTexto.chamadas.length) await executarChamadasDoTexto(doTexto.chamadas);
     if (narrado.cura > 0 && !jaAlterouVida(conteudo)) vidaPelaIA({ variacao: narrado.cura, motivo: narrado.motivoCura || "recuperação narrada" });
     else if (danoExtra > 0 && !jaAlterouVida(conteudo)) aplicarVida({ variacao: -danoExtra, motivo: "ferimento narrado" });
@@ -3927,6 +3928,18 @@ async function chamarIAInterna() {
     travarChat(false);
     oferecerReenvio();
   }
+}
+// Plano B do mapa do mundo: se a IA narrou a chegada a um lugar com nome próprio e esqueceu de chamar mudar_local, o app registra o lugar.
+function registrarLugarNarrado(texto, chamadas, doTexto) {
+  if (MESTRE_HUMANO || !ficha?.id || ficha.morto || !texto || !Mundo.ativoNoModo()) return;
+  if ((chamadas || []).some(c => c.name === "mudar_local") || (doTexto?.chamadas || []).some(c => c.name === "mudar_local")) return;
+  const CAP = "[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\\wÀ-ÿ'’-]+", NOME = `${CAP}(?:\\s+(?:d[aeo]s?|e)\\s+${CAP}|\\s+${CAP}){0,3}`;
+  const re = new RegExp(`(?:você|voce|vocês|chega(?:m)?|chegam|chegou|entra(?:m)?|alcança(?:m)?|adentra(?:m)?|atravessa(?:m)?)\\s+(?:[a-zà-ÿ]+\\s+){0,2}?(?:em|a|à|ao|na|no|nas|nos|para)\\s+(?:(?:o|a|os|as)\\s+)?(${NOME})`, "u");
+  const m = re.exec(texto.slice(0, 1200)); if (!m) return;
+  const nome = m[1].trim(); if (nome.length < 4 || nome.length > 50 || norm(nome) === norm(ficha.nome || "")) return;
+  if (/^(Você|Voce|Mas|Então|Entao|Quando|Depois|Ele|Ela|Eles|Elas)$/.test(nome)) return;
+  const atual = ficha.localAtual && Mundo.achaLocalPorId(ficha.localAtual); if (atual && norm(atual.nome) === norm(nome)) return;
+  try { Mundo.mudarLocal({ nome, descricao: "" }); } catch (e) {}
 }
 // Depois de um erro, coloca "Recarregar e reenviar" na última mensagem do jogador: repete o mesmo pedido à IA, sem digitar de novo.
 function oferecerReenvio() {
