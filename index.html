@@ -6857,25 +6857,45 @@ function novaMissaoTaverna(tipo = "taverna") {
   const T = tipo === "boticario" ? sorte([
     [`Ingrediente raro: ${ING[0]}`, `O alquimista precisa de ${ING[1]} para uma poção encomendada. Só crescem ${onde}, e ${ini} rondam o lugar. Colha o ingrediente e traga-o.`],
     [`Estoque esgotado: ${ING[0]}`, `As prateleiras do boticário ficaram sem ${ING[1]}. Dizem que há um bom estoque ${onde}, mas ${ini} o guardam. Traga uma porção.`],
-    [`Fórmula de cura`, `Para a nova poção de cura o alquimista precisa de ${ING[1]}, encontrados ${onde}. Cuidado com ${ini}.`]])
+    [`Fórmula de cura`, `Para a nova poção de cura o alquimista precisa de ${ING[1]}, encontrados ${onde}. Cuidado com ${ini}.`],
+    [`Antídoto urgente`, `Um caçador foi picado e o alquimista precisa de ${ING[1]} para o antídoto. Há bastante ${onde}, mas ${ini} estão por perto. Seja rápido.`],
+    [`Experimento do mestre alquimista`, `O alquimista testa uma nova fórmula e exige ${ING[1]} frescos de ${onde}. ${ini} infestam o local.`],
+    [`Encomenda do capitão`, `A guarda encomendou poções e faltam ${ING[1]}, que só crescem ${onde}. Cuidado com ${ini}.`]])
   : tipo === "igreja" ? sorte([
     [`Purificar solo sagrado`, `O sacerdote teme que ${ini} estejam profanando o solo sagrado (${onde}). Expulse-os e abençoe o lugar.`],
     [`Relíquia roubada`, `Uma relíquia do templo foi levada por ${ini}; dizem que está ${onde}. Recupere-a.`],
     [`Escolta de peregrinos`, `Um grupo de peregrinos precisa atravessar a região (${onde}), onde há ${ini} à espreita. Leve-os em segurança.`],
     [`Mortos inquietos`, `Os mortos não descansam (${onde}). Descubra a causa e acabe com ${ini} que perturbam o repouso deles.`],
-    [`Ervas para os doentes`, `Uma praga atinge a vila. As ervas curativas crescem (${onde}), guardadas por ${ini}. Traga-as.`]])
+    [`Ervas para os doentes`, `Uma praga atinge a vila. As ervas curativas crescem (${onde}), guardadas por ${ini}. Traga-as.`],
+    [`Sino da capela`, `Os pesadelos começam quando o sino toca sozinho. Suspeitam de ${ini} (${onde}). Descubra e acabe com isso.`],
+    [`Água benta`, `O templo precisa de água de uma nascente sagrada (${onde}), agora vigiada por ${ini}. Traga um frasco.`],
+    [`Cultistas na colina`, `Cânticos estranhos vêm de ${onde}. O sacerdote teme ${ini} a serviço de algo sombrio. Investigue e detenha-os.`],
+    [`Doação perdida`, `A doação de um nobre ao templo foi tomada por ${ini} no caminho (${onde}). Recupere-a.`]])
   : tipo === "estabulo" ? sorte([
     [`Cavalos desaparecidos`, `Os melhores cavalos do tratador foram levados por ${ini}; os rastros levam ${onde}. Traga-os de volta.`],
     [`Fera nos pastos`, `Algo assusta os animais (${onde}); dizem ser ${ini}. Livre os pastos da ameaça.`],
     [`Entrega urgente`, `Uma carga precisa chegar ao destino por um caminho que passa (${onde}), onde ${ini} costumam atacar. Entregue-a.`],
-    [`Escolta da caravana`, `O tratador cede montarias a uma caravana que segue pela região (${onde}). Proteja-a de ${ini}.`]])
+    [`Escolta da caravana`, `O tratador cede montarias a uma caravana que segue pela região (${onde}). Proteja-a de ${ini}.`],
+    [`Égua prenha`, `Uma égua fugiu para ${onde} e vai parir; ${ini} rondam por lá. Proteja-a e traga-a de volta.`],
+    [`Trilha dos cavalos`, `O caminho dos pastos (${onde}) foi tomado por ${ini}. Limpe a trilha para as montarias passarem.`],
+    [`Ferraduras de prata`, `O tratador quer ervas e metal raro que só se acham ${onde}, onde ${ini} se escondem. Traga o material.`]])
   : sorte([
     [`Caçada: ${ini}`, `Há ${ini} atacando quem passa pela região (${onde}). Acabe com a ameaça.`],
     [`Resgate da filha do moleiro`, `A filha do moleiro sumiu e há rastros que levam ${onde}. Dizem que foram ${ini}. Traga-a de volta viva.`],
     [`Carga roubada`, `Uma carroça de mercadorias foi saqueada por ${ini}; os rastros levam ${onde}. Recupere os baús.`],
     [`Escolta da caravana`, `Um mercador precisa levar a mercadoria ao povoado vizinho por um caminho que passa (${onde}), onde há ${ini} à espreita.`],
     [`Luzes estranhas`, `Luzes estranhas e gritos à noite (${onde}). Descubra o que está acontecendo (suspeitam de ${ini}).`],
-    [`Relíquia perdida`, `O templo paga por uma relíquia escondida (${onde}), guardada por ${ini}.`]]);
+    [`Relíquia perdida`, `O templo paga por uma relíquia escondida (${onde}), guardada por ${ini}.`],
+    [`Gado desaparecendo`, `Fazendeiros perdem animais toda noite (${onde}). Os rastros são de ${ini}. Acabe com isso.`],
+    [`Mapa do contrabandista`, `Um contrabandista morreu deixando um mapa que aponta ${onde}. ${ini} já rondam o lugar. Pegue o mapa e traga-o.`],
+    [`Ponte tomada`, `${ini} tomaram a ponte (${onde}) e cobram pedágio de todos. Reabra a passagem.`],
+    [`Mensageiro perdido`, `Um mensageiro da vila não voltou. A última vez que foi visto era ${onde}, perto de ${ini}. Ache-o e traga a carta.`],
+    [`Poço envenenado`, `A água do poço está estragada; suspeitam que ${ini} sujaram a nascente (${onde}). Limpe a fonte.`],
+    [`Ninho perigoso`, `Há um ninho de ${ini} (${onde}) crescendo perto demais da vila. Elimine-o antes que ataquem.`],
+    [`Tesouro do velho minerador`, `Um velho jura que deixou ouro enterrado ${onde}, mas ${ini} estão lá. Recupere o baú e divida com ele.`],
+    [`Festival ameaçado`, `O festival da colheita está próximo, mas ${ini} assustam os comerciantes (${onde}). Garanta a estrada.`],
+    [`Aprendiz desaparecido`, `O aprendiz do ferreiro foi buscar minério ${onde} e sumiu. Dizem que ${ini} estão lá. Traga-o de volta.`],
+    [`Sino roubado`, `O sino da vila foi roubado por ${ini}; levaram-no ${onde}. Recupere-o.`]]);
   return { titulo: T[0], desc: T[1], onde, ondeId: lugarEsc?.id || "", inimigos: ini, ...(tipo === "boticario" ? { ingrediente: ING[0] } : {}), dific, nivel: n, xp: XP_ENCONTRO[n - 1][i], ouro: Math.round(n * [5, 10, 20][i] * (0.8 + Math.random() * .4)) };
 }
 // Igreja/templo e estábulo: também têm quadro de missões do nível do personagem (XP pela tabela de encontros do D&D 5e)
@@ -7426,6 +7446,10 @@ const GERMAP = (() => {
     deserto: { rot: "Deserto de pedras", base: ["#d2b36c", "#c8a95f"], parede: "#7a5a30", ab: "Dunas, rochas escaldantes e cactos espalhados sob um sol impiedoso." },
     neve: { rot: "Campo de neve", base: ["#e4eef2", "#d8e6ec"], parede: "#3d5a48", ab: "Neve funda, placas de gelo traiçoeiras e pinheiros carregados de branco." },
     vulcao: { rot: "Terras vulcânicas", base: ["#4a3a3a", "#413333"], parede: "#e2571e", ab: "Rocha negra cortada por rios de lava; o calor distorce o ar." },
+    cemiterio: { rot: "Cemitério assombrado", base: ["#4b5546", "#444e40"], parede: "#2a2f2a", ab: "Lápides tortas, mausoléus rachados e névoa rasteira. Os túmulos dão boa cobertura, e o chão cede sob os pés." },
+    templo: { rot: "Templo esquecido", base: ["#8a8070", "#807666"], parede: "#3a3226", ab: "Um templo de colunas altas e altares quebrados, com velas apagadas e incenso velho no ar." },
+    porto: { rot: "Cais e armazéns", base: ["#7a6a52", "#6f6048"], parede: "#3b2c1c", ab: "Tábuas do cais rangendo, caixotes empilhados e cordas por todo lado; as docas dão muita cobertura." },
+    celeiro: { rot: "Fazenda e celeiro", base: ["#8aa64a", "#809942"], parede: "#5a3a20", ab: "Um pátio de fazenda com carroças, fardos de feno e um celeiro de portas abertas." },
     estrada: { rot: "Estrada na mata", base: ["#4a8f3c", "#448836"], parede: "#2b5a27", ab: "Uma estrada de terra cortando a mata, com carroças tombadas e arbustos nas margens." }
   };
   // códigos: 0 chão · 1 bloqueado · 2 cobertura (dá para entrar e se esconder) · 3 terreno difícil
@@ -7511,12 +7535,13 @@ const GERMAP = (() => {
   const faixas = (g, cod) => { const out = []; for (let y = 0; y < GH; y++) { let x = 0; while (x < GW) { if (g[y][x] !== cod) { x++; continue; } let x1 = x; while (x1 + 1 < GW && g[y][x1 + 1] === cod) x1++; out.push([+(x / GW).toFixed(4), +(y / GH).toFixed(4), +((x1 + 1) / GW).toFixed(4), +((y + 1) / GH).toFixed(4)]); x = x1 + 1; } } return out; };
   const celulas = l => l.map(([x, y]) => [+(x / GW).toFixed(4), +(y / GH).toFixed(4), +((x + 1) / GW).toFixed(4), +((y + 1) / GH).toFixed(4)]);
   // devolve { img (jpeg), w, h, cena } pronto para guardar como mapa do jogador
+  const ALIAS_TEMA = { cemiterio: "ruinas", templo: "masmorra", porto: "estrada", celeiro: "floresta" };
   function criar(tema, seed, chefe) {
-    const m = gerar(tema, seed, chefe), cv = desenhar(m);
+    const m = gerar(ALIAS_TEMA[tema] || tema, seed, chefe); if (ALIAS_TEMA[tema]) m.T = TEMAS[tema]; const cv = desenhar(m);
     return { w: cv.width, h: cv.height, img: cv.toDataURL("image/jpeg", .6), tema, rot: m.T.rot,
       cena: { abertura: m.T.ab, a: faixas(m.g, 1), b: faixas(m.g, 2), d: faixas(m.g, 3), jog: celulas(m.jog), ini: celulas(m.ini), gerado: true } };
   }
-  const inferir = txt => { const t = norm(txt || ""); const r = [["caverna", /caverna|gruta|tunel|mina\b|toca|ninho/], ["trono", /trono|chefe|covil do|salao do/], ["ruinas", /ruina|torre|muralha|ponte/], ["masmorra", /masmorra|cripta|catacumba|calabouco|sepultura|tumba|templo|fortaleza|forte\b|castelo|cela|subterraneo|porao/], ["pantano", /pantano|brejo|lodo|charco/], ["deserto", /deserto|areia|duna|oasis/], ["neve", /neve|gelo|geleira|tundra|nevasca/], ["vulcao", /vulcao|lava|magma|cinza/], ["floresta", /floresta|mata\b|bosque|selva|clareira|arvore|trilha/], ["estrada", /estrada|caminho|carroca|caravana/]]; for (const [k, re] of r) if (re.test(t)) return k; return ["floresta", "estrada", "ruinas", "caverna"][Math.floor(Math.random() * 4)]; };
+  const inferir = txt => { const t = norm(txt || ""); const r = [["cemiterio", /cemiterio|tumulo|lapide|mausoleu/], ["templo", /templo|santuario|altar|capela|igreja/], ["porto", /porto|cais|doca|armazem|navio/], ["celeiro", /celeiro|fazenda|moinho|curral|pasto/], ["caverna", /caverna|gruta|tunel|mina\b|toca|ninho/], ["trono", /trono|chefe|covil do|salao do/], ["ruinas", /ruina|torre|muralha|ponte/], ["masmorra", /masmorra|cripta|catacumba|calabouco|sepultura|tumba|fortaleza|forte\b|castelo|cela|subterraneo|porao/], ["pantano", /pantano|brejo|lodo|charco/], ["deserto", /deserto|areia|duna|oasis/], ["neve", /neve|gelo|geleira|tundra|nevasca/], ["vulcao", /vulcao|lava|magma|cinza/], ["floresta", /floresta|mata\b|bosque|selva|clareira|arvore|trilha/], ["estrada", /estrada|caminho|carroca|caravana/]]; for (const [k, re] of r) if (re.test(t)) return k; return ["floresta", "estrada", "ruinas", "caverna"][Math.floor(Math.random() * 4)]; };
   return { criar, inferir, TEMAS };
 })();
 const MAPAS_MEMORIA = [];                                  // plano B quando o navegador não tem mais espaço para guardar
