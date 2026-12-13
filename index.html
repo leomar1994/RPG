@@ -6961,7 +6961,12 @@ const DUELO = (() => {
   function snap() {
     REGRAS.auto(); const a = REGRAS.eqArma(), at = REGRAS.ataque(a?.dist ? 4 : 1), alc = a?.dist ? 6 : 1;
     let mov = 6; try { mov = Math.max(1, Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5) - REGRAS.penForca()); } catch (e) {}
-    return { id: ficha.id, nome: ficha.nome, hp: Math.max(1, ficha.vidaAtual), max: ficha.vidaMaxima, ca: REGRAS.ca(), mov, atq: at.ok ? at.bonus : 0, dano: at.ok ? at.dano : "1d2", alc, arma: a?.nome || "punhos", sb: ficha.bonusProficiencia || 2, cls: ficha.classe, nv: ficha.nivel || 1, dex: ficha.modificadores?.destreza || 0, ex: (() => { const n = ficha.nivel || 1, c = ficha.classe; return c === "Guerreiro" ? (n >= 20 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1) : ["Bárbaro", "Monge", "Paladino", "Patrulheiro"].includes(c) && n >= 5 ? 2 : 1; })(), mg: (() => { try { return MAGIA.conjurador() ? { cd: MAGIA.cd(), atq: MAGIA.bonusAtq(), mod: MAGIA.modConj(), nivel: ficha.nivel || 1 } : null; } catch (e) { return null; } })(), avatar: (typeof ficha.avatar === "string" && ficha.avatar.length < 60000) ? ficha.avatar : "" };
+    const est = ficha.habil?.estilo, duas = !!a?.props?.includes("duas"), sinal = n => (n >= 0 ? "+" : "") + n;
+    let atqB = at.ok ? at.bonus : 0, danoB = at.ok ? at.dano : "1d2", caB = REGRAS.ca(); if (est === "arquearia" && a?.dist) atqB += 2; if (est === "duelismo" && a && !a.dist && !duas) danoB += "+2"; if (est === "defesa" && REGRAS.eqArmadura()) caB += 1;
+    return { id: ficha.id, nome: ficha.nome, hp: Math.max(1, ficha.vidaAtual), max: ficha.vidaMaxima, ca: caB, mov, atq: atqB, dano: danoB, alc, arma: a?.nome || "punhos", sb: ficha.bonusProficiencia || 2, cls: ficha.classe, nv: ficha.nivel || 1, dex: ficha.modificadores?.destreza || 0, ex: (() => { const n = ficha.nivel || 1, c = ficha.classe; return c === "Guerreiro" ? (n >= 20 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1) : ["Bárbaro", "Monge", "Paladino", "Patrulheiro"].includes(c) && n >= 5 ? 2 : 1; })(), fo: ficha.modificadores?.forca || 0, cha: ficha.modificadores?.carisma || 0, sab: ficha.modificadores?.sabedoria || 0, con: ficha.modificadores?.constituicao || 0,
+      meta: Array.isArray(ficha.habil?.meta) ? ficha.habil.meta : [], inv: Array.isArray(ficha.habil?.invoc) ? ficha.habil.invoc : [], cdKi: 8 + (ficha.bonusProficiencia || 2) + (ficha.modificadores?.sabedoria || 0),
+      mar: (() => { const n = ficha.nivel || 1, m = Math.max(ficha.modificadores?.forca || 0, ficha.modificadores?.destreza || 0); return { atq: (ficha.bonusProficiencia || 2) + m, dano: `1d${n >= 17 ? 10 : n >= 11 ? 8 : n >= 5 ? 6 : 4}${m >= 0 ? "+" : ""}${m}` }; })(),
+      mg: (() => { try { return MAGIA.conjurador() ? { cd: MAGIA.cd(), atq: MAGIA.bonusAtq(), mod: MAGIA.modConj(), nivel: ficha.nivel || 1 } : null; } catch (e) { return null; } })(), avatar: (typeof ficha.avatar === "string" && ficha.avatar.length < 60000) ? ficha.avatar : "" };
   }
   // ---------- anfitrião ----------
   function iniciar() {
@@ -6976,7 +6981,7 @@ const DUELO = (() => {
     if (snaps.size < 2) { addMsg("⚔ Um dos jogadores não respondeu: o confronto não começou.", "sistema"); return; }
     const bloq = []; for (let k = 0; k < 6; k++) { const x = 4 + Math.floor(Math.random() * 6), y = Math.floor(Math.random() * LN); if (!bloq.some(b => b[0] === x && b[1] === y)) bloq.push([x, y]); }
     const ents = [], lado = (L, mis) => { const s = snaps.get(mis.pid), x0 = L === "A" ? 1 : CL - 2, dx = L === "A" ? 1 : -1, c = Math.floor(LN / 2);
-      ents.push({ id: s.id, nome: s.nome, lado: L, pj: true, x: x0, y: c, hp: s.hp, max: s.max, ca: s.ca, atq: s.atq, dano: s.dano, alc: s.alc, mov: s.mov, sb: s.sb, cls: s.cls, nv: s.nv, dex: s.dex, ex: s.ex, mg: s.mg, avatar: s.avatar, letra: (s.nome[0] || "?").toUpperCase(), arma: s.arma });
+      ents.push({ ...s, lado: L, pj: true, x: x0, y: c, letra: (s.nome[0] || "?").toUpperCase() });
       (mis.conflito.aliados || []).slice(0, 2).forEach((a, i) => ents.push({ id: `n${L}${i}`, nome: a.nome, lado: L, pj: false, x: x0 + dx * (i ? 0 : 1), y: c + (i ? 2 : -2), hp: a.vida, max: a.vida, ca: a.ca, atq: a.atq, dano: a.dano, alc: 1, mov: 6, letra: a.nome[0] })); };
     lado("A", p.A); lado("B", p.B);
     ents.forEach(e => { if (bloq.some(b => b[0] === e.x && b[1] === e.y)) { const i = bloq.findIndex(b => b[0] === e.x && b[1] === e.y); bloq.splice(i, 1); } });
@@ -7005,7 +7010,7 @@ const DUELO = (() => {
     for (let g = 0; g < 200; g++) {
       D.i = (D.i + 1) % D.ordem.length; if (D.i === 0) D.rodada++;
       const e = porId(D.ordem[D.i]); if (!vivo(e)) continue;
-      D.vez = e.id; D.mov = e.mov; D.acao = true; D.bonus = true; D.atqRest = 0; e.furtU = false; e.esq = false;
+      D.vez = e.id; D.mov = e.mov; D.acao = true; D.bonus = true; D.atqRest = 0; e.furtU = false; e.esq = false; e.atacou = false; e.matU = false; e.imp = false;
       (e.exp || []).filter(x => x.ate < D.rodada).forEach(x => { if (x.k === "ca") e.ca -= x.v; else if (x.k === "atq") e.atq -= x.v; else if (x.k === "mov") e.mov -= x.v; }); if (e.exp) e.exp = e.exp.filter(x => x.ate >= D.rodada);
       if (e.furia && e.furia.ate < D.rodada) { e.furia = null; log(`🔥 A fúria de ${e.nome} termina.`); }
       e.debAtivo = e.deb > 0; if (e.deb > 0) e.deb--;
@@ -7021,19 +7026,38 @@ const DUELO = (() => {
     if (dist(e, T) <= e.alc) { const fx = golpe(e, T); transmitir(fx); await new Promise(r => setTimeout(r, 650)); }
   }
   function d20v(vant, desv) { const r1 = d20(); if (!!vant === !!desv) return r1; const r2 = d20(); return vant ? Math.max(r1, r2) : Math.min(r1, r2); }
-  function golpe(a, t) {
-    const incap = ["dormir", "paralisar"].includes(t.cond?.c), vant = incap || t.fada?.ate >= D.rodada, desv = t.invis?.ate >= D.rodada || !!t.esq;
-    const r = d20v(vant, desv), bonus = a.atq - (a.debAtivo ? 3 : 0) + (a.bA?.ate >= D.rodada ? rolarTxt(a.bA.d, false).total : 0), tot = r + bonus, ok = r === 20 || (r !== 1 && tot >= t.ca), sg = bonus >= 0 ? "+" : "";
-    const nota = vant && !desv ? " (vantagem)" : desv && !vant ? " (desvantagem)" : ""; let dano = 0;
+  const FORMAS = [{ n: "Lobo", nd: 0.25, hp: 11, ca: 13, atq: 4, dano: "2d4+2" }, { n: "Pantera", nd: 0.25, hp: 13, ca: 12, atq: 4, dano: "1d6+2" }, { n: "Urso-negro", nd: 0.5, hp: 19, ca: 11, atq: 4, dano: "2d6+2" }, { n: "Urso-pardo", nd: 1, hp: 34, ca: 11, atq: 6, dano: "2d6+4" }];
+  function sairForma(t) { const f = t.forma; if (!f) return; t.ca = f.o.ca; t.atq = f.o.atq; t.dano = f.o.dano; t.alc = f.o.alc; t.forma = null; }
+  function causar(t, d) {                                  // todo dano passa por aqui: forma selvagem, Esquiva Sobrenatural, Fúria Implacável, despertar
+    if (d <= 0) return 0;
+    if (t.cls === "Ladino" && (t.nv || 1) >= 5 && t.esqSob !== D.rodada) { t.esqSob = D.rodada; d = Math.floor(d / 2); log(`🤸 ${t.nome} usa Esquiva Sobrenatural: dano pela metade.`); }
+    if (t.forma) { const f = t.forma; if (d >= f.hp) { const sobra = d - f.hp; log(`🐾 A forma de ${f.n} de ${t.nome} cai!`); sairForma(t); t.hp = Math.max(0, t.hp - sobra); } else f.hp -= d; }
+    else t.hp = Math.max(0, t.hp - d);
+    if (t.hp <= 0 && t.furia && (t.nv || 1) >= 11) { t.impl = (t.impl || 0) + 1; const cd = 5 + 5 * t.impl, r = d20() + (t.con || 0) + (t.sb || 2); if (r >= cd) { t.hp = 1; log(`🔥 Fúria Implacável: ${t.nome} resiste e fica com 1 PV (CD ${cd}).`); } }
+    if (t.cond?.c === "dormir") t.cond = null;
+    return d;
+  }
+  function golpe(a, t, over) {
+    const incap = ["dormir", "paralisar"].includes(t.cond?.c), elus = t.cls === "Ladino" && (t.nv || 1) >= 18, corpo = (over?.alc ?? a.alc) <= 1;
+    const vant = (!elus && (incap || t.fada?.ate >= D.rodada || (corpo && (t.imp || a.imp)))) || (corpo && a.imp), desv = t.invis?.ate >= D.rodada || !!t.esq;
+    const r = d20v(vant, desv), atq = over?.atq ?? a.atq; let ins = 0; if (a.insp) { ins = 1 + Math.floor(Math.random() * a.insp); a.insp = 0; }
+    const bonus = atq - (a.debAtivo ? 3 : 0) + (a.bA?.ate >= D.rodada ? rolarTxt(a.bA.d, false).total : 0) + ins, tot = r + bonus; let ok = r === 20 || (r !== 1 && tot >= t.ca), sg = bonus >= 0 ? "+" : "";
+    if (!ok && a.cls === "Ladino" && (a.nv || 1) >= 20 && !(a.hb ||= {}).sorte) { a.hb.sorte = 1; ok = true; log(`🍀 Golpe de Sorte: ${a.nome} transforma o erro em acerto!`); }
+    const nota = (vant && !desv ? " (vantagem)" : desv && !vant ? " (desvantagem)" : "") + (ins ? ` (inspiração +${ins})` : ""); let dano = 0;
     if (ok) {
-      const crit = r === 20 || (incap && dist(a, t) <= 1), ex = []; let d = rolarTxt(a.dano, crit).total;
-      if (a.furia && a.alc <= 1) { d += a.furia.d; ex.push(`fúria +${a.furia.d}`); }
+      const crit = r === 20 || (incap && corpo && dist(a, t) <= 1), ex = []; let d = rolarTxt(over?.dano ?? a.dano, crit).total;
+      if (crit && a.cls === "Bárbaro" && corpo && (a.nv || 1) >= 9) { const n = a.nv >= 17 ? 3 : a.nv >= 13 ? 2 : 1, f = rolarTxt(String(over?.dano ?? a.dano).match(/\d+d\d+/)?.[0]?.replace(/^\d+/, n) || "0", false).total; d += f; ex.push(`crítico brutal +${f}`); }
+      if (a.furia && corpo) { d += a.furia.d; ex.push(`fúria +${a.furia.d}`); }
       if (a.cls === "Ladino" && !a.furtU && (vant || D.ents.some(q => q !== a && q.lado === a.lado && vivo(q) && dist(q, t) <= 1))) { a.furtU = true; const f = rolarTxt(`${Math.ceil((a.nv || 1) / 2)}d6`, crit).total; d += f; ex.push(`ataque furtivo +${f}`); }
       if (a.smite) { const f = rolarTxt(`${Math.min(5, 1 + a.smite)}d8`, crit).total; d += f; ex.push(`destruição divina +${f}`); a.smite = 0; }
+      if (a.cls === "Paladino" && (a.nv || 1) >= 11 && corpo) { const f = rolarTxt("1d8", crit).total; d += f; ex.push(`destruição aprimorada +${f}`); }
+      if (a.cls === "Patrulheiro" && (a.nv || 1) >= 20 && !a.matU && (a.sab || 0) > 0) { a.matU = true; d += a.sab; ex.push(`matador de inimigos +${a.sab}`); }
       if (t.marca?.by === a.id) { const f = rolarTxt(t.marca.d, crit).total; d += f; ex.push(`${t.marca.nome || "marca"} +${f}`); }
-      if (t.furia) { d = Math.floor(d / 2); ex.push("resistência da fúria"); }
-      dano = d; t.hp = Math.max(0, t.hp - dano); if (t.cond?.c === "dormir") t.cond = null;
+      if (t.furia && corpo) { d = Math.floor(d / 2); ex.push("resistência da fúria"); }
+      if (t.cls === "Monge" && (t.nv || 1) >= 3 && !corpo && t.defl !== D.rodada) { t.defl = D.rodada; const rd = rolarTxt(`1d10+${(t.dex || 0) + t.nv}`, false).total; d = Math.max(0, d - rd); ex.push(`${t.nome} defletiu ${rd}`); }
+      dano = causar(t, d);
       log(`🎲 ${a.nome} ataca ${t.nome}: d20(${r})${sg}${bonus} = ${tot}${nota} contra CA ${t.ca}. ${r === 20 ? "CRÍTICO! " : ""}Dano ${dano}${ex.length ? " (" + ex.join(", ") + ")" : ""}.`); if (t.hp <= 0) log(`💥 ${t.nome} foi derrotado!`);
+      if (a.atord && vivo(t)) { a.atord = false; const rs = d20() + (t.pj ? (t.con || 0) + (t.sb || 2) : Math.round((t.atq ?? 3) * 0.7)); if (rs < (a.cdKi || 12)) { t.cond = { c: "paralisar", turnos: 1 }; log(`💫 Golpe Atordoante! ${t.nome} falha na resistência e fica atordoado.`); } else log(`💫 ${t.nome} resiste ao Golpe Atordoante (${rs} contra CD ${a.cdKi || 12}).`); }
     } else log(`🎲 ${a.nome} ataca ${t.nome}: d20(${r})${sg}${bonus} = ${tot}${nota} contra CA ${t.ca}. Erra.`);
     return { atq: [a.id, t.id], dano: ok ? dano : 0, morte: t.hp <= 0 && ok };
   }
@@ -7050,20 +7074,27 @@ const DUELO = (() => {
   function magia(e, m) {
     const s = MAGIA.porNome(m.nome); if (!SUPD(s)) return; const ef = s.ef, mg = e.mg || { cd: 10, atq: 3, mod: 2, nivel: 1 };
     const circ = Math.max(s.circ, Math.min(9, Math.round(+m.circ) || s.circ)), cantrip = s.circ === 0, up = Math.max(0, circ - s.circ), tempoA = s.tempo === "A", modo = modoAlvo(s);
-    if (tempoA ? !D.acao : !D.bonus) return aviso(e, tempoA ? "Você já usou a ação." : "Você já usou a ação bônus.");
+    if (e.forma && !(e.cls === "Druida" && (e.nv || 1) >= 18)) return aviso(e, "Na Forma Selvagem você não conjura magias.");
+    const acel = !!e.mm?.acel && s.tempo === "A"; if (acel && !D.bonus) return aviso(e, "Magia Acelerada precisa da ação bônus livre.");
+    if (tempoA && !acel ? !D.acao : (!tempoA || acel) ? !D.bonus : false) return aviso(e, tempoA && !acel ? "Você já usou a ação." : "Você já usou a ação bônus.");
     let T = e; if (modo === "inimigo") { T = porId(m.alvo); if (!T || T.lado === e.lado || !vivo(T)) return; } else if (modo === "aliado") { T = m.alvo ? porId(m.alvo) : e; if (!T || T.lado !== e.lado || !vivo(T)) return; }
     if (modo !== "pessoal" && dist(e, T) > (s.alc <= 1.5 ? 1 : Math.round(s.alc / 1.5))) return aviso(e, `${T.nome} está fora do alcance de ${s.nome}.`);
-    if (tempoA) { D.acao = false; D.atqRest = 0; } else D.bonus = false;
+    if (tempoA && !acel) { D.acao = false; D.atqRest = 0; } else D.bonus = false; const mm = e.mm || {}; e.mm = null;
     const dano = d => cantrip && ef.esc ? escalaNv(d, mg.nivel) : somaDados(d, ef.up, up); let fx = null; const bate = t => { const r = d20(), tot = r + mg.atq; return { r, tot, ok: r === 20 || (r !== 1 && tot >= t.ca) }; };
     log(`✨ ${e.nome} lança ${s.nome}${s.circ ? ` (${circ}º círculo)` : ""}${modo !== "pessoal" && T !== e ? ` em ${T.nome}` : ""}.`);
-    const ferir = (t, d) => { t.hp = Math.max(0, t.hp - d); if (d > 0 && t.cond?.c === "dormir") t.cond = null; fx = { atq: [e.id, t.id], dano: d, morte: t.hp <= 0 }; if (t.hp <= 0) log(`💥 ${t.nome} foi derrotado!`); };
-    const salva = (q, ab) => { const rs = d20(), b = q.pj ? (q.sb || 2) : Math.max(0, Math.round((q.atq ?? 3) * 0.7)); return { rs, b, ok: rs + b >= mg.cd }; };
+    const ferir = (t, d) => { d = causar(t, d); fx = { atq: [e.id, t.id], dano: d, morte: t.hp <= 0 }; if (t.hp <= 0) log(`💥 ${t.nome} foi derrotado!`); };
+    const salva = (q, ab) => { let b = q.pj ? (q.sb || 2) : Math.max(0, Math.round((q.atq ?? 3) * 0.7)); const pal = D.ents.find(z => z.lado === q.lado && z.cls === "Paladino" && (z.nv || 1) >= 6 && vivo(z) && dist(z, q) <= 2); if (pal) b += Math.max(0, pal.cha || 0);
+      let rs = d20(), ok = rs + b >= mg.cd; if (!ok && q.cls === "Guerreiro" && (q.nv || 1) >= 9 && !(q.hb ||= {}).indom) { q.hb.indom = 1; rs = d20(); ok = rs + b >= mg.cd; log(`🛡 Indomável: ${q.nome} rola de novo a resistência.`); } return { rs, b, ok }; };
+    const evasao = (q, ab) => (ab === "des") && ["Ladino", "Monge"].includes(q.cls) && (q.nv || 1) >= 7;
+    const rd = (t, c) => { const a = rolarTxt(t, c); if (!mm.pot) return a; const b = rolarTxt(t, c); return b.total > a.total ? b : a; };
+    const aplicar = T => {
     if (ef.t === "atq") { const nR = ef.esc === 2 ? (mg.nivel >= 17 ? 4 : mg.nivel >= 11 ? 3 : mg.nivel >= 5 ? 2 : 1) : 1;
-      for (let k = 0; k < nR && vivo(T); k++) { const a = bate(T); if (!a.ok) { log(`🎲 ${s.nome} erra ${T.nome}: d20(${a.r})+${mg.atq} = ${a.tot} contra CA ${T.ca}.`); continue; } const d = rolarTxt(ef.esc === 2 ? ef.d : dano(ef.d), a.r === 20); log(`🎲 ${s.nome} acerta ${T.nome}: d20(${a.r})+${mg.atq} = ${a.tot}. ${a.r === 20 ? "CRÍTICO! " : ""}Dano ${d.total}.`); ferir(T, d.total); } }
-    else if (ef.t === "multi") { const n = ef.n + (ef.up ? up : 0); for (let k = 0; k < n && vivo(T); k++) { const a = bate(T); if (!a.ok) { log(`🎲 Projétil ${k + 1} erra ${T.nome} (${a.tot} contra CA ${T.ca}).`); continue; } const d = rolarTxt(ef.d, a.r === 20); log(`🎲 Projétil ${k + 1} acerta ${T.nome}: dano ${d.total}.`); ferir(T, d.total); } }
-    else if (ef.t === "auto") { const n = ef.n + (ef.up === 1 || s.nome === "Mísseis Mágicos" ? up : 0); let tot = 0; for (let k = 0; k < n && vivo(T); k++) { const d = rolarTxt(ef.d + (ef.mod ? "+" + mg.mod : ""), false); tot += d.total; } ferir(T, tot); log(`🎯 ${s.nome}: ${n} projétil(is) acertam ${T.nome} sem errar: ${tot} de dano.`); }
-    else if (ef.t === "sv") { const r = rolarTxt(dano(ef.d), false), alvos = alvosArea(e, s, T); log(`💥 ${alvos.length} alvo(s); dano ${r.total}; CD ${mg.cd}.`);
-      for (const q of alvos) { const sv = salva(q), d2 = sv.ok ? (ef.m ? Math.floor(r.total / 2) : 0) : r.total; log(`🎲 ${q.nome} resiste? d20(${sv.rs})+${sv.b} = ${sv.rs + sv.b}: ${sv.ok ? "passa" : "falha"}. Dano ${d2}.`); ferir(q, d2); } }
+      for (let k = 0; k < nR && vivo(T); k++) { const a = bate(T); if (!a.ok) { log(`🎲 ${s.nome} erra ${T.nome}: d20(${a.r})+${mg.atq} = ${a.tot} contra CA ${T.ca}.`); continue; } const d = rd(ef.esc === 2 ? ef.d : dano(ef.d), a.r === 20), ag = ef.esc === 2 && (e.inv || []).includes("Explosão Agonizante") ? Math.max(0, mg.mod) : 0; log(`🎲 ${s.nome} acerta ${T.nome}: d20(${a.r})+${mg.atq} = ${a.tot}. ${a.r === 20 ? "CRÍTICO! " : ""}Dano ${d.total}${ag ? ` +${ag} (Explosão Agonizante)` : ""}.`); ferir(T, d.total + ag);
+        if (ef.esc === 2 && (e.inv || []).includes("Rajada Repulsiva") && vivo(T)) { const dx = Math.sign(T.x - e.x), dy = Math.sign(T.y - e.y); for (let k = 0; k < 2; k++) if (livre(T.x + dx, T.y + dy)) { T.x += dx; T.y += dy; } log(`💨 Rajada Repulsiva empurra ${T.nome}.`); } } }
+    else if (ef.t === "multi") { const n = ef.n + (ef.up ? up : 0); for (let k = 0; k < n && vivo(T); k++) { const a = bate(T); if (!a.ok) { log(`🎲 Projétil ${k + 1} erra ${T.nome} (${a.tot} contra CA ${T.ca}).`); continue; } const d = rd(ef.d, a.r === 20); log(`🎲 Projétil ${k + 1} acerta ${T.nome}: dano ${d.total}.`); ferir(T, d.total); } }
+    else if (ef.t === "auto") { const n = ef.n + (ef.up === 1 || s.nome === "Mísseis Mágicos" ? up : 0); let tot = 0; for (let k = 0; k < n && vivo(T); k++) { const d = rd(ef.d + (ef.mod ? "+" + mg.mod : ""), false); tot += d.total; } ferir(T, tot); log(`🎯 ${s.nome}: ${n} projétil(is) acertam ${T.nome} sem errar: ${tot} de dano.`); }
+    else if (ef.t === "sv") { const r = rd(dano(ef.d), false), alvos = alvosArea(e, s, T); log(`💥 ${alvos.length} alvo(s); dano ${r.total}; CD ${mg.cd}.`);
+      for (const q of alvos) { const sv = salva(q), ev = evasao(q, ef.a), d2 = ev ? (sv.ok ? 0 : Math.floor(r.total / 2)) : sv.ok ? (ef.m ? Math.floor(r.total / 2) : 0) : r.total; log(`🎲 ${q.nome} resiste? d20(${sv.rs})+${sv.b} = ${sv.rs + sv.b}: ${sv.ok ? "passa" : "falha"}. Dano ${d2}.`); ferir(q, d2); } }
     else if (ef.t === "cura") { const base = ef.fixo ? Number(ef.d) + (up && ef.up ? Number(ef.up) * up : 0) : rolarTxt(somaDados(ef.d, ef.up, up), false).total, h = base + (ef.mod ? mg.mod : 0); T.hp = Math.min(T.max, T.hp + h); log(`💚 ${T.nome} recupera ${h} PV.`); }
     else if (ef.t === "cond") {
       if (ef.c === "dormir") { let pool = rolarTxt(somaDados(ef.pv, ef.up, up), false).total; log(`😴 ${pool} pontos de vida de criaturas adormecem.`); for (const q of D.ents.filter(q => q.lado !== e.lado && vivo(q) && dist(T, q) <= 4).sort((a, b) => a.hp - b.hp)) { if (q.hp <= pool) { pool -= q.hp; q.cond = { c: "dormir", turnos: ef.turnos || 8 }; log(`${q.nome} adormece.`); } } }
@@ -7080,23 +7111,59 @@ const DUELO = (() => {
     else if (ef.t === "mov") { D.mov += ef.q; log(`🌀 ${e.nome} ganha ${ef.q} quadrados de movimento instantâneo.`); }
     else if (ef.t === "marca") { T.marca = { by: e.id, d: ef.d, nome: ef.nome }; log(`🎯 ${ef.nome}: os ataques de ${e.nome} contra ${T.nome} causam +${ef.d}.`); }
     else if (ef.t === "pmatar") { if (T.hp <= 100) { T.hp = 0; fx = { atq: [e.id, T.id], dano: 100, morte: true }; log(`☠ ${T.nome} morre instantaneamente!`); } else log(`${T.nome} tem vida demais e resiste.`); }
+    };
+    aplicar(T);
+    if (mm.gem && modo === "inimigo") { const T2 = D.ents.filter(q => q.lado !== e.lado && vivo(q) && q !== T && dist(e, q) <= (s.alc <= 1.5 ? 1 : Math.round(s.alc / 1.5))).sort((a, b) => dist(T, a) - dist(T, b))[0]; if (T2) { log(`👥 Magia Gêmea: ${s.nome} também atinge ${T2.nome}.`); aplicar(T2); } }
     transmitir(fx);
   }
-  function habil(e, m) {                                   // ações gerais e habilidades de classe (cada uma vale uma vez por confronto, quando indicado)
-    const id = m.hab, hb = (e.hb ||= {}), nv = e.nv || 1;
-    if (id === "esquivar") { if (!D.acao) return aviso(e, "Você já usou a ação."); D.acao = false; D.atqRest = 0; e.esq = true; log(`🛡 ${e.nome} se esquiva: ataques contra ele(a) têm desvantagem até o próximo turno.`); }
-    else if (id === "correr") { if (!D.acao) return aviso(e, "Você já usou a ação."); D.acao = false; D.atqRest = 0; D.mov += e.mov; log(`🏃 ${e.nome} corre: movimento dobrado neste turno.`); }
-    else if (id === "furia" && e.cls === "Bárbaro") { if (!D.bonus || e.furia) return aviso(e, e.furia ? "Você já está em fúria." : "Ação bônus já usada."); D.bonus = false; e.furia = { ate: D.rodada + 10, d: nv >= 16 ? 4 : nv >= 9 ? 3 : 2 }; log(`🔥 ${e.nome} entra em FÚRIA: +${e.furia.d} de dano corpo a corpo e resistência aos ataques.`); }
-    else if (id === "surto" && e.cls === "Guerreiro") { if (hb.surto) return aviso(e, "Surto de Ação já usado neste confronto."); hb.surto = 1; D.acao = true; D.atqRest = 0; log(`⚡ ${e.nome} usa Surto de Ação: uma ação extra!`); }
-    else if (id === "folego" && e.cls === "Guerreiro") { if (hb.folego) return aviso(e, "Retomar o Fôlego já usado."); if (!D.bonus) return aviso(e, "Ação bônus já usada."); hb.folego = 1; D.bonus = false; const h = rolarTxt(`1d10+${nv}`, false).total; e.hp = Math.min(e.max, e.hp + h); log(`💚 ${e.nome} retoma o fôlego: +${h} PV.`); }
-    else if (id === "smite" && e.cls === "Paladino") { if (e.smite) return aviso(e, "Destruição Divina já preparada."); e.smite = Math.max(1, Math.min(5, Math.round(+m.circ) || 1)); log(`☀️ ${e.nome} prepara Destruição Divina: o próximo acerto causa dano radiante extra.`); }
-    else if (id === "maos" && e.cls === "Paladino") { if (hb.maos) return aviso(e, "Mãos Consagradas já usadas."); if (!D.acao) return aviso(e, "Você já usou a ação."); hb.maos = 1; D.acao = false; D.atqRest = 0; const h = Math.min(5 * nv, e.max - e.hp); e.hp += h; log(`🙏 ${e.nome} usa Mãos Consagradas: +${h} PV.`); }
+  function habil(e, m) {                                   // ações gerais e habilidades de classe (a maioria vale uma vez por confronto)
+    const id = m.hab, hb = (e.hb ||= {}), nv = e.nv || 1, cl = e.cls, rolar = t => rolarTxt(t, false).total, no = t => aviso(e, t);
+    const acao = () => { if (!D.acao) { no("Você já usou a ação."); return false; } D.acao = false; D.atqRest = 0; return true; };
+    const bonus = () => { if (!D.bonus) { no("Ação bônus já usada."); return false; } D.bonus = false; return true; };
+    const aliado = () => { const T = m.alvo ? porId(m.alvo) : e; return T && T.lado === e.lado && vivo(T) ? T : null; };
+    const inim = () => { const T = porId(m.alvo); return T && T.lado !== e.lado && vivo(T) ? T : null; };
+    e.ki ??= nv; e.pf ??= nv;
+    const ki = n => { if (e.ki < n) { no("Sem pontos de ki."); return false; } e.ki -= n; return true; };
+    if (id === "esquivar") { if (!acao()) return; e.esq = true; log(`🛡 ${e.nome} se esquiva: ataques contra ele(a) têm desvantagem até o próximo turno.`); }
+    else if (id === "correr") { if (!acao()) return; D.mov += e.mov; log(`🏃 ${e.nome} corre: movimento dobrado neste turno.`); }
+    // Bárbaro
+    else if (id === "furia" && cl === "Bárbaro") { if (e.furia) return no("Você já está em fúria."); if (!bonus()) return; e.furia = { ate: D.rodada + 10, d: nv >= 16 ? 4 : nv >= 9 ? 3 : 2 }; log(`🔥 ${e.nome} entra em FÚRIA: +${e.furia.d} de dano corpo a corpo e resistência aos ataques.`); }
+    else if (id === "imprudente" && cl === "Bárbaro") { if (nv < 2) return; if (e.imp) return no("Já está imprudente."); e.imp = true; log(`😤 ${e.nome} ataca sem defesa: vantagem nos seus ataques corpo a corpo, mas os inimigos também têm vantagem contra ele(a).`); }
+    // Bardo
+    else if (id === "inspiracao" && cl === "Bardo") { const T = aliado(); if (!T) return no("Escolha um aliado."); if (dist(e, T) > 12) return no("Longe demais."); if ((hb.insp || 0) >= Math.max(1, e.cha || 1)) return no("Sem usos de Inspiração."); if (!bonus()) return; hb.insp = (hb.insp || 0) + 1; T.insp = nv >= 15 ? 12 : nv >= 10 ? 10 : nv >= 5 ? 8 : 6; log(`🎶 ${e.nome} inspira ${T.nome}: um d${T.insp} para somar ao próximo ataque.`); }
+    // Bruxo
+    else if (id === "mestre" && cl === "Bruxo") { if (nv < 20 || hb.mestre) return no("Indisponível."); if (!acao()) return; hb.mestre = 1; log(`🔮 ${e.nome} recupera os espaços de magia do pacto (Mestre Místico).`); }
+    // Clérigo
+    else if (id === "intervencao" && cl === "Clérigo") { if (nv < 10 || hb.interv) return no(nv < 10 ? "Só a partir do nível 10." : "Já usada."); if (!acao()) return; hb.interv = 1; const r = 1 + Math.floor(Math.random() * 100); if (nv >= 20 || r <= nv) { e.hp = e.max; log(`🙏 INTERVENÇÃO DIVINA! (d100 = ${r}) ${e.nome} é curado(a) por completo.`); } else log(`🙏 ${e.nome} pede ajuda ao deus (d100 = ${r}), mas nada acontece.`); }
+    // Druida
+    else if (id === "forma" && cl === "Druida") { if (e.forma) return no("Já está em forma de fera."); if ((hb.forma || 0) >= 2) return no("Sem usos de Forma Selvagem."); const lim = nv >= 8 ? 1 : nv >= 4 ? 0.5 : 0.25, f = [...FORMAS].filter(x => x.nd <= lim).pop(); if (!acao()) return; hb.forma = (hb.forma || 0) + 1;
+      e.forma = { n: f.n, hp: f.hp, o: { ca: e.ca, atq: e.atq, dano: e.dano, alc: e.alc } }; e.ca = f.ca; e.atq = f.atq; e.dano = f.dano; e.alc = 1; log(`🐾 ${e.nome} assume a forma de ${f.n} (${f.hp} PV da fera; ataque +${f.atq}, ${f.dano}).`); }
+    else if (id === "sairforma" && cl === "Druida") { if (!e.forma) return; if (!bonus()) return; sairForma(e); log(`↩ ${e.nome} volta à forma normal.`); }
+    // Feiticeiro (Metamagia)
+    else if (cl === "Feiticeiro" && ["acelerada", "potencializada", "gemea"].includes(id)) { const nome = { acelerada: "Magia Acelerada", potencializada: "Magia Potencializada", gemea: "Magia Gêmea" }[id], custo = id === "acelerada" ? 2 : 1;
+      if (!(e.meta || []).includes(nome)) return no(`Você não escolheu ${nome}.`); if (e.pf < custo) return no("Sem pontos de feitiçaria."); e.pf -= custo; (e.mm ||= {})[{ acelerada: "acel", potencializada: "pot", gemea: "gem" }[id]] = true; log(`🌀 ${e.nome} prepara ${nome} para a próxima magia (${e.pf} pontos restantes).`); }
+    // Guerreiro
+    else if (id === "surto" && cl === "Guerreiro") { if (hb.surto) return no("Surto de Ação já usado neste confronto."); hb.surto = 1; D.acao = true; D.atqRest = 0; log(`⚡ ${e.nome} usa Surto de Ação: uma ação extra!`); }
+    else if (id === "folego" && cl === "Guerreiro") { if (hb.folego) return no("Retomar o Fôlego já usado."); if (!bonus()) return; hb.folego = 1; const h = rolar(`1d10+${nv}`); e.hp = Math.min(e.max, e.hp + h); log(`💚 ${e.nome} retoma o fôlego: +${h} PV.`); }
+    // Ladino
+    else if (id === "ardilosa" && cl === "Ladino") { if (nv < 2) return; if (!bonus()) return; D.mov += e.mov; log(`🥷 ${e.nome} usa Ação Ardilosa: corre como ação bônus.`); }
+    // Monge
+    else if (cl === "Monge" && ["artes", "rajada"].includes(id)) { const T = inim(); if (!T) return no("Toque num inimigo."); if (dist(e, T) > 1) return no("Corpo a corpo: o alvo precisa estar adjacente."); if (!e.atacou) return no("Ataque com a ação primeiro (Artes Marciais).");
+      if (id === "rajada" && nv < 2) return; if (id === "rajada" && !ki(1)) return; if (!bonus()) return; const ov = { atq: e.mar?.atq ?? e.atq, dano: e.mar?.dano ?? "1d4", alc: 1 };
+      const fx = golpe(e, T, ov); if (id === "rajada" && vivo(T)) golpe(e, T, ov); transmitir(fx); return; }
+    else if (id === "paciente" && cl === "Monge") { if (nv < 2 || !ki(1) ) return; if (!bonus()) { e.ki++; return; } e.esq = true; log(`🧘 ${e.nome} usa Defesa Paciente (esquiva).`); }
+    else if (id === "vento" && cl === "Monge") { if (nv < 2 || !ki(1)) return; if (!bonus()) { e.ki++; return; } D.mov += e.mov; log(`💨 ${e.nome} usa Passo do Vento: corre.`); }
+    else if (id === "atordoante" && cl === "Monge") { if (nv < 5 || e.atord) return no(nv < 5 ? "Só a partir do nível 5." : "Já preparado."); if (!ki(1)) return; e.atord = true; log(`👊 ${e.nome} prepara o Golpe Atordoante (1 ki): o próximo acerto pode atordoar.`); }
+    // Paladino
+    else if (id === "maos" && cl === "Paladino") { const T = aliado(); if (!T) return no("Escolha um aliado ou você."); if (dist(e, T) > 1) return no("Precisa estar adjacente."); if (hb.maos) return no("Mãos Consagradas já usadas."); if (!acao()) return; hb.maos = 1; const h = Math.min(5 * nv, T.max - T.hp); T.hp += h; log(`🙏 ${e.nome} impõe as mãos em ${T.nome}: +${h} PV.`); }
+    else if (id === "smite" && cl === "Paladino") { if (nv < 2) return; if (e.smite) return no("Destruição Divina já preparada."); e.smite = Math.max(1, Math.min(5, Math.round(+m.circ) || 1)); log(`☀️ ${e.nome} prepara Destruição Divina: o próximo acerto causa dano radiante extra.`); }
+    else if (id === "toque" && cl === "Paladino") { if (nv < 14) return; const T = aliado(); if (!T) return no("Escolha um aliado ou você."); if ((hb.toque || 0) >= Math.max(1, e.cha || 1)) return no("Sem usos."); if (!acao()) return; hb.toque = (hb.toque || 0) + 1; T.cond = null; T.deb = 0; log(`✨ ${e.nome} encerra os efeitos mágicos em ${T.nome} (Toque Purificador).`); }
     else return; transmitir();
   }
   function agir(m) {                                       // chegou uma intenção de um jogador (ou do próprio anfitrião)
     if (!D?.host || D.fim || D.vez !== m.id) return; const e = porId(m.id); if (!e?.pj || !vivo(e)) return;
     if (m.acao === "mover") { const k = alcance(e, D.mov).get(`${m.x},${m.y}`); if (!k) return; D.mov -= k; e.x = m.x; e.y = m.y; transmitir(); }
-    else if (m.acao === "atacar") { const t = porId(m.alvo); if (!t || t.lado === e.lado || !vivo(t)) return; if (!(D.acao || D.atqRest > 0)) return aviso(e, "Você já usou a ação."); if (dist(e, t) > e.alc) return aviso(e, `${t.nome} está fora do alcance.`); if (D.acao) { D.acao = false; D.atqRest = Math.max(0, (e.ex || 1) - 1); } else D.atqRest--; const fx = golpe(e, t); transmitir(fx); const f = fimCond(); if (f) setTimeout(() => terminar(f), 900); }
+    else if (m.acao === "atacar") { const t = porId(m.alvo); if (!t || t.lado === e.lado || !vivo(t)) return; if (!(D.acao || D.atqRest > 0)) return aviso(e, "Você já usou a ação."); if (dist(e, t) > e.alc) return aviso(e, `${t.nome} está fora do alcance.`); if (D.acao) { D.acao = false; D.atqRest = Math.max(0, (e.ex || 1) - 1); } else D.atqRest--; e.atacou = true; const fx = golpe(e, t); transmitir(fx); const f = fimCond(); if (f) setTimeout(() => terminar(f), 900); }
     else if (m.acao === "magia") { magia(e, m); const f = fimCond(); if (f) setTimeout(() => terminar(f), 900); }
     else if (m.acao === "habil") habil(e, m);
     else if (m.acao === "passar") { clearTimeout(timer); avancar(); }
@@ -7138,7 +7205,7 @@ const DUELO = (() => {
       el.querySelector("#dl-mag").onclick = () => painelMagias(); el.querySelector("#dl-hab").onclick = () => painelHabil();
       el.querySelector("#dl-g").addEventListener("click", ev => { const b = ev.target.closest("[data-x]"); if (!b || !D) return; const x = +b.dataset.x, y = +b.dataset.y, eu = D.ents.find(q => q.id === ficha.id); if (!eu || D.vez !== eu.id) return;
         const t = D.ents.find(q => vivo(q) && q.x === x && q.y === y);
-        if (mira) { if (t && (mira.alv === "inimigo" ? t.lado !== eu.lado : t.lado === eu.lado)) lancar(mira.s, mira.c, t); return; }
+        if (mira) { if (t && (mira.alv === "inimigo" ? t.lado !== eu.lado : t.lado === eu.lado)) { if (mira.hab) { const h = mira.hab; mira = null; el.querySelector("#dl-pn").replaceChildren(); enviarAcao({ acao: "habil", hab: h, alvo: t.id }); } else lancar(mira.s, mira.c, t); } return; }
         if (t && t.lado !== eu.lado) enviarAcao({ acao: "atacar", alvo: t.id }); else if (!t) enviarAcao({ acao: "mover", x, y }); }); }
     el.hidden = false; el.querySelector("#dl-log").replaceChildren(); document.getElementById("combate") && 0; render();
   }
@@ -7175,13 +7242,27 @@ const DUELO = (() => {
   }
   function painelHabil() {
     const pn = el.querySelector("#dl-pn"), eu = D?.ents.find(q => q.id === ficha.id); pn.replaceChildren(); mira = null; if (!eu || D.vez !== eu.id) { pn.textContent = "Aguarde a sua vez."; return; }
-    const L = [["esquivar", "🛡 Esquivar (ação): ataques contra você têm desvantagem"], ["correr", "🏃 Correr (ação): movimento dobrado"]], c = eu.cls;
-    if (c === "Bárbaro") L.push(["furia", "🔥 Fúria (bônus): +dano e resistência"]);
-    if (c === "Guerreiro") L.push(["surto", "⚡ Surto de Ação: uma ação extra (1×)"], ["folego", "💚 Retomar o Fôlego (bônus): 1d10 + nível (1×)"]);
-    if (c === "Paladino") L.push(["maos", "🙏 Mãos Consagradas (ação): recupera PV (1×)"], ["smite", "☀️ Destruição Divina: gasta um espaço de magia; o próximo acerto causa dano radiante extra"]);
-    if (c === "Ladino") { const q = document.createElement("div"); q.className = "dica"; q.textContent = "🗡 Ataque Furtivo é automático: dano extra quando você tem vantagem ou um aliado está colado no alvo."; pn.append(q); }
-    L.forEach(([id, rot]) => { const b = document.createElement("button"); b.type = "button"; b.className = "secundario"; b.style.margin = "2px"; b.textContent = rot;
-      b.onclick = () => { if (id === "smite") { let cs = []; try { cs = MAGIA.circuloDisponivel(1); } catch (e) {} if (!cs.length) { pn.textContent = "Sem espaço de magia para a Destruição Divina."; return; } const c0 = cs[0]; try { MAGIA.gastar(c0); mostrarFicha(); salvarPersonagem(); } catch (e) {} enviarAcao({ acao: "habil", hab: id, circ: c0 }); } else enviarAcao({ acao: "habil", hab: id }); pn.replaceChildren(); }; pn.append(b); });
+    const c = eu.cls, nv = eu.nv || 1, L = [["esquivar", "🛡 Esquivar (ação): ataques contra você têm desvantagem"], ["correr", "🏃 Correr (ação): movimento dobrado"]], nota = [];
+    const A = (min, id, rot, alv) => { if (nv >= min) L.push([id, rot, alv]); };
+    if (c === "Bárbaro") { A(1, "furia", "🔥 Fúria (bônus): +dano e resistência"); A(2, "imprudente", "😤 Ataque Imprudente: vantagem para você, mas para eles também"); nota.push("Ataque Extra, Crítico Brutal e Fúria Implacável são automáticos."); }
+    if (c === "Bardo") A(1, "inspiracao", "🎶 Inspiração de Bardo (bônus): toque num aliado para dar um dado ao ataque dele", "aliado");
+    if (c === "Bruxo") { A(20, "mestre", "🔮 Mestre Místico (ação): recupera os espaços de pacto"); nota.push("Magia de Pacto e Invocações (Explosão Agonizante, Rajada Repulsiva) funcionam nas suas magias."); }
+    if (c === "Clérigo") { A(10, "intervencao", "🙏 Intervenção Divina (ação): chance de cura total"); nota.push("Expulsar Mortos-Vivos não se aplica: não há mortos-vivos no confronto."); }
+    if (c === "Druida") { A(2, "forma", "🐾 Forma Selvagem (ação): vira fera, com PV e ataque dela"); A(2, "sairforma", "↩ Sair da forma (bônus)"); }
+    if (c === "Feiticeiro") { (eu.meta || []).forEach(n => { const id = { "Magia Acelerada": "acelerada", "Magia Potencializada": "potencializada", "Magia Gêmea": "gemea" }[n]; if (id) L.push([id, `🌀 ${n}: vale para a próxima magia (${id === "acelerada" ? 2 : 1} ponto)`]); }); nota.push(`Pontos de feitiçaria: ${nv} no confronto. Só Acelerada, Potencializada e Gêmea funcionam aqui.`); }
+    if (c === "Guerreiro") { A(1, "folego", "💚 Retomar o Fôlego (bônus): 1d10 + nível (1×)"); A(2, "surto", "⚡ Surto de Ação: uma ação extra (1×)"); nota.push("Ataque Extra e Indomável são automáticos."); }
+    if (c === "Ladino") { A(2, "ardilosa", "🥷 Ação Ardilosa (bônus): correr"); nota.push("Automáticos: Ataque Furtivo, Esquiva Sobrenatural, Evasão, Elusivo e Golpe de Sorte (nos níveis certos)."); }
+    if (c === "Monge") { L.push(["artes", "👊 Artes Marciais (bônus): golpe desarmado depois de atacar", "inimigo"]); A(2, "rajada", "🌀 Rajada de Golpes (1 ki, bônus): 2 golpes desarmados", "inimigo"); A(2, "paciente", "🧘 Defesa Paciente (1 ki, bônus): esquiva"); A(2, "vento", "💨 Passo do Vento (1 ki, bônus): corre"); A(5, "atordoante", "💫 Golpe Atordoante (1 ki): o próximo acerto pode atordoar"); nota.push(`Ki: ${nv} pontos no confronto. Defletir Projéteis e Evasão são automáticos.`); }
+    if (c === "Paladino") { L.push(["maos", "🙏 Mãos Consagradas (ação): cura um aliado colado em você (1×)", "aliado"]); A(2, "smite", "☀️ Destruição Divina: gasta um espaço de magia; o próximo acerto causa dano radiante extra"); A(14, "toque", "✨ Toque Purificador (ação): encerra efeitos mágicos em um aliado", "aliado"); nota.push("Aura de Proteção e Destruição Aprimorada são automáticas."); }
+    if (c === "Patrulheiro") nota.push("Ataque Extra e Matador de Inimigos (nível 20) são automáticos; Marca do Caçador está nas Magias.");
+    if (c === "Mago") nota.push("O Mago não tem habilidade de combate além das magias (Recuperação Arcana só funciona fora do combate).");
+    L.forEach(([id, rot, alv]) => { const b = document.createElement("button"); b.type = "button"; b.className = "secundario"; b.style.margin = "2px"; b.textContent = rot;
+      b.onclick = () => {
+        if (alv) { mira = { hab: id, alv }; pn.textContent = `${rot.split(":")[0]}: toque ${alv === "inimigo" ? "num inimigo" : "num aliado (ou em você)"}.`; return; }
+        if (id === "smite") { let cs = []; try { cs = MAGIA.circuloDisponivel(1); } catch (e) {} if (!cs.length) { pn.textContent = "Sem espaço de magia para a Destruição Divina."; return; } const c0 = cs[0]; try { MAGIA.gastar(c0); mostrarFicha(); salvarPersonagem(); } catch (e) {} enviarAcao({ acao: "habil", hab: id, circ: c0 }); }
+        else { if (id === "mestre") { try { if (ficha.magia) { ficha.magia.usados = {}; mostrarFicha(); salvarPersonagem(); } } catch (e) {} } enviarAcao({ acao: "habil", hab: id }); }
+        pn.replaceChildren(); }; pn.append(b); });
+    nota.forEach(t => { const q = document.createElement("div"); q.className = "dica"; q.textContent = "ℹ " + t; pn.append(q); });
   }
   function alcanceCli(e, mov) { return alcance(e, mov); }
   return { par, iniciar, msg, saiu, ativo: () => !!D, estado: () => D, enviar: enviarAcao };
