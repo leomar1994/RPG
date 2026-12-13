@@ -309,7 +309,7 @@
 #missoes-painel li.feita { opacity: .55; text-decoration: line-through; }
 @media (max-width: 1100px) { #missoes-painel { top: 58px; width: 210px; opacity: .97; } #missoes-painel.min { width: auto; } }
 /* ---------- chat do grupo (conversa entre jogadores, fora da história) ---------- */
-#cg-painel { position: fixed; left: 10px; top: 72px; bottom: 90px; z-index: 30; width: 270px; display: flex; flex-direction: column; background: rgba(30,24,46,.96); border: 1px solid var(--latao, #c9a24a); border-radius: 12px; box-shadow: 0 6px 18px #0008; font-size: .88rem; }
+#cg-painel { position: fixed; left: 10px; top: 72px; bottom: 90px; z-index: 39; width: 270px; display: flex; flex-direction: column; background: rgba(30,24,46,.96); border: 1px solid var(--latao, #c9a24a); border-radius: 12px; box-shadow: 0 6px 18px #0008; font-size: .88rem; }
 #cg-painel[hidden], #cg-botao[hidden] { display: none; }
 #cg-painel .cg-topo { display: flex; align-items: center; gap: 6px; padding: 8px 10px; color: var(--latao, #c9a24a); font-weight: 700; border-bottom: 1px solid #ffffff1a; }
 #cg-painel .cg-topo small { color: #b9b0d0; font-weight: 400; } #cg-painel .cg-topo button { margin-left: auto; background: none; border: 0; color: inherit; font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
@@ -319,9 +319,10 @@
 #cg-lista .cg-vazio { color: #b9b0d0; text-align: center; margin: auto 0; font-size: .82rem; }
 #cg-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #ffffff1a; } #cg-form input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid #ffffff33; background: #00000044; color: var(--texto); font: inherit; }
 #cg-form button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--latao); background: var(--latao); color: #2a2010; font-weight: 700; cursor: pointer; }
-#cg-botao { position: fixed; left: 10px; top: 72px; z-index: 30; border-radius: 999px; border: 1px solid var(--latao); background: rgba(30,24,46,.96); color: var(--latao); font-weight: 700; padding: 8px 14px; cursor: pointer; box-shadow: 0 4px 12px #0008; }
+#cg-botao { position: fixed; left: 10px; top: 72px; z-index: 39; border-radius: 999px; border: 1px solid var(--latao); background: rgba(30,24,46,.96); color: var(--latao); font-weight: 700; padding: 8px 14px; cursor: pointer; box-shadow: 0 4px 12px #0008; }
 #cg-botao .cg-n { background: #d04a4a; color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 6px; font-size: .78rem; }
-@media (max-width: 1320px) { #cg-painel { width: auto; left: 8px; right: 8px; top: auto; bottom: 80px; height: 48vh; z-index: 45; } #cg-botao { top: auto; bottom: 84px; left: 8px; z-index: 44; } }
+@media (max-width: 1320px) { #cg-painel { width: auto; left: 8px; right: 8px; top: auto; bottom: 80px; height: 48vh; z-index: 45; } #cg-botao { top: auto; bottom: 84px; left: 8px; z-index: 44; }
+  body.cg-combate #cg-botao { top: 8px; bottom: auto; left: 50%; transform: translateX(-50%); } }
 #mm-svg { overflow: auto; -webkit-overflow-scrolling: touch; }
 #mm-svg svg { width: 100%; height: auto; display: block; background: #15121f; border: 1px solid var(--latao); border-radius: 12px; }
 #mm-svg .no { cursor: pointer; }
@@ -10683,7 +10684,7 @@ addEventListener("pagehide", () => sala.postMessage({ tipo: "saiu", id: souMestr
    ===================================================================== */
 const CHAT_GRUPO = (() => {
   const CH = "rpg-mesa:chat-grupo", MAX = 120;
-  let msgs = [], aberto = null, naoLidas = 0, ultEnvio = 0;
+  let msgs = [], aberto = null, naoLidas = 0, ultEnvio = 0, noCombate = false;
   try { msgs = JSON.parse(sessionStorage.getItem(CH) || "[]").slice(-MAX); } catch (e) {}
   const largo = () => matchMedia("(min-width: 1321px)").matches;
   const ativo = () => { try { return !!ficha?.id && !MESTRE_HUMANO_SO() && (jogadoresPresentes().length >= 2 || ((naJornada || salaAtiva) && (Rede.estado.online || GRUPO.jogadores >= 2))); } catch (e) { return false; } };
@@ -10705,6 +10706,9 @@ const CHAT_GRUPO = (() => {
     const p = $("cg-painel"), b = $("cg-botao"); if (!p || !b) return;
     const on = ativo();
     if (aberto === null) aberto = largo();                   // computador: aberto; celular: começa fechado
+    const emCombate = !!($("combate") && !$("combate").hidden);
+    if (emCombate !== noCombate) { noCombate = emCombate; aberto = emCombate ? false : largo(); }   // no tabuleiro vira botão para não cobrir as ações
+    document.body.classList.toggle("cg-combate", emCombate);
     p.hidden = !on || !aberto; b.hidden = !on || aberto;
     b.innerHTML = "💬 Grupo" + (naoLidas ? `<span class="cg-n">${naoLidas}</span>` : "");
   }
@@ -10735,7 +10739,7 @@ const CHAT_GRUPO = (() => {
     $("cg-form")?.addEventListener("submit", enviar);
     $("cg-min")?.addEventListener("click", () => alternar(false));
     $("cg-botao")?.addEventListener("click", () => alternar(true));
-    render(); mostrar(); setInterval(mostrar, 2000);
+    render(); mostrar(); setInterval(mostrar, 1000);
   }, 0);
   return { receber, sistema, mostrar, limpar };
 })();
