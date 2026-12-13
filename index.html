@@ -5281,7 +5281,7 @@ $("form-ficha").addEventListener("submit", e => {
 
   // Modo de jogo: SOLO = sem penalidade; GRUPO = dificuldade multiplicada pelo número de jogadores
   const grupo = !!Rede.estado.online;                  // "Quero jogar" = solo com Mestre IA; grupo (2 a 5) só pela sala de "Jogar com amigos"
-  GRUPO.modo = grupo ? "grupo" : "solo"; jogoAmigos = false;
+  GRUPO.modo = grupo ? "grupo" : "solo"; jogoAmigos = grupo;
   GRUPO.jogadores = grupo ? Number($("f-tamanho").value) : 1;
 
   ficha.id = Date.now().toString(36);
@@ -11322,7 +11322,7 @@ function salvarPersonagem() {
 
 function continuarPersonagem(reg) {
   Object.assign(ficha, completarFicha({ ...reg.ficha }));
-  GRUPO.modo = reg.grupo.modo; GRUPO.jogadores = reg.grupo.jogadores; jogoAmigos = !!reg.amigos;
+  GRUPO.modo = reg.grupo.modo; GRUPO.jogadores = reg.grupo.jogadores; jogoAmigos = ehSaveAmigos(reg);
   MESTRE_HUMANO = reg.mestreHumano || (Rede.estado.online && !Rede.estado.anfitriao && Rede.estado.mestreSala);
   campanha = reg.campanha || [];
   if (reg.rodada) Object.assign(RODADA.cfg, reg.rodada); else if (reg.grupo?.jogadores < 2 || reg.mestreHumano) RODADA.cfg.modo = "off";
@@ -11383,7 +11383,7 @@ function cartaoPersonagem(reg) {
     texto("div", `${reg.grupo.modo === "solo" ? "Solo" : "Grupo de " + reg.grupo.jogadores} · ${reg.mestreHumano ? "Mestre humano" : "Mestre IA"} · ${new Date(reg.atualizadoEm).toLocaleString("pt-BR")}`, "dica"));
   if (ultima) det.append(texto("div", "Última cena: " + (ultima.length > 110 ? ultima.slice(0, 110) + "…" : ultima), "dica"));
   const topo = document.createElement("button"); topo.type = "button"; topo.className = "cartao-topo"; topo.setAttribute("aria-expanded", "false");
-  topo.append(Object.assign(document.createElement("img"), { src: f.avatar || avatarSvg(f.avatarOpts, f.classe), className: "av-card", alt: "" }), (() => { const camp = reg.amigos ? nomeCampanhaReg(reg) : "", w = document.createElement("span"); w.className = "cartao-nome"; w.append(texto("strong", camp || ((f.morto ? "☠ " : "") + f.nome))); if (camp) w.append(texto("small", (f.morto ? "☠ " : "") + f.nome, "dica")); return w; })(), texto("span", "▾", "seta"));
+  topo.append(Object.assign(document.createElement("img"), { src: f.avatar || avatarSvg(f.avatarOpts, f.classe), className: "av-card", alt: "" }), (() => { const camp = ehSaveAmigos(reg) ? nomeCampanhaReg(reg) : "", w = document.createElement("span"); w.className = "cartao-nome"; w.append(texto("strong", camp || ((f.morto ? "☠ " : "") + f.nome))); if (camp) w.append(texto("small", (f.morto ? "☠ " : "") + f.nome, "dica")); return w; })(), texto("span", "▾", "seta"));
   topo.onclick = () => {                                  // um personagem aberto por vez
     const abrir = det.hidden;
     document.querySelectorAll("#lista-personagens .cartao").forEach(c => { c.classList.remove("aberto"); c.querySelector(".detalhes").hidden = true; c.querySelector(".cartao-topo").setAttribute("aria-expanded", "false"); });
@@ -11415,9 +11415,11 @@ function cartaoPersonagem(reg) {
 
 // Se houver personagens salvos, mostra a lista; senão vai direto para a criação
 function excluirMorto(id) { try { gravarSaves(lerSaves().filter(r => r.id !== id)); } catch (e) {} try { apagarDaPasta(id)?.catch?.(() => {}); } catch (e) {} }
+const ehSaveAmigos = r => r.amigos ?? (r.grupo?.modo === "grupo");   // saves antigos em modo grupo contam como de amigos
 function mostrarLista() {
   try { const todos = lerSaves(), mortos = todos.filter(r => r.ficha?.morto); if (mortos.length) { gravarSaves(todos.filter(r => !r.ficha?.morto)); mortos.forEach(r => { try { apagarDaPasta(r.id)?.catch?.(() => {}); } catch (e) {} }); } } catch (e) {}
-  let saves = lerSaves().sort((a, b) => b.atualizadoEm - a.atualizadoEm);
+  const ctxAmigos = !!Rede.estado.online;                  // personagens de "Jogar com amigos" ficam só na lista de amigos; os solo, só na do "Quero jogar"
+  let saves = lerSaves().filter(r => ehSaveAmigos(r) === ctxAmigos).sort((a, b) => b.atualizadoEm - a.atualizadoEm);
   if (aventuraPendente) saves = saves.filter(r => !r.mestreHumano && (r.aventura ? mesmaAventura(r.aventura, aventuraPendente) : !(r.campanha?.length)));   // outra campanha: não aparece (não sobrescreve)
   $("personagens").hidden = saves.length === 0;
   $("lista-personagens").replaceChildren(...saves.map(cartaoPersonagem));
