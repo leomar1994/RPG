@@ -213,7 +213,7 @@
   @media (prefers-reduced-motion: reduce) { .cb-c img.tk, .cb-c .tkn, .cb-c .pop { animation: none !important; } }
   #ae-ajustes { display: grid; gap: 8px; } #ae-ajustes label { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: center; font-size: .88rem; } #ae-ajustes label.dica { display: flex; gap: 6px; }
   #online { display: grid; gap: 6px; justify-items: center; margin: 10px 0 4px; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 10px; background: var(--painel); max-width: 420px; }
-  .on-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; } #on-equipe { width: 100%; } #on-privada > summary { cursor: pointer; margin: 6px 0; } #on-privada[open] { display: grid; gap: 8px; justify-items: center; } #on-codigo { width: 7.5em; text-align: center; letter-spacing: .15em; font: 700 1.05rem monospace; padding: 8px; border-radius: 8px; border: 1px solid var(--borda); background: #0003; color: var(--texto); text-transform: uppercase; }
+  .on-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; } .rd-espera .opcoes button { opacity: .45; pointer-events: none; filter: grayscale(.6); } #on-equipe { width: 100%; } #on-privada > summary { cursor: pointer; margin: 6px 0; } #on-privada[open] { display: grid; gap: 8px; justify-items: center; } #on-codigo { width: 7.5em; text-align: center; letter-spacing: .15em; font: 700 1.05rem monospace; padding: 8px; border-radius: 8px; border: 1px solid var(--borda); background: #0003; color: var(--texto); text-transform: uppercase; }
   #online button { width: auto; min-width: 0; padding: 8px 18px; } #on-status { margin: 0; text-align: center; } #on-status b { font: 700 1.5rem monospace; letter-spacing: .2em; color: var(--latao); }
   #on-selo { position: fixed; top: 8px; right: 8px; z-index: 50; background: #000b; color: #fff; border: 1px solid var(--latao); border-radius: 999px; padding: 4px 12px; font-size: .85rem; cursor: pointer; }
   #m-fila { display: grid; gap: 10px; } .fila-card { display: grid; gap: 8px; padding: 12px; border: 2px solid var(--latao); border-radius: 12px; background: var(--painel); }
@@ -2569,6 +2569,7 @@ async function gerarOpcoesDaCena(narracao, existentes, n) {
   return t.split("\n").map(l => (l.match(/^\s*\**\s*(?:\d+|[-•*])[\).:\-]?\s+(.+?)\s*$/) || [])[1]).filter(Boolean)
     .map(o => o.replace(/\*+/g, "").replace(/^["“]|["”]$/g, "").trim()).filter(o => o && o.length <= 90).slice(0, n);
 }
+let SEM_OPCOES = false;                                  // turnos narrados: a narração chega a quem não está na vez sem botões de opção
 function addMsg(texto, tipo) {
   let opcoes = [];                                       // opções de ação sugeridas pela IA (até 6), viram botões
   let padrao = false;
@@ -2577,6 +2578,7 @@ function addMsg(texto, tipo) {
     const ex = extrairOpcoes(texto);
     if (ex) { opcoes = ex.opcoes; texto = ex.texto; }
     if (!(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO)) try { opcoes = ITEM_MISSAO.filtrarOpcoes(opcoes); } catch (e) {}   // roubar/buscar objeto só para o item da missão
+    if (SEM_OPCOES) opcoes = [];
     if (!restaurando) { contMestre++; try { if (ficha) ficha.desdeDescanso = (ficha.desdeDescanso || 0) + 1; } catch (e) {} try { CENAS_SALVAS.capturar(texto); FALAS_NPC.capturar(texto); } catch (e) {} try { RETRATO_NPC.aposNarracao(texto); } catch (e) {} if (typeof texto === "string" && texto.length > 30) ANCORA_CENA.ultima = texto; try { CENA.aposNarracao(); } catch (e) {} try { setTimeout(() => CODEX.compilarAuto(), 1500); } catch (e) {} if (observando) { observando = false; obsCache = { local: ficha?.localAtual || "", texto, n: contMestre }; } }
   }
   if (!restaurando && (tipo === "mestre" || tipo === "jogador")) registrarLinha(tipo, texto);
@@ -2588,11 +2590,11 @@ function addMsg(texto, tipo) {
   if (!caixaAtual) document.querySelectorAll(".opcoes").forEach(e => e.remove());   // só as opções da última narração ficam ativas
   if (caixaAtual) $("chat").insertBefore(d, caixaAtual); else $("chat").appendChild(d);
   // a IA mandou menos de 4 opções: pede à IA (tarefa leve) as que faltam, tiradas desta narração; as genéricas só se a IA falhar
-  const faltam = tipo === "mestre" && !restaurando && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO) && !salaAguardando() && !chatLivre() && !cb?.ativo
+  const faltam = tipo === "mestre" && !SEM_OPCOES && !restaurando && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO) && !salaAguardando() && !chatLivre() && !cb?.ativo
     && !(typeof SEM_IA_MESA !== "undefined" && SEM_IA_MESA) && typeof texto === "string" && texto.length > 40 ? Math.max(0, 4 - opcoes.length) : 0;
-  if (!faltam && tipo === "mestre" && opcoes.length && opcoes.length < 3 && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando())
+  if (!faltam && !SEM_OPCOES && tipo === "mestre" && opcoes.length && opcoes.length < 3 && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando())
     for (const p of OPCOES_GENERICAS) if (opcoes.length < 3) opcoes.push(p);   // sem como pedir à IA: completa
-  if (!faltam && tipo === "mestre" && !opcoes.length && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando()) { opcoes = [...OPCOES_GENERICAS]; padrao = true; }   // sem chat livre: nunca fica sem ação
+  if (!faltam && !SEM_OPCOES && tipo === "mestre" && !opcoes.length && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !salaAguardando()) { opcoes = [...OPCOES_GENERICAS]; padrao = true; }   // sem chat livre: nunca fica sem ação
   if (tipo === "mestre" && opcoes.length && !(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO)) opcoes = opcoes.map(rotularOpcao);
   if (tipo === "mestre" && opcoes.length && !restaurando && !cb?.ativo && !(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO) && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE)) try { opcoes = COMBATE_AUTO.comAtacar(opcoes, texto); } catch (e) {}   // criatura ou interlocutor na cena: sempre há a opção de atacar
   if (opcoes.length || faltam) {
@@ -2624,6 +2626,21 @@ function addMsg(texto, tipo) {
     $("chat").appendChild(caixa);
   }
   $("chat").scrollTop = $("chat").scrollHeight;
+}
+// turnos narrados: a vez chegou sem narração nova (alguém passou a vez, fim de combate): mostra opções tiradas da última cena
+function mostrarOpcoesSoltas(texto) {
+  if (document.querySelector("#chat .opcoes")) return;
+  const caixa = document.createElement("div"); caixa.className = "opcoes";
+  const botao = o => { const b = document.createElement("button"); b.type = "button"; b.textContent = o; b.addEventListener("click", () => { if ($("entrada").disabled) return; caixa.remove(); escolherOpcao(o); }); return b; };
+  const esp = Object.assign(document.createElement("span"), { className: "dica opcoes-gerando", textContent: "⏳ Pensando nas opções desta cena…" });
+  caixa.appendChild(esp); $("chat").appendChild(caixa); $("chat").scrollTop = $("chat").scrollHeight;
+  const pronto = l => { esp.remove(); if (!caixa.isConnected) return; l.map(rotularOpcao).forEach(o => caixa.appendChild(botao(o))); $("chat").scrollTop = $("chat").scrollHeight; };
+  if (!texto || String(texto).length < 40) return pronto([...OPCOES_GENERICAS]);
+  gerarOpcoesDaCena(texto, [], 4).catch(() => []).then(novas => {
+    let l = (novas || []).slice(0, 4);
+    for (const g of OPCOES_GENERICAS) if (l.length < 3 && !l.includes(g)) l.push(g);
+    pronto(l);
+  });
 }
 let aguardaMestre = false;
 function esperarMestre(on, txt) {                           // pedido vai ao Mestre humano: o jogo espera a resposta dele
@@ -10604,6 +10621,8 @@ var RODADA = (() => {
     else if (porVez() && E.vez !== meu()) motivo = `Vez de ${nomeDe(E.vez)}…`;
     ent.placeholder = motivo || placeholder0;
     travarChat(!!motivo);
+    document.body.classList.toggle("rd-espera", !!motivo && E.ativo);   // botões de opção apagados até a vez chegar
+    if (!motivo && porVez() && E.n && E.opsN !== E.n && !document.querySelector("#chat .opcoes")) { E.opsN = E.n; mostrarOpcoesSoltas(E.ultNarr); }
   }
   function ui() {
     const b = $("rd-barra"); if (!b) return;
@@ -10813,13 +10832,18 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     E.aguarda = true; E.resolvendo = false; E.meuFeito = true; E.local = m.local || E.local; E.nomes = { ...E.nomes, ...(m.nomes || {}) }; ui(); travar();
     try {
       const outros = (m.acoes || []).filter(a => a.id !== meu() && a.texto).map(a => `[${a.nome}]: ${a.texto}`);
-      if (outros.length) addMsg((cfg.modo === "turno" ? "🎲 Jogada de " + outros.map(t => t.replace(/^\[([^\]]+)\]:/, "$1:")).join("\n") : "📋 Ações da rodada:\n" + outros.join("\n")), "sistema");
+      if (outros.length && cfg.modo !== "turno") addMsg((cfg.modo === "turno" ? "🎲 Jogada de " + outros.map(t => t.replace(/^\[([^\]]+)\]:/, "$1:")).join("\n") : "📋 Ações da rodada:\n" + outros.join("\n")), "sistema");
       const ops = (m.opcoes || {})[meu()] || [], ind = m.individual || {};
       if (m.laco) E.laco = m.laco;
       if (m.lacoNovo) addMsg("🔗 Laço do grupo: " + m.lacoNovo, "sistema");
       const deles = Object.entries(ind).filter(([id]) => id !== meu()).map(([id, t]) => `[${(m.nomes || {})[id] || nomeDe(id)}] ${t}`);
       if (deles.length) addMsg("👥 Enquanto isso, com os outros:\n" + deles.join("\n"), "sistema");
-      addMsg(m.narracao + (ind[meu()] ? "\n\n🎭 Com você: " + ind[meu()] : "") + (ops.length ? "\n\nOPÇÕES:\n" + ops.map((o, k) => `${k + 1}) ${o}`).join("\n") : ""), "mestre");
+      E.ultNarr = String(m.narracao || "");
+      const semVez = cfg.modo === "turno" && m.proxVez && m.proxVez !== meu();   // não é a minha vez: só a narração, sem botões
+      if (!semVez) E.opsN = E.n;
+      SEM_OPCOES = semVez;
+      try { addMsg(m.narracao + (ind[meu()] ? "\n\n🎭 Com você: " + ind[meu()] : "") + (ops.length && !semVez ? "\n\nOPÇÕES:\n" + ops.map((o, k) => `${k + 1}) ${o}`).join("\n") : ""), "mestre"); }
+      finally { SEM_OPCOES = false; }
       if (!E.host) pendentesResumo.length = 0;
       if (m.local) addMsg("📍 " + m.local, "sistema");
       if (m.proxVez) E.vezAnunciada = m.proxVez;
