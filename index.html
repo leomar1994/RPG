@@ -11073,7 +11073,10 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       if (r.entram.length && cfg.modo === "turno") E.proxTurno = r.entram[0];       // quem acabou de entrar joga em seguida
       for (const id of (E.forcados || []).splice(0)) E.eventos.push(notaNovato(presentes.get(id) || { nome: nomeDe(id) }));
       if (!r.combate && E.n - (E.nCombate ?? -9) > 1) {         // a IA narrou inimigos atacando e esqueceu o tabuleiro: o app abre
-        try { const l = COMBATE_AUTO.achar(r.narracao); if (l.length) r.combate = { ambiente: E.local || "", inimigos: l.map(n => ({ nome: n, rotulo: n, bestiario: n })) }; } catch (e) {}
+        try {
+          const nt = norm(r.narracao), sujeito = n => { const k = norm(n).slice(0, Math.max(4, norm(n).length - 1)); return new RegExp(`(^|[^a-z])(?<!\\b(?:de|da|das|do|dos|na|nas|no|nos|pela|pelas|pelo|pelos|entre|sob|sobre) )${k}`).test(nt); };
+          const l = COMBATE_AUTO.achar(r.narracao).filter(sujeito);        // "das sombras" é lugar, não o monstro Sombra
+          if (l.length) r.combate = { ambiente: E.local || "", inimigos: l.map(n => ({ nome: n, rotulo: n, bestiario: n })) }; } catch (e) {}
       }
       if (r.combate) E.nCombate = E.n;
       E.local = r.local || E.local; E.inicio = cfg.modo === "turno" ? (E.proxTurno || r.inicio) : r.inicio; const lacoNovo = r.laco && !E.laco ? r.laco : ""; if (lacoNovo) E.laco = lacoNovo;
