@@ -10711,7 +10711,7 @@ const CHAT_GRUPO = (() => {
   function add(m) {
     if (msgs.some(x => x.k === m.k)) return;
     msgs.push(m); msgs = msgs.slice(-MAX); guardar(); render();
-    if (!aberto && m.id !== ficha?.id) { naoLidas++; }
+    if (!aberto && !m.sis && m.id !== ficha?.id) { naoLidas++; }
     mostrar();
   }
   function enviar() {
