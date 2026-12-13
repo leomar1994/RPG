@@ -693,6 +693,7 @@
     <div id="cb-status" class="dica"></div>
     <div class="linha-botoes">
       <select id="cb-mapa" aria-label="Mapa do cenário"></select>
+      <button type="button" id="cb-mapa-gerar" class="secundario" hidden title="Gera um mapa novo (de floresta, caverna, masmorra…) combinando com os monstros da cena">🎲 Gerar mapa</button>
       <select id="cb-masm" aria-label="Masmorra" hidden></select><button type="button" id="cb-masm-prox" class="secundario" hidden title="Vai para a próxima sala da masmorra e posiciona os jogadores na entrada">➡ Próxima sala</button>
       <select id="cb-tam" aria-label="Tamanho do tabuleiro"><option value="14">Pequeno</option><option value="20" selected>Médio</option><option value="28">Grande</option></select>
       <label class="dica" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="cb-quad" checked> Quadrados</label>
@@ -10534,7 +10535,8 @@ function masmorrasMapas() {
 }
 function mcMasmUI() {
   const sel = $("cb-masm"), prox = $("cb-masm-prox"), vis = !!mc?.mestre;
-  sel.hidden = prox.hidden = !vis; if (!vis) return;
+  sel.hidden = prox.hidden = $("cb-mapa-gerar").hidden = !vis; if (!vis) return;
+  $("cb-mapa-gerar").disabled = mc.comecou;
   if (!sel.options.length) { sel.append(new Option("🏰 Sem masmorra", "")); masmorrasMapas().forEach((l, k) => sel.append(new Option("🏰 Masmorra: " + (l[0].nome || k).replace(/\s*[-–·]?\s*sala\s*\d+.*$/i, "") + ` (${l.length} salas)`, k))); }
   const L = masmorrasMapas().get(sel.value), at = L ? L.findIndex(x => x.id === mc.mapaId) : -1;
   prox.textContent = L && at >= 0 && at < L.length - 1 ? `➡ Próxima sala (${at + 2}/${L.length})` : L && at === L.length - 1 ? "🏁 Última sala" : "➡ Entrar na masmorra";
@@ -10544,11 +10546,17 @@ function mcMasmIr(k) {                                   // k: índice da sala; 
   const L = masmorrasMapas().get($("cb-masm").value); if (!L || !L[k] || !mc?.mestre || mc.comecou) return;
   aplicarMapa(L[k].id); logMestre(`🏰 Sala ${k + 1}/${L.length}: ${L[k].nome}. Jogadores posicionados na entrada.`, "sistema"); mcMasmUI();
 }
+$("cb-mapa-gerar").addEventListener("click", () => {
+  if (!mc?.mestre || mc.comecou) return;
+  const ms = mc.ents.filter(e => !e.pj).map(e => ({ nome: e.real || "", rotulo: e.real || "" })), gm = mapaAuto("", ms); if (!gm) return alert("Não consegui gerar um mapa agora.");
+  listarMapas(gm.id); aplicarMapa(gm.id); logMestre(`🎲 Mapa gerado: ${gm.nome}.`, "sistema");
+});
 $("cb-masm").addEventListener("change", () => { if ($("cb-masm").value) mcMasmIr(0); else mcMasmUI(); });
 $("cb-masm-prox").addEventListener("click", () => {
   const L = masmorrasMapas().get($("cb-masm").value); if (!L) return alert("Escolha uma masmorra primeiro.");
   const at = L.findIndex(x => x.id === mc.mapaId); mcMasmIr(Math.min(L.length - 1, at + 1));
 });
+let mcGerou = false;
 function mcAbrir() {
   const marc = new Set([...document.querySelectorAll("#m-cena input:checked")].map(i => i.value));
   const monstros = dadosMestre.monstros.filter(m => marc.has(m.id)).slice(0, 12);
@@ -10559,7 +10567,9 @@ function mcAbrir() {
     hp: Number(f.vidaAtual) || 0, max: Number(f.vidaMaxima) || 1, ca: Number(f.ca) || 10, mov: Number(f.mov) || 6, ini: Number(f.ini) || 0, furt: Number(f.furt) || 12, arma: String(f.arma || "").slice(0, 40), esc: f.esc ? 1 : 0 }));
   mc = { mestre: true, ativo: true, comecou: false, ents: [...pjs, ...monstros.map(mcMonstro)], ordem: [], i: -1, rodada: 0, vezIdx: -1, turno: 0, mov: 0, acao: false, pend: [], fx: new Map(), prev: new Map(), vistos: new Set(pjs.map(e => e.jid)) };
   $("cb-log").replaceChildren(); $("cb-cena").hidden = true;
-  const sel = $("cb-mapa"); listarMapas(sel.value); $("cb-tam").value = String(TAM_TAB);
+  const sel = $("cb-mapa");
+  if (!sel.value) { const gm = mapaAuto("", monstros.map(m => ({ nome: m.nome || "", rotulo: m.nome || "" }))); if (gm) { mcGerou = true; listarMapas(gm.id); logMestre(`🎲 Sem mapa escolhido: gerei "${gm.nome}" automaticamente. Troque no seletor se preferir.`, "sistema"); } }
+  listarMapas(sel.value); $("cb-tam").value = String(TAM_TAB);
   aplicarMapa($("cb-mapa").value); mcPosicionar();
   $("combate").hidden = false; $("combate").scrollTop = 0;
   mcEnviarIni(); mcEstado();
