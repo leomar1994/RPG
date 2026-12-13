@@ -5567,6 +5567,7 @@ $("form-ficha").addEventListener("submit", e => {
   GRUPO.jogadores = grupo ? Number($("f-tamanho").value) : 1;
 
   ficha.id = Date.now().toString(36); mesaCamp = null;
+  ficha.equipe = equipePublica();                       // criado na partida em equipe: só aparece nesse modo (e os de outros modos não aparecem nela)
   campanha = []; resumoRetomada = ""; resumoCampanha = ""; pendentesResumo = []; aventuraSolo = null;
   MESTRE_HUMANO = document.querySelector("input[name=mestre]:checked").value === "humano";
   RODADA.cfg.modo = grupo && !MESTRE_HUMANO ? $("f-rodada").value : "off"; RODADA.cfg.seg = Number($("f-rodada-seg").value);
@@ -6146,7 +6147,7 @@ const canal = Rede.canal("rpg-mesa");
 // ----- Lado do JOGADOR -----
 function enviarFichaAoMestre() {
   try { RODADA.sincronizar(); } catch (e) {}
-  if (!MESTRE_HUMANO) return;
+  if (!MESTRE_HUMANO && !(typeof mc !== "undefined" && mc?.grupo && !mc.mestre)) return;
   canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "ficha", ficha: { nome: ficha.nome, classe: ficha.classe, nivel: ficha.nivel,
     xpAtual: ficha.xpAtual, vidaAtual: ficha.vidaAtual, vidaMaxima: ficha.vidaMaxima, arma: REGRAS.eqArma()?.nome || "", esc: REGRAS.eqEscudo() ? 1 : 0,
     ca: caBase(), ini: ficha.modificadores.destreza, furt: 10 + bonusPericia("furtividade"), mov: Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5), av: ficha.avatar || "" } });
@@ -8057,7 +8058,7 @@ function listaImgCb() {
   const s = $("cb-img-quem"); if (!s) return;
   const vals = new Map(), eu = ficha && ((typeof cb !== "undefined" && cb && !cb.mesa && cb.ents) || (typeof mc !== "undefined" && mc && mcEu()));
   if (eu) vals.set("__eu__", `🧍 ${ficha.nome || "Você"} (você)`);
-  inimigosNaTela().filter(e => !e.img).forEach(e => { const v = e.arte || e.real || e.nome; if (v && !vals.has(v)) vals.set(v, mc && !mc.mestre && !cb ? e.rotulo || v : v); }); const nomes = [...vals.keys()], k = nomes.join("|");
+  inimigosNaTela().filter(e => !e.img).forEach(e => { const v = e.arte || e.real || e.nome; if (v && !vals.has(v)) vals.set(v, mc && mcJog() && !cb ? e.rotulo || v : v); }); const nomes = [...vals.keys()], k = nomes.join("|");
   $("cb-img-bar").hidden = !nomes.length; if (s.dataset.k === k) return; s.dataset.k = k;
   s.replaceChildren(...nomes.map(n => new Option(vals.get(n), n)));
 }
@@ -8097,6 +8098,63 @@ function combateNaMesa(args) {
     COMBATE_MESA.esperando = esp;
   });
 }
+/* ---------- Combate em grupo com Mestre IA: um tabuleiro só para todos ----------
+   O anfitrião da rodada (quem chama a IA) abre o tabuleiro com todos os personagens da mesa; os inimigos agem sozinhos
+   e cada jogador anda e ataca na sua vez (mesmas mensagens do tabuleiro da mesa com Mestre humano). */
+function combateEmGrupo() {
+  try { return !MESTRE_HUMANO && Rede.estado.online && RODADA.ativo && RODADA.cfg.modo !== "off" && jogadoresPresentes().length >= 2; } catch (e) { return false; }
+}
+function mcAbrirGrupo(args) {
+  const lista = (Array.isArray(args.inimigos) ? args.inimigos : []).slice(0, 8);
+  if (!lista.length) return Promise.resolve({ erro: "Informe pelo menos um inimigo." });
+  if (mc?.ativo) return Promise.resolve({ resultado: "substituido" });
+  try { fecharLoja(); } catch (e) {}
+  REGRAS.auto(); try { MAGIA.garantir(); } catch (e) {}
+  const ids = [...new Set([ficha.id, ...jogadoresPresentes().map(j => j.id)])];
+  const pjs = ids.map(id => {
+    const eu = id === ficha.id, st = (eu ? RODADA.estadoMeu() : RODADA.E.estados.get(id)) || {}, pr = presentes.get(id) || {};
+    if (st.morto || (!eu && !presentes.has(id))) return null;
+    const nome = String(st.nome || pr.nome || "Jogador").slice(0, 40), av = eu ? ficha.avatar : pr.avatar;
+    return { pj: true, id: "p" + id, jid: id, real: nome, rotulo: nome, letra: (nome[0] || "J").toUpperCase(), img: typeof av === "string" && AV_OK.test(av) && av.length <= 90000 ? av : "", x: 0, y: 0,
+      hp: Number(st.vida) || 1, max: Number(st.vidaMax) || 1, ca: Number(st.ca) || 10, mov: Number(st.mov) || 6, ini: Number(st.ini) || 0, furt: Number(st.furt) || 12, arma: String(st.arma || "").slice(0, 40), esc: st.esc ? 1 : 0 };
+  }).filter(Boolean);
+  const fichas = lista.map(q => {
+    const base = catMonstro(q.bestiario) || catMonstro(q.nome);
+    if (base) return { ...base, nome: q.nome || base.nome, revelado: true };
+    return { nome: q.nome || "Criatura", ca: String(Number(q.ca) || 12), dv: `${Number(q.vida) || 7} PV`, movimento: "9 m",
+             ataques: `Ataque ${(Number(q.ataque_bonus) || 3) >= 0 ? "+" : ""}${Number(q.ataque_bonus) || 3} (${q.dano || "1d6"})`, revelado: true };
+  });
+  mc = { mestre: true, grupo: true, auto: true, ativo: true, comecou: false, meuId: ficha.id, ents: [...pjs, ...fichas.map(mcMonstro)], ordem: [], i: -1, rodada: 0, vezIdx: -1, turno: 0, mov: 0, acao: false,
+         pend: [], fx: new Map(), prev: new Map(), vistos: new Set(pjs.map(e => e.jid)) };
+  const eu = mcEu(); if (eu) Object.defineProperty(eu, "hp", { get: () => ficha.vidaAtual, set: () => {}, enumerable: true });   // a vida do anfitrião é a da ficha dele
+  $("cb-log").replaceChildren();
+  const cena = String(args.ambiente || "").trim().slice(0, 700); $("cb-cena-txt").textContent = cena; $("cb-cena").hidden = !cena; $("cb-retr").hidden = true;
+  if (cena) addMsg(cena, "mestre");
+  const mp = achaMapa(args.mapa) || achaMapa(Mundo.mapaAtual());
+  listarMapas(mp?.id || ""); $("cb-tam").value = String(TAM_TAB); $("cb-auto").checked = true;
+  mcPosicionar(); aplicarMapa(mp?.id || "");             // aplicarMapa reposiciona e manda o tabuleiro a todos quando o mapa carrega
+  mcUI("grupo"); $("combate").hidden = false; $("combate").scrollTop = 0;
+  try { if (C3.ok && C3.S?.on) C3.ligar(false); } catch (e) {}
+  addMsg("⚔ Combate em grupo: todos no mesmo tabuleiro. Os inimigos agem sozinhos; na sua vez, ande e ataque.", "sistema");
+  travarChat(true); mcEnviarIni(); mcEstado();
+  setTimeout(() => { if (mc?.grupo && mc.ativo && !mc.comecou) { mcEnviarIni(); $("cb-comecar").click(); } }, 4000);   // dá tempo de todos verem o tabuleiro
+  return new Promise(resolve => { mc.fimGrupo = resolve; });
+}
+function esperarCombateGrupo(args) {                    // jogador do grupo: espera o tabuleiro do anfitrião (se não abrir, luta sozinho)
+  travarChat(true);
+  if (COMBATE_MESA.esperando) { clearTimeout(COMBATE_MESA.esperando.timer); COMBATE_MESA.esperando.resolve({ resultado: "substituido" }); }
+  if (!(mc?.ativo && mc.grupo)) addMsg("⚔ Combate! O tabuleiro do grupo está abrindo…", "sistema");
+  return new Promise(resolve => {
+    const esp = { resolve, abriu: !!(mc?.ativo && mc.grupo) };
+    esp.timer = setTimeout(() => {
+      if (COMBATE_MESA.esperando !== esp || esp.abriu) return;
+      COMBATE_MESA.esperando = null;
+      addMsg("O tabuleiro do grupo não abriu a tempo: o combate segue aqui, só com você.", "sistema");
+      executarCombateSolo(args).then(resolve, () => resolve({ resultado: "erro" }));
+    }, 30000);
+    COMBATE_MESA.esperando = esp;
+  });
+}
 // Aventureiro morto que volta como zumbi: no tabuleiro aparece com o nome dele e "(ZUMBI)", nunca como criatura anônima
 function marcarZumbis(args) {
   try {
@@ -8118,6 +8176,7 @@ function marcarZumbis(args) {
 function executarCombate(args) {
   args = marcarZumbis(args || {});
   if (typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE)) return combateNaMesa(args || {});
+  if (args.grupo && combateEmGrupo()) return RODADA.E.host ? mcAbrirGrupo(args) : esperarCombateGrupo(args);
   return executarCombateSolo(args || {});
 }
 async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa }) {
@@ -9234,7 +9293,7 @@ async function lancarMagiaBase(s, circ, alvo) {
     SKILL.registrar(s);
     const up = Math.max(0, circ - s.circ), cantrip = s.circ === 0;
     logCb(`✨ Você lança ${s.nome}${s.circ > 0 ? ` (${circ}º círculo)` : ""}.`);
-    try { const fx = planoFx(s, alvo); if (MESTRE_HUMANO) canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_magia", fx }); await animarMagia(fx); } catch (e) { console.warn(e); }
+    try { const fx = planoFx(s, alvo); if (MESTRE_HUMANO || mc?.grupo) cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_magia", fx }); await animarMagia(fx); } catch (e) { console.warn(e); }
     const dano = d => cantrip && ef.esc ? escalaTruque(d) : somaDados(d, ef.up, up);
     if (ef.t === "atq") {
       if (!alvo) return;
@@ -9371,15 +9430,16 @@ async function mesaExecutar(base, ...args) {              // roda uma ação da 
   finally {
     mc.rolando = false; if (cb === sh) cb = null;
     const linhas = sh.log.slice(-6); let primeiro = true;
-    for (const e of mons) { const d = antes.get(e) - e.hp; if (d > 0) { canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_atacar", alvo: mc.ents.indexOf(e), dano: d, log: primeiro ? linhas : [] }); primeiro = false; } }
+    const difs = new Map(mons.map(e => [e, antes.get(e) - e.hp])); if (mc?.grupo && mc.mestre) mons.forEach(e => { e.hp = antes.get(e); });
+    for (const e of mons) { const d = difs.get(e); if (d > 0) { cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_atacar", alvo: mc.ents.indexOf(e), dano: d, log: primeiro ? linhas : [] }); primeiro = false; } }
     const achou = mons.filter(e => e.visto && !vis0.get(e)).map(e => mc.ents.indexOf(e)), eu = mcEu(), fur = eu?.furtivo && !furt0 ? eu.furtCd : 0;
-    if (achou.length || fur) canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_procurar", achou, log: [], furtivo: fur });
-    if (primeiro) canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_atacar", alvo: -1, dano: 0, log: linhas, revela: base === lancarMagiaBase ? 1 : 0 });
+    if (achou.length || fur) cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_procurar", achou, log: [], furtivo: fur });
+    if (primeiro) cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_atacar", alvo: -1, dano: 0, log: linhas, revela: base === lancarMagiaBase ? 1 : 0 });
     renderMc();
   }
 }
 function abrirPainel(qual) {
-  const mesa = (!cb?.ativo || cb.mesa) && mc?.ativo && !mc.mestre ? mc : null, em = mesa || (cb?.ativo ? cb : null); if (!em) return;
+  const mesa = (!cb?.ativo || cb.mesa) && mc?.ativo && mcJog() ? mc : null, em = mesa || (cb?.ativo ? cb : null); if (!em) return;
   const eu = !mesa, minhaVez = mesa ? mc.ents[mc.vezIdx] === mcEu() : cb.ordem[cb.i] === cb.ents[0];
   const livre = !em.comecou && qual === "mochila";           // antes da iniciativa, preparar o equipamento não gasta ação
   if (mesa && !mc.comecou && qual !== "mochila") return;
@@ -9464,7 +9524,7 @@ var SKILL = (() => {
   const precisaAlvo = s => ["atq", "multi", "auto", "sv", "cond", "marca", "pmatar"].includes(s.ef.t) && !(s.ef.t === "sv" && s.alc === 0);
   const alcQ = s => s.alc <= 1.5 ? 1 : Math.round(s.alc / 1.5);
   let mirando = null;
-  const mesaJog = () => typeof mc !== "undefined" && mc?.ativo && !mc.mestre && !!mcEu();
+  const mesaJog = () => typeof mc !== "undefined" && mc?.ativo && mcJog() && !!mcEu();
   const C = () => cb && cb.ativo !== false && cb.ents ? cb : mesaJog() ? mesaCb() : null;       // combate solo ou "sombra" da mesa
   const meuTurno = X => X.mesa ? (mc.comecou && mc.ents[mc.vezIdx] === mcEu()) : (X.ativo && X.comecou && X.ordem[X.i] === X.ents[0]);
   const comSombra = (X, fn) => { if (X.mesa) cb = X; return fn(); };
@@ -9567,7 +9627,7 @@ $("cb-procurar").addEventListener("click", () => { if (mc?.ativo && !cb) return 
 async function procurarMc() {                             // mesa: Percepção para achar quem está escondido (gasta a ação)
   if (!mc?.ativo || !mc.comecou || !mc.acao || mc.rolando) return;
   const vezE = mc.ents[mc.vezIdx];
-  if (mc.mestre) {                                       // o monstro da vez procura os jogadores
+  if (mc.mestre && !(mc.grupo && vezE === mcEu())) {     // o monstro da vez procura os jogadores
     if (!vezE || vezE.pj) return; mc.acao = false;
     const H = mc.ents.filter(q => q.pj && mcVivo(q) && escondidoDe(q, vezE)); if (!H.length) { mcLog(`👁 ${vezE.rotulo} olha em volta: não há ninguém escondido à vista.`); return mcEstado(); }
     const r = dadoCb(20), pn = penBusca(vezE), per = r + (vezE.per ?? 1) - pn, ach = H.filter(q => r === 20 || (r !== 1 && per >= cdFurtivo(q))); ach.forEach(q => { q.visto = true; }); marcarBusca(vezE, ach.length > 0);
@@ -9581,7 +9641,7 @@ async function procurarMc() {                             // mesa: Percepção p
     const t = await testeCb("percepcao", "Percepção — procurar nas sombras" + (pn ? ` (−${pn} por buscas que falharam)` : ""), (H.length ? Math.min(...H.map(cdFurtivo)) : 10) + pn);
     const ach = H.filter(q => t.r === 20 || (t.r !== 1 && t.total - pn >= cdFurtivo(q))); ach.forEach(q => { if (q.pj) q.vistoAli = true; else q.visto = true; }); if (H.length) marcarBusca(mc, ach.length > 0);
     linha = !H.length ? `👁 ${ficha.nome} procura nas sombras (${t.total}): não há ninguém escondido por perto.` : ach.length ? `👁 ${ficha.nome} procura nas sombras (${t.total - pn}) e encontra ${ach.map(q => q.rotulo).join(", ")}!` : `👁 ${ficha.nome} procura nas sombras (${t.total - pn}), mas não encontra ninguém (próxima busca: −${penBusca(mc)}).`;
-    canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_procurar", achou: ach.map(q => mc.ents.indexOf(q)), log: [linha] });
+    cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_procurar", achou: ach.map(q => mc.ents.indexOf(q)), log: [linha] });
   } catch (e) { fecharDado(); } finally { if (mc) mc.rolando = false; renderMc(); }
 }
 
@@ -9839,10 +9899,19 @@ let EH_MESTRE = false;
 const mcVivo = e => e.hp > 0 && !e.fugiu;
 const mcLivre = (x, y) => x >= 0 && y >= 0 && x < COLS && y < LINS && !mc.bloq?.has(`${x},${y}`) && !mc.ents.some(e => mcVivo(e) && e.x === x && e.y === y);
 function mcOculto(q) {                                   // o que ESTE aparelho não vê: monstro escondido do jogador (o Mestre vê tudo)
-  if (!mc || mc.mestre || !mcVivo(q)) return false; const P = mcEu(); if (q === P) return false;
+  if (!mc || mcGM() || !mcVivo(q)) return false; const P = mcEu(); if (q === P) return false;
   return P ? escondidoDe(q, P) : escondido(q);
 }
 const mcEu = () => mc?.ents.find(e => e.jid && e.jid === mc.meuId) || null;
+const mcGM = () => !!(mc && mc.mestre && !mc.grupo);        // Mestre humano (vê tudo, joga pelos monstros)
+const mcJog = () => !!(mc && (!mc.mestre || mc.grupo));     // joga com o próprio personagem (no grupo com IA, o anfitrião também)
+// jogada do personagem no tabuleiro: vai ao dono do tabuleiro; no grupo com IA, se o dono sou eu, aplica aqui mesmo
+function cbJogada(msg) { if (mc?.grupo && mc.mestre) ouvirMesaCombate({ data: msg }); else canal.postMessage(msg); }
+// dano de monstro num personagem: o dono do tabuleiro avisa o jogador (ou aplica em si mesmo)
+function mcDanoPj(T, dano, motivo) {
+  if (mc?.grupo && T.jid === ficha.id) { try { aplicarVida({ variacao: -dano, motivo }); } catch (e) {} return; }
+  canal.postMessage({ de: "mestre", para: T.jid, tipo: "vida", args: { variacao: -dano, motivo } });
+}
 const mcNome = e => e.real || e.rotulo;
 function mcAddLog(t) { const l = $("cb-log"); l.append(Object.assign(document.createElement("div"), { textContent: t })); l.scrollTop = l.scrollHeight; }
 function mcLog(t) {
@@ -9859,7 +9928,7 @@ function mcEstado() {                                    // Mestre: manda o esta
 }
 function mcEnviarIni() {
   const m = achaMapa($("cb-mapa").value);
-  mcEnviar("cb_ini", { cols: COLS, lins: LINS, mapaId: m?.id || "", mapaImg: m?.usuario ? m.img : "",
+  mcEnviar("cb_ini", { grupo: mc.grupo ? 1 : 0, cols: COLS, lins: LINS, mapaId: m?.id || "", mapaImg: m?.usuario ? m.img : "",
     ents: mc.ents.map(e => ({ rotulo: e.rotulo, letra: e.letra, img: e.img || "", pj: !!e.pj, jid: e.jid || "", ca: e.ca, x: e.x, y: e.y, hp: e.hp, max: e.max, arma: e.arma || "", esc: e.esc || 0, dex: e.dex ?? 2, furt: e.furt || 0, visto: e.visto ? 1 : 0, vistoAli: e.vistoAli ? 1 : 0, furtivo: e.furtivo ? 1 : 0, furtCd: e.furtCd || 0, real: e.pj ? e.real : "", tipo: e.pj ? "" : (e.real ? inferirTipo(e.real) : ""), arte: e.pj ? "" : e.real || "" })) });
 }
 function mcPosicionar() {
@@ -9941,15 +10010,21 @@ function mcEncerrar(res) {
   if (!mc?.ativo) return;
   mc.ativo = false; mcEnviar("cb_fim", { resultado: res, rodadas: mc.rodada });
   const resumo = mc.ents.filter(e => !e.pj).map(e => `${mcNome(e)}: ${e.hp > 0 ? e.hp + "/" + e.max + " PV" : "derrotado"}`).join("; ");
-  logMestre(`⚔ Combate encerrado (${{ vitoria: "vitória", derrota: "derrota", encerrado: "encerrado pelo Mestre" }[res] || res}) em ${mc.rodada} rodada(s). ${resumo}`, "sistema");
+  const fimGrupo = mc.fimGrupo, rodadas = mc.rodada; clearTimeout(mc.timerVez);
+  if (!mc.grupo) logMestre(`⚔ Combate encerrado (${{ vitoria: "vitória", derrota: "derrota", encerrado: "encerrado pelo Mestre" }[res] || res}) em ${mc.rodada} rodada(s). ${resumo}`, "sistema");
   $("combate").hidden = true; mcUI(null); mc = null;
+  if (fimGrupo) {
+    try { fecharDado(); } catch (e) {} travarChat(false);
+    addMsg(`⚔ Combate do grupo encerrado: ${{ vitoria: "vitória", derrota: "derrota", encerrado: "encerrado" }[res] || res} em ${rodadas} rodada(s).`, "sistema");
+    fimGrupo({ resultado: res, rodadas, inimigos: [] });
+  }
 }
 function mcUI(modo) {                                    // ajusta botões e rótulos do painel para Mestre, jogador ou combate solo (null)
   const barra = $("cb-mapa").parentElement, ativo = !!mc;
-  $("cb-fim").textContent = ativo && mc.mestre ? "⏭ Passar o turno" : "⏭ Encerrar turno";
-  $("cb-fugir").textContent = ativo && mc.mestre ? "🏁 Encerrar combate" : "🚪 Fugir";
+  $("cb-fim").textContent = ativo && mcGM() ? "⏭ Passar o turno" : "⏭ Encerrar turno";
+  $("cb-fugir").textContent = ativo && mcGM() ? "🏁 Encerrar combate" : "🚪 Fugir";
   $("cb-correr").hidden = false;
-  barra.hidden = ativo && !mc.mestre;
+  barra.hidden = ativo && !mcGM();
   if (modo === null) { if (cb?.mesa) cb = null; ["cb-mochila", "cb-magia", "cb-tatica"].forEach(id => $(id).hidden = false); $("cb-fim").textContent = "⏭ Encerrar turno"; $("cb-fugir").textContent = "🚪 Fugir"; $("cb-correr").hidden = false; barra.hidden = false; }
 }
 async function mcTurnoAuto(e) {
@@ -9970,7 +10045,7 @@ async function mcTurnoAuto(e) {
     if (distCb(e, T) <= alcQ) {
       const emb = escondidoDe(e, T); if (emb) mcLog(`🌿 ${e.rotulo} salta das sombras e ataca com vantagem!`);
       const dano = await ataqueCb(e, T, e.atq, e.dano, e.rotulo, T.rotulo, false, emb ? { modo: "vant" } : undefined); revelar(e);
-      if (dano) { T.hp = Math.max(0, T.hp - dano); canal.postMessage({ de: "mestre", para: T.jid, tipo: "vida", args: { variacao: -dano, motivo: `ataque de ${e.rotulo}` } }); }
+      if (dano) { T.hp = Math.max(0, T.hp - dano); mcDanoPj(T, dano, `ataque de ${e.rotulo}`); }
       mc.fx.set(e, { atq: T }); mc.fx.set(T, T.hp <= 0 && dano ? { dano, morte: false } : { dano }); mcEstado(); await esperar(700);
     } else mcLog(`${e.rotulo} se aproxima.`);
   }
@@ -9983,7 +10058,15 @@ async function mcAvancar() {
       mc.i = (mc.i + 1) % mc.ordem.length; if (mc.i === 0) mc.rodada++;
       const e = mc.ordem[mc.i]; if (!mcVivo(e)) continue;
       mc.vezIdx = mc.ents.indexOf(e); mc.turno++;
-      if (e.pj) { mc.mov = e.mov; mc.acao = true; mcEstado(); return; }
+      if (e.pj) {
+        mc.mov = e.mov; mc.acao = true; mcEstado();
+        if (mc.grupo) {                                    // grupo com IA: sem Mestre para passar a vez de quem sumiu
+          clearTimeout(mc.timerVez); const t = mc.turno;
+          const sumiu = e.jid !== ficha.id && typeof presentes !== "undefined" && !presentes.has(e.jid);
+          mc.timerVez = setTimeout(() => { if (mc?.grupo && mc.ativo && mc.turno === t) { mcLog(`⏭ ${e.rotulo} não agiu a tempo e passou a vez.`); mcEstado(); mcAvancar(); } }, sumiu ? 1500 : 60000);
+        }
+        return;
+      }
       if (!mc.auto) { mc.mov = e.mov; mc.base = e.mov; mc.acao = true; mcEstado(); return; }   // o Mestre joga este monstro
       await mcTurnoAuto(e);
       const f = mcFimCond(); if (f) { await esperar(700); return mcEncerrar(f); }
@@ -10009,7 +10092,7 @@ function renderMc() {
   const g = $("cb-grade");
   g.style.gridTemplateColumns = `repeat(${COLS}, 1fr)`; g.style.gridTemplateRows = `repeat(${LINS}, 1fr)`;
   g.style.aspectRatio = `${COLS} / ${LINS}`; aplicarZoomCb(g);
-  const P = mcEu(), vez = mc.ents[mc.vezIdx] || null, ator = mc.mestre ? (vez && !vez.pj ? vez : null) : P, minhaVez = !!ator && vez === ator && mc.ativo && mc.comecou && !(mc.mestre && mc.auto), alc = minhaVez ? alcanceMc(ator) : new Map();
+  const P = mcEu(), vez = mc.ents[mc.vezIdx] || null, ator = mcGM() ? (vez && !vez.pj ? vez : null) : P, minhaVez = !!ator && vez === ator && mc.ativo && mc.comecou && !(mcGM() && mc.auto), alc = minhaVez ? alcanceMc(ator) : new Map();
   const fx = mc.fx || new Map(), prev = mc.prev || new Map();
   mc.fx = new Map(); mc.prev = new Map(mc.ents.map(e => [e, { x: e.x, y: e.y }]));
   const efeito = e => {
@@ -10028,29 +10111,29 @@ function renderMc() {
   let h = "";
   for (let y = 0; y < LINS; y++) for (let x = 0; x < COLS; x++) {
     const eA = mc.ents.find(q => mcVivo(q) && q.x === x && q.y === y), e = (eA && !mcOculto(eA) ? eA : null) || [...fx].find(([q, f]) => f.morte && q.x === x && q.y === y)?.[0], k0 = `${x},${y}`;
-    const cls = ["cb-c", e ? (e.pj ? "jog" : "ini") : alc.has(`${x},${y}`) ? "alc" : "", e && e === vez ? "vez" : "", e && (mc.mestre ? e.pj : !e.pj) && minhaVez && mc.acao && distCb(ator, e) <= (mc.mestre ? Math.max(1, Math.round(ator.alc / 1.5)) : REGRAS.alcanceMaxQ()) && !(mc.mestre && escondidoDe(e, ator)) && !SKILL.mira() ? "alvo" : "", e && !mc.mestre && SKILL.podeMirar(e) ? "mira" : "", e && escondido(e) ? (e === mcEu() ? "oculto-eu" : "oculto") : "", mc.cob?.has(k0) ? "cob" : "", !e && mc.bloq?.has(k0) ? "bloq" : !e && mc.dific?.has(k0) ? "dif" : ""].join(" ");
-    h += `<button class="${cls}" data-x="${x}" data-y="${y}" ${e ? `title="${esc(mc.mestre ? mcNome(e) : e.rotulo)}"` : ""}>${e ? token(e) : ""}</button>`;
+    const cls = ["cb-c", e ? (e.pj ? "jog" : "ini") : alc.has(`${x},${y}`) ? "alc" : "", e && e === vez ? "vez" : "", e && (mcGM() ? e.pj : !e.pj) && minhaVez && mc.acao && distCb(ator, e) <= (mcGM() ? Math.max(1, Math.round(ator.alc / 1.5)) : REGRAS.alcanceMaxQ()) && !(mcGM() && escondidoDe(e, ator)) && !SKILL.mira() ? "alvo" : "", e && !mcGM() && SKILL.podeMirar(e) ? "mira" : "", e && escondido(e) ? (e === mcEu() ? "oculto-eu" : "oculto") : "", mc.cob?.has(k0) ? "cob" : "", !e && mc.bloq?.has(k0) ? "bloq" : !e && mc.dific?.has(k0) ? "dif" : ""].join(" ");
+    h += `<button class="${cls}" data-x="${x}" data-y="${y}" ${e ? `title="${esc(mcGM() ? mcNome(e) : e.rotulo)}"` : ""}>${e ? token(e) : ""}</button>`;
   }
   g.innerHTML = h; tokensSeguros(g);
-  const nomeVez = vez ? (vez === P ? "você" : mc.mestre ? mcNome(vez) : vez.rotulo) : "";
-  $("cb-status").textContent = !mc.comecou ? (mc.mestre ? "Escolha o mapa e o tamanho, confira as posições e role a iniciativa quando todos estiverem prontos." : "O Mestre está preparando a batalha…")
-    : `Rodada ${mc.rodada} · Vez: ${nomeVez}` + (minhaVez ? ` · Movimento ${mc.mov} quadrado(s) (${kgTxt(mc.mov * 1.5)} m) · Ação ${mc.acao ? "disponível" : "usada"}. Toque num quadrado verde para andar ou num inimigo para atacar.` : P ? "" : mc.mestre ? "" : " (você está assistindo)")
-    + (mc.comecou && P && escondido(P) ? ` · ${P.furtivo ? "🥷 Você está furtivo" : "🌿 Você está escondido"}: só você se vê (CD ${cdFurtivo(P)} para te acharem).` : "") + (mc.comecou && !mc.mestre && mc.ents.some(mcOculto) ? " · 🌿 Há inimigos escondidos: use 👁 Procurar." : "")
-    + (mc.comecou && mc.mestre && mc.ents.some(q => mcVivo(q) && escondido(q)) ? " · 🌿 Translúcidos = escondidos (quem não está colado neles precisa de 👁 Procurar)." : "");
+  const nomeVez = vez ? (vez === P ? "você" : mcGM() ? mcNome(vez) : vez.rotulo) : "";
+  $("cb-status").textContent = !mc.comecou ? (mcGM() ? "Escolha o mapa e o tamanho, confira as posições e role a iniciativa quando todos estiverem prontos." : "O Mestre está preparando a batalha…")
+    : `Rodada ${mc.rodada} · Vez: ${nomeVez}` + (minhaVez ? ` · Movimento ${mc.mov} quadrado(s) (${kgTxt(mc.mov * 1.5)} m) · Ação ${mc.acao ? "disponível" : "usada"}. Toque num quadrado verde para andar ou num inimigo para atacar.` : P ? "" : mcGM() ? "" : " (você está assistindo)")
+    + (mc.comecou && P && escondido(P) ? ` · ${P.furtivo ? "🥷 Você está furtivo" : "🌿 Você está escondido"}: só você se vê (CD ${cdFurtivo(P)} para te acharem).` : "") + (mc.comecou && !mcGM() && mc.ents.some(mcOculto) ? " · 🌿 Há inimigos escondidos: use 👁 Procurar." : "")
+    + (mc.comecou && mcGM() && mc.ents.some(q => mcVivo(q) && escondido(q)) ? " · 🌿 Translúcidos = escondidos (quem não está colado neles precisa de 👁 Procurar)." : "");
   $("cb-lista").innerHTML = mc.ents.map(e => {
     const pv = Math.max(0, e.hp);
     if (mcOculto(e)) return `<div class="cb-card escondido ${e === vez ? "vez" : ""}"><span class="tkn">🌿</span><div><b>${esc(e.letra)} · escondido</b><div class="dica">Some nas áreas escuras. Use 👁 Procurar (Percepção) para achar.</div></div></div>`;
-    return `<div class="cb-card ${pv <= 0 || e.fugiu ? "morto" : ""} ${e === vez ? "vez" : ""}${mc.mestre && escondido(e) ? " escondido" : ""}">${imgToken(e) ? `<img src="${imgToken(e)}" alt="">` : `<span class="tkn">${esc(e.letra)}</span>`}` +
-      `<div><b>${esc(e.pj ? e.rotulo : e.letra + " · " + (mc.mestre ? mcNome(e) : e.rotulo))}</b><div class="dica">${pv}/${e.max} PV${e.pj && e === P ? " · CA " + e.ca : ""}${mc.mestre && !e.pj ? " · CA " + e.ca : ""}${!e.pj && !mc.mestre ? " · CA " + e.ca : ""}</div><div class="cb-pv"><span style="width:${e.max ? pv / e.max * 100 : 0}%"></span></div></div></div>`;
+    return `<div class="cb-card ${pv <= 0 || e.fugiu ? "morto" : ""} ${e === vez ? "vez" : ""}${mcGM() && escondido(e) ? " escondido" : ""}">${imgToken(e) ? `<img src="${imgToken(e)}" alt="">` : `<span class="tkn">${esc(e.letra)}</span>`}` +
+      `<div><b>${esc(e.pj ? e.rotulo : e.letra + " · " + (mcGM() ? mcNome(e) : e.rotulo))}</b><div class="dica">${pv}/${e.max} PV${e.pj && e === P ? " · CA " + e.ca : ""}${mcGM() && !e.pj ? " · CA " + e.ca : ""}${!e.pj && !mcGM() ? " · CA " + e.ca : ""}</div><div class="cb-pv"><span style="width:${e.max ? pv / e.max * 100 : 0}%"></span></div></div></div>`;
   }).join("");
-  $("cb-comecar").hidden = !(mc.mestre && !mc.comecou); $("cb-acoes").hidden = mc.mestre && !mc.comecou;
-  $("cb-mochila").hidden = mc.mestre; $("cb-mochila").disabled = false; $("cb-magia").hidden = mc.mestre || !MAGIA.conjurador(); $("cb-tatica").hidden = mc.mestre; $("cb-magia").disabled = $("cb-tatica").disabled = !mc.comecou;
+  $("cb-comecar").hidden = !(mcGM() && !mc.comecou); $("cb-acoes").hidden = mcGM() && !mc.comecou;
+  $("cb-mochila").hidden = mcGM(); $("cb-mochila").disabled = false; $("cb-magia").hidden = mcGM() || !MAGIA.conjurador(); $("cb-tatica").hidden = mcGM(); $("cb-magia").disabled = $("cb-tatica").disabled = !mc.comecou;
   if (mc._mv !== minhaVez) { mc._mv = minhaVez; fecharPainel(); }   // mesa: o jogador abre a mochila a qualquer hora
-  ["cb-mapa", "cb-tam", "cb-mapa-novo", "cb-excluir-mapa"].forEach(id => $(id).disabled = !mc.mestre || mc.comecou);
-  $("cb-auto-l").hidden = !mc.mestre; $("cb-auto").checked = !!mc.auto;
+  ["cb-mapa", "cb-tam", "cb-mapa-novo", "cb-excluir-mapa"].forEach(id => $(id).disabled = !mcGM() || mc.comecou);
+  $("cb-auto-l").hidden = !mcGM(); $("cb-auto").checked = !!mc.auto;
   $("cb-procurar").hidden = false; $("cb-procurar").disabled = !minhaVez || !mc.acao || !mc.comecou;
   SKILL.render();
-  if (mc.mestre) { $("cb-fim").disabled = !vez; $("cb-fugir").disabled = false; $("cb-correr").disabled = !minhaVez || !mc.acao; }
+  if (mcGM()) { $("cb-fim").disabled = !vez; $("cb-fugir").disabled = false; $("cb-correr").disabled = !minhaVez || !mc.acao; }
   else { $("cb-fim").disabled = !minhaVez; $("cb-fugir").disabled = !P || !mcVivo(P); $("cb-correr").disabled = !minhaVez || !mc.acao; }
 }
 // --- Mestre: iniciativa e botões ---
@@ -10074,23 +10157,26 @@ $("cb-comecar").addEventListener("click", () => {
 $("cb-fim").addEventListener("click", () => {
   if (!mc?.ativo) return;
   if (mc.mestre) { if (mc.ents[mc.vezIdx] && !mc.avancando) mcAvancar(); }
-  else if (mc.ents[mc.vezIdx] === mcEu()) { mc.acao = false; mc.mov = 0; canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_turno" }); renderMc(); }
+  else if (mc.ents[mc.vezIdx] === mcEu()) { mc.acao = false; mc.mov = 0; cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_turno" }); renderMc(); }
 });
 $("cb-fugir").addEventListener("click", () => {
   if (!mc?.ativo) return;
-  if (mc.mestre) { if (confirm("Encerrar o combate para todos?")) mcEncerrar("encerrado"); }
-  else if (confirm("Fugir do combate? Você perde 50% do XP acumulado neste nível.")) { penalidadeFuga(); canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_fugir" }); $("combate").hidden = true; mcUI(null); mc = null; }
+  if (mc.grupo && mc.mestre) { if (confirm("Fugir do combate? Você perde 50% do XP acumulado neste nível. O combate continua para os outros.")) { penalidadeFuga(); cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_fugir" }); } }
+  else if (mc.mestre) { if (confirm("Encerrar o combate para todos?")) mcEncerrar("encerrado"); }
+  else if (confirm("Fugir do combate? Você perde 50% do XP acumulado neste nível.")) { penalidadeFuga(); cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_fugir" }); $("combate").hidden = true; mcUI(null); mc = null; }
 });
 $("cb-correr").addEventListener("click", () => { if (mc?.acao && !$("cb-correr").disabled) { mc.acao = false; mc.mov += mc.base || mc.mov; mcAddLog("Você corre: o movimento deste turno dobra."); renderMc(); } });
 // --- Jogador: clique no tabuleiro ---
 $("cb-grade").addEventListener("click", async e => {
   const b = e.target.closest(".cb-c");
-  if (!b || !mc?.ativo || !mc.comecou || mc.rolando || (mc.mestre && mc.auto)) return;
-  const vezE = mc.ents[mc.vezIdx], P = mc.mestre ? (vezE && !vezE.pj ? vezE : null) : mcEu(); if (!P || vezE !== P) return;
-  const x = Number(b.dataset.x), y = Number(b.dataset.y), alvo = mc.ents.find(q => (mc.mestre ? q.pj : !q.pj) && mcVivo(q) && !mcOculto(q) && q.x === x && q.y === y);
-  if (!mc.mestre && SKILL.mira()) return SKILL.clicar(alvo || null);
-  if (alvo && mc.mestre && escondidoDe(alvo, P)) { mcAddLog(`🌿 ${alvo.rotulo} está escondido para ${mcNome(P)}: use 👁 Procurar com o monstro (gasta a ação).`); return; }
-  if (alvo && mc.mestre) {                                // o Mestre ataca com o monstro: rola no dado 3D
+  if (!b || !mc?.ativo || !mc.comecou || mc.rolando) return;
+  const vezE = mc.ents[mc.vezIdx], gm = mc.mestre && !(mc.grupo && vezE && vezE === mcEu());   // gm: joga pelo monstro da vez
+  if (gm && mc.auto) return;
+  const P = gm ? (vezE && !vezE.pj ? vezE : null) : mcEu(); if (!P || vezE !== P) return;
+  const x = Number(b.dataset.x), y = Number(b.dataset.y), alvo = mc.ents.find(q => (gm ? q.pj : !q.pj) && mcVivo(q) && !mcOculto(q) && q.x === x && q.y === y);
+  if (!gm && SKILL.mira()) return SKILL.clicar(alvo || null);
+  if (alvo && gm && escondidoDe(alvo, P)) { mcAddLog(`🌿 ${alvo.rotulo} está escondido para ${mcNome(P)}: use 👁 Procurar com o monstro (gasta a ação).`); return; }
+  if (alvo && gm) {                                       // o Mestre ataca com o monstro: rola no dado 3D
     if (!mc.acao) { mcAddLog("Este monstro já usou a ação neste turno."); return; }
     if (distCb(P, alvo) > Math.max(1, Math.round(P.alc / 1.5))) { mcAddLog("Alvo fora do alcance do monstro."); return; }
     mc.acao = false; mc.rolando = true; let dano = 0;
@@ -10098,7 +10184,7 @@ $("cb-grade").addEventListener("click", async e => {
     try { dano = await ataqueCb(P, alvo, P.atq, P.dano, P.rotulo, alvo.rotulo, true, emb ? { modo: "vant" } : undefined); } catch (err) { fecharDado(); } finally { mc.rolando = false; }
     revelar(P);
     if (!mc.ativo) return;
-    if (dano) { alvo.hp = Math.max(0, alvo.hp - dano); canal.postMessage({ de: "mestre", para: alvo.jid, tipo: "vida", args: { variacao: -dano, motivo: `ataque de ${P.rotulo}` } }); }
+    if (dano) { alvo.hp = Math.max(0, alvo.hp - dano); mcDanoPj(alvo, dano, `ataque de ${P.rotulo}`); }
     mc.fx.set(P, { atq: alvo }); mc.fx.set(alvo, { dano });
     mcEstado(); const f = mcFimCond(); if (f) setTimeout(() => mcEncerrar(f), 1200);
   } else if (alvo) {
@@ -10109,18 +10195,18 @@ $("cb-grade").addEventListener("click", async e => {
     try { if (at.usaMun) REGRAS.gastaMun(at.arma); const furt = escondidoDe(P, alvo), desv = at.desv || REGRAS.semProfArmadura(); if (furt) mcLog(`🌿 ${ficha.nome} ataca das sombras (com vantagem) e revela a posição.`); dano = await ataqueCb(P, alvo, at.bonus, at.dano, ficha.nome, alvo.rotulo, true, { jog: true, modo: furt && !desv ? "vant" : desv && !furt ? "desv" : null, danoExtra: encDanoExtra(at.arma) }); if (dano && at.arma?.item?.enc === "vida") encAposAcerto(at.arma, null, dano, mcLog); }
     catch (err) { fecharDado(); }
     finally { linhas = mc.capt || []; mc.capt = null; mc.rolando = false; }
-    canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_atacar", alvo: mc.ents.indexOf(alvo), dano, log: linhas });
+    cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_atacar", alvo: mc.ents.indexOf(alvo), dano, log: linhas });
     renderMc();
   } else {
     const k = alcanceMc(P).get(`${x},${y}`);
     if (!k) return;
     const antes = naCob(P), eraFurtivo = escondido(P); mc.mov -= k; P.x = x; P.y = y; aoMover(P);
-    if (eraFurtivo && !naCob(P)) mcAddLog(mc.mestre ? `👁 ${mcNome(P)} saiu da área escura e ficou visível.` : "👁 Você saiu da área escura: agora todos te veem.");
-    if (mc.mestre) mcEstado(); else { renderMc(); canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_mover", x, y }); }
+    if (eraFurtivo && !naCob(P)) mcAddLog(gm ? `👁 ${mcNome(P)} saiu da área escura e ficou visível.` : "👁 Você saiu da área escura: agora todos te veem.");
+    if (mc.mestre) mcEstado(); else { renderMc(); cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_mover", x, y }); }
     if (mc.mestre && !P.pj && naCob(P) && !antes && !escondido(P) && mc.acao) {      // Mestre leva o monstro à área escura: ele rola Furtividade (gasta a ação)
       mc.acao = false; mcLog(esconderMonstro(P) ? `🌿 ${P.rotulo} some entre as árvores e sombras (Furtividade ${P.furtCd}).` : `🌿 ${P.rotulo} tenta se esconder, mas continua visível.`); mcEstado();
     }
-    if (!mc.mestre && naCob(P) && !antes && !escondido(P)) {
+    if (!gm && naCob(P) && !antes && !escondido(P)) {
       if (!ehLadino()) mcAddLog("🌿 Área escura: só a classe Ladino consegue se esconder aqui.");
       else if (mc.acao) { cb = mesaCb(); acaoTatica("furtividade"); }
       else mcAddLog("🌿 Você chegou à área escura, mas já usou a ação: no próximo turno use 🧠 Ações → 🥷 Esconder-se.");
@@ -10147,7 +10233,8 @@ function cartaMestre(titulo, texto, botoes, extras) {   // cartão de decisão n
   botoes.forEach(([rot, fn], i) => lb.append(Object.assign(document.createElement("button"), { type: "button", className: i ? "secundario" : "", textContent: rot, onclick: () => { if (fn() === false) return; c.remove(); } })));
   c.append(lb); $("m-fila").prepend(c); logMestre(titulo, "sistema");
 }
-canal.addEventListener("message", ev => {
+canal.addEventListener("message", ev => ouvirMesaCombate(ev));
+function ouvirMesaCombate(ev) {
   const m = ev.data || {};
   if (m.de === "jogador" && m.tipo === "caiu" && EH_MESTRE) { atualizarSalva(); $("m-salva-alvo").value = m.id; avisoAbaMestre("jogadores"); logMestre(`💔 ${m.nome || "Um jogador"} caiu a 0 PV (${m.causa}). Use “🛟 Salvar da morte” (aba 🧙 Jogadores) para dar uma última chance, ou ele beberá uma poção ou morrerá.`, "sistema"); $("m-salva-box").open = true; return; }
   if (m.de === "jogador" && m.tipo === "pede_ajuda" && EH_MESTRE) { cartaMestre(`💀 ${m.nome || "Um jogador"} falhou na salvaguarda contra a morte (${m.causa}).`, "Há algum aliado por perto que consiga ajudá-lo a tempo? Você decide.",
@@ -10169,11 +10256,12 @@ canal.addEventListener("message", ev => {
       COLS = m.cols; LINS = m.lins;
       $("cb-grade").style.backgroundImage = img ? `url("${img}")` : ""; $("cb-grade").classList.toggle("cb-mapa", !!img);
       const cdAnt = mc ? { cdMag: mc.cdMag, cdComb: mc.cdComb } : {};
-      mc = { mestre: false, ativo: true, comecou: novo ? false : mc.comecou, meuId: ficha.id, ents: m.ents.map(e => ({ ...e, visto: !!e.visto, vistoAli: !!e.vistoAli, furtivo: !!e.furtivo, furtCd: e.furtCd || undefined, real: e.real || undefined })), vezIdx: novo ? -1 : mc.vezIdx, rodada: novo ? 0 : mc.rodada, turno: novo ? 0 : mc.turno, mov: 0, acao: false, fx: new Map(), prev: new Map(), mapaId: m.mapaId || "", ...(novo ? {} : cdAnt) };
+      mc = { mestre: false, grupo: !!m.grupo, ativo: true, comecou: novo ? false : mc.comecou, meuId: ficha.id, ents: m.ents.map(e => ({ ...e, visto: !!e.visto, vistoAli: !!e.vistoAli, furtivo: !!e.furtivo, furtCd: e.furtCd || undefined, real: e.real || undefined })), vezIdx: novo ? -1 : mc.vezIdx, rodada: novo ? 0 : mc.rodada, turno: novo ? 0 : mc.turno, mov: 0, acao: false, fx: new Map(), prev: new Map(), mapaId: m.mapaId || "", ...(novo ? {} : cdAnt) };
       terrenoCb(mc.mapaId, mc); setTimeout(() => centrarNoJogador(), 150);
-      if (novo) { $("cb-log").replaceChildren(); $("cb-cena").hidden = true; addMsg("⚔ O Mestre abriu o tabuleiro de combate.", "sistema"); }
+      if (novo) { $("cb-log").replaceChildren(); $("cb-cena").hidden = true; addMsg(m.grupo ? "⚔ Combate em grupo: todos no mesmo tabuleiro. Os inimigos agem sozinhos; na sua vez, ande e ataque." : "⚔ O Mestre abriu o tabuleiro de combate.", "sistema"); travarChat(true); }
       if (COMBATE_MESA.esperando) { COMBATE_MESA.esperando.abriu = true; clearTimeout(COMBATE_MESA.esperando.timer); }
       mcUI("jogador"); $("combate").hidden = false; renderMc();
+      if (mc.grupo && novo) setTimeout(() => { try { enviarFichaAoMestre(); } catch (e) {} }, 300);   // grupo: manda vida e arma atuais ao anfitrião do tabuleiro
     } else if (m.tipo === "cb_estado" && mc && !mc.mestre) {
       m.ents.forEach((d, k) => { const e = mc.ents[k]; if (e) { e.x = d[0]; e.y = d[1]; e.hp = d[2]; e.max = d[3]; e.fugiu = !!d[4]; if (d[5] !== undefined) { e.arma = d[5]; e.esc = d[6]; } e.visto = !!d[7]; e.vistoAli = !!d[8]; e.furtivo = !!d[9]; e.furtCd = d[10] || undefined; } });
       if (m.turno !== mc.turno) { mc.turno = m.turno; mc.mov = m.mov; mc.base = m.mov; mc.acao = true; mc.bonus = true; mc.ef = (mc.ef || []).filter(e => e.ate >= m.rodada); }
@@ -10182,18 +10270,21 @@ canal.addEventListener("message", ev => {
       (m.log || []).forEach(mcAddLog);
       renderMc();
     } else if (m.tipo === "cb_magia" && mc && m.fx && m.por !== ficha.id) { animarMagia(m.fx);
+    } else if (m.tipo === "vida" && mc?.grupo && !MESTRE_HUMANO && m.para === ficha.id && m.args) {   // grupo com IA: o anfitrião do tabuleiro avisa o dano
+      try { aplicarVida(m.args); } catch (e) {} enviarFichaAoMestre();
     } else if (m.tipo === "cb_fim" && mc) {
+      const eraGrupo = !!mc.grupo;
       const r = { vitoria: "vitória", derrota: "derrota", encerrado: "encerrado pelo Mestre" }[m.resultado] || m.resultado;
       addMsg(`⚔ Combate encerrado: ${r}${m.rodadas ? " em " + m.rodadas + " rodada(s)" : ""}.`, "sistema");
       $("combate").hidden = true; mcUI(null); mc = null; fecharDado(); travarChat(false);
       if (COMBATE_MESA.esperando) {   // o combate que este jogador provocou acabou: devolve o resultado a quem esperava (XP fica com o Mestre)
         const esp = COMBATE_MESA.esperando; COMBATE_MESA.esperando = null; clearTimeout(esp.timer);
-        esp.resolve({ resultado: m.resultado === "vitoria" ? "vitoria_na_mesa" : (m.resultado || "encerrado"), rodadas: m.rodadas, inimigos: [] });
+        esp.resolve({ resultado: m.resultado === "vitoria" ? (eraGrupo ? "vitoria" : "vitoria_na_mesa") : (m.resultado || "encerrado"), rodadas: m.rodadas, inimigos: [] });
       }
     }
     return;
   }
-  if (m.de === "jogador" && EH_MESTRE && mc?.mestre && mc.ativo) {   // Mestre recebe as jogadas
+  if (m.de === "jogador" && (EH_MESTRE || mc?.grupo) && mc?.mestre && mc.ativo) {   // Mestre (ou o anfitrião do grupo com IA) recebe as jogadas
     const ent = mc.ents.find(e => e.jid && e.jid === m.id), vez = mc.ents[mc.vezIdx], minha = ent && vez === ent;
     if (m.tipo === "ficha") {
       const e = mc.ents.find(q => q.jid === m.id);
@@ -10215,14 +10306,14 @@ canal.addEventListener("message", ev => {
         if (alvo.hp <= 0 && dano) { mc.pend.push(`${alvo.rotulo} foi derrotado!`); mcAddLog(`${mcNome(alvo)} foi derrotado!`); }
       }
       mcEstado(); const f = mcFimCond(); if (f) setTimeout(() => mcEncerrar(f), 1200);
-    } else if (m.tipo === "cb_magia" && m.fx) { animarMagia(m.fx); mcEnviar("cb_magia", { fx: m.fx, por: m.id });
+    } else if (m.tipo === "cb_magia" && m.fx) { if (m.id !== ficha?.id) animarMagia(m.fx); mcEnviar("cb_magia", { fx: m.fx, por: m.id });
     } else if (m.tipo === "cb_turno" && minha) mcAvancar();
     else if (m.tipo === "cb_fugir" && ent) {
       ent.fugiu = true; mc.pend.push(`${ent.rotulo} fugiu do combate.`); mcAddLog(`${ent.rotulo} fugiu do combate.`); mcEstado();
       const f = mcFimCond(); if (f) setTimeout(() => mcEncerrar(f), 800); else if (minha) mcAvancar();
     }
   }
-});
+}
 
 
 /* =====================================================================
@@ -10497,7 +10588,9 @@ var RODADA = (() => {
   function estadoMeu() {
     let arma = "desarmado"; try { REGRAS.auto(); arma = REGRAS.eqArma()?.nome || arma; } catch (e) {}
     return { id: ficha.id, nome: ficha.nome, classe: ficha.classe, raca: ficha.raca, nivel: ficha.nivel, vida: ficha.vidaAtual, vidaMax: ficha.vidaMaxima,
-      ca: caBase(), arma, morto: !!ficha.morto, inv: (ficha.inventario || []).slice(0, 40).map(i => ({ n: i.nome, q: i.qtd })) };
+      ca: caBase(), arma, morto: !!ficha.morto, esc: (() => { try { return REGRAS.eqEscudo() ? 1 : 0; } catch (e) { return 0; } })(),
+      ini: ficha.modificadores?.destreza || 0, furt: (() => { try { return 10 + bonusPericia("furtividade"); } catch (e) { return 12; } })(),
+      mov: (() => { try { return Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5); } catch (e) { return 6; } })(), inv: (ficha.inventario || []).slice(0, 40).map(i => ({ n: i.nome, q: i.qtd })) };
   }
   function sincronizar() { if (E.ativo && !E.host) env({ tipo: "rd-estado", est: estadoMeu() }); }
 
@@ -10743,7 +10836,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
         evento(`${ficha.nome} fez teste de ${t.pericia_atributo} (CD ${t.cd}): ${r.total} — ${r.resultado}${r.critico && r.critico !== "nenhum" ? " (" + r.critico.replace("_", " ") + ")" : ""}${r.sucesso_excepcional ? ", sucesso excepcional" : ""}`);
       }
       if (m.combate && !ficha.morto) {
-        const r = await executarCombate(m.combate);
+        const r = await executarCombate({ ...m.combate, grupo: true });
         evento(`${ficha.nome} terminou o combate: ${r?.resultado || "?"}${r?.penalidade_xp ? " (fugiu e perdeu XP)" : ""}; vida ${ficha.vidaAtual}/${ficha.vidaMaxima}`);
       }
     } catch (e) { console.warn(e); addMsg("Erro ao aplicar a rodada: " + e.message, "sistema"); }
@@ -10786,7 +10879,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     ui(); travar();
   }
   const nota = t => { if (E.host) E.eventos.push(String(t).slice(0, 300)); };
-  return { cfg, E, get ativo() { return E.ativo; }, msg, saiu, hospedar, convidado, enviar, sincronizar, nota };
+  return { cfg, E, get ativo() { return E.ativo; }, msg, saiu, hospedar, convidado, enviar, sincronizar, nota, estadoMeu };
 })();
 
 
@@ -12155,6 +12248,7 @@ function mostrarLista() {
   try { const cem = new Set([...lerCemiterio().map(m => String(m.id)), ...lerExcluidos()]); try { for (const m of Mundo.lista("morto") || []) cem.add(String(m.id).replace(/^m_/, "")); } catch (e) {}
     const morto = r => r.ficha?.morto || cem.has(String(r.id)), todos = lerSaves(), mortos = todos.filter(morto); if (mortos.length) { mortos.forEach(r => marcarExcluido(r.id, true)); gravarSaves(todos.filter(r => !morto(r))); mortos.forEach(r => { try { apagarDaPasta(r.id)?.catch?.(() => {}); } catch (e) {} }); } } catch (e) {}   // quem está no cemitério nunca volta à lista (só o cadáver fica no mundo)
   let saves = lerSaves().sort((a, b) => b.atualizadoEm - a.atualizadoEm);
+  saves = saves.filter(r => !!r.ficha?.equipe === equipePublica());   // partida em equipe x outros modos: um não aparece no outro (não sobrescreve)
   if (aventuraPendente) saves = saves.filter(r => !r.mestreHumano && (r.aventura ? mesmaAventura(r.aventura, aventuraPendente) : !(r.campanha?.length)));   // outra campanha: não aparece (não sobrescreve)
   $("personagens").hidden = saves.length === 0;
   $("lista-personagens").replaceChildren(...saves.map(cartaoPersonagem));
