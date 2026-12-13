@@ -6057,7 +6057,8 @@ const Rede = (() => {
   }
   /* Partida em equipe (sem código e sem senha): as partidas públicas têm endereços fixos (equipe 1, 2, 3…).
      Entra na primeira que existe e tem vaga; se a vaga da vez está livre, este navegador abre essa partida e espera os outros. */
-  const MAX_EQUIPE = 5, PREFIXO_EQUIPE = "rpgmesa-equipe-", PARTIDAS = 40;
+  const MAX_EQUIPE = 5, PARTIDAS = 40;
+  const PREFIXO_EQUIPE = /(^|\.)github\.io$/.test(location.hostname) ? "rpgmesa-equipe-" : "rpgmesa-equipe-teste-";   // cópias de teste (fora do site) não caem nas partidas de verdade
   function tentarEntrarEquipe(peer, n) {
     return new Promise(ok => {
       est.cheia = false;
@@ -6073,12 +6074,15 @@ const Rede = (() => {
       conn.on("error", () => acabar({ r: "vazia" }));
     });
   }
-  async function partida(aoTentar) {
+  async function partida(aoTentar, preferida) {
     await carregarPeer(); sair();
     let guia = null;
     const novoGuia = async () => { const p = new window.Peer(undefined, OPCOES_PEER); await espera(p, 20000); return p; };
+    const pref = Number(preferida) >= 1 && Number(preferida) <= PARTIDAS ? Number(preferida) : 0;
+    const fila = pref ? [pref, ...Array.from({ length: PARTIDAS }, (_, k) => k + 1).filter(k => k !== pref)] : Array.from({ length: PARTIDAS }, (_, k) => k + 1);
     try {
-      for (let n = 1, rep = 0; n <= PARTIDAS; n++) {
+      for (let i = 0, rep = 0; i < fila.length; i++) {
+        const n = fila[i];
         if (!guia || guia.destroyed) guia = await novoGuia();
         aoTentar?.(n);
         const r = await tentarEntrarEquipe(guia, n);
@@ -6095,7 +6099,7 @@ const Rede = (() => {
         // vaga livre: tenta abrir a partida n; se outro abriu no mesmo instante, tenta entrar nela de novo
         const dono = new window.Peer(PREFIXO_EQUIPE + n, OPCOES_PEER);
         try { await espera(dono, 20000); }
-        catch (e) { try { dono.destroy(); } catch (x) {} if (e?.type === "unavailable-id" && rep++ < 3) { n--; continue; } if (e?.type === "unavailable-id") continue; throw new Error(explicar(e)); }
+        catch (e) { try { dono.destroy(); } catch (x) {} if (e?.type === "unavailable-id" && rep++ < 3) { i--; continue; } if (e?.type === "unavailable-id") continue; throw new Error(explicar(e)); }
         try { guia.destroy(); } catch (x) {} guia = null;
         est.partida = n; hospedar(dono, "EQUIPE " + n, true); return n;
       }
@@ -6129,7 +6133,14 @@ const canal = Rede.canal("rpg-mesa");
     if (typeof atualizarBarraSala === "function") atualizarBarraSala();
     if (typeof seguirModoDaSala === "function") seguirModoDaSala();
     selo.hidden = !st.online; selo.textContent = `🌐 ${st.codigo} · ${st.total} ${st.total === 1 ? "pessoa" : "pessoas"}`;
-    if (typeof fim === "string" && fim.endsWith(":caiu")) { msg("A conexão com a sala caiu. Crie ou entre numa sala de novo.", true); return; }
+    if (typeof fim === "string" && fim.endsWith(":caiu")) {
+      if (lerEquipe() && !saindoMenu) {                  // partida em equipe: volta sozinho para a mesma partida
+        try { salvarPersonagem(); } catch (e) {}
+        try { addMsg("🔌 A conexão com a partida caiu. Voltando sozinho para a mesma partida…", "sistema"); } catch (e) {}
+        setTimeout(() => location.reload(), 1500); return;
+      }
+      msg("A conexão com a sala caiu. Crie ou entre numa sala de novo.", true); return;
+    }
     if (st.online && st.publica) { msg(`⚔ Você está na <b>partida em equipe ${st.partida}</b> · ${st.total} de 5 jogador(es) conectado(s).`); return; }
     if (st.online) msg(st.anfitriao ? `Sala criada. Passe este código aos amigos:<br><b>${st.codigo}</b><br>${st.sinal ? "🟢 Sala visível para os amigos" : "🟡 Reconectando ao servidor de salas…"} · ${st.total} conectado(s).<br>Mantenha esta aba aberta e visível.` : `Conectado à sala <b>${st.codigo}</b>. Agora escolha: jogar ou mestrar.`);
   };
@@ -10470,6 +10481,7 @@ function preencherLista(ul, esperados, comMestre) {
 }
 function entrarNaSala() {
   if (!MESTRE_HUMANO && GRUPO.jogadores < 2) { escolherAventura(); return; }   // solo com Mestre IA: começa direto
+  lembrarEquipe();
   salaAtiva = true; jornadaIniciada = false; forcarInicio = false; anfitriaoAtivo = false; recebeuRetomada.clear();
   presentes.set(ficha.id, perfilJogador());
   sala.postMessage(perfilJogador()); sala.postMessage({ tipo: "quem" });
@@ -10558,7 +10570,7 @@ sala.onmessage = ev => {
       addMsg(`👋 ${m.nome} chegou à mesa e entra na história.`, "sistema");
     }
   }
-  else if (m.tipo === "saiu") { try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
+  else if (m.tipo === "saiu") { try { MISSAO_GRUPO.aoSair(m.id); } catch (e) {} presentes.delete(m.id); recebeuRetomada.delete(m.id); jogadoresMesa.delete(m.id); if (souMestreNaSala) renderJogadoresMesa(); atualizarSala(); RODADA.saiu(); }
   else if (m.tipo === "iniciar" && salaAtiva && MESTRE_HUMANO && (!m.para || m.para === ficha.id)) {
     if (m.camp?.id) mesaCamp = { id: String(m.camp.id).slice(0, 40), nome: String(m.camp.nome || "").slice(0, 60) };
     iniciarJogadorSala(m.apresentacao, true); salvarPersonagem();
@@ -11583,6 +11595,10 @@ async function salaDoMestre() {
 // Partida em equipe (sem código): sempre grupo, Mestre IA e turnos narrados; o tamanho acompanha quem está na mesa (2 a 5)
 const TEMPO_VEZ_EQUIPE = 120;                          // partida em equipe: 2 minutos para cada jogador escolher na sua vez
 const equipePublica = () => !!(Rede.estado.online && Rede.estado.publica);
+const EQUIPE_CHAVE = "rpg-mesa:equipe";                 // nesta aba: { id do personagem, partida, hora } — F5 ou queda da conexão volta para a mesma partida
+function lembrarEquipe() { try { if (equipePublica() && ficha?.id) sessionStorage.setItem(EQUIPE_CHAVE, JSON.stringify({ id: ficha.id, partida: Rede.estado.partida, ts: Date.now() })); } catch (e) {} }
+function esquecerEquipe() { try { sessionStorage.removeItem(EQUIPE_CHAVE); } catch (e) {} }
+function lerEquipe() { try { const r = JSON.parse(sessionStorage.getItem(EQUIPE_CHAVE)); return r && r.id && Date.now() - (r.ts || 0) < 6 * 3600e3 ? r : null; } catch (e) { return null; } }
 function forcarModoEquipe() {
   if (!equipePublica()) return;
   GRUPO.modo = "grupo"; GRUPO.jogadores = Math.min(5, Math.max(2, GRUPO.jogadores || 2));
@@ -12102,6 +12118,19 @@ setTimeout(() => {                                       // F5 no meio da partid
   } catch (e) { console.warn(e); }
 }, 700);
 
+setTimeout(async () => {                                 // F5 ou queda na partida em equipe: volta para a mesma partida com o mesmo personagem
+  const r = lerEquipe(); if (!r || ficha.id || $("papel").hidden) return;
+  const reg = lerSaves().find(x => x.id === r.id);
+  if (!reg || reg.ficha?.morto || !reg.ficha?.equipe) { esquecerEquipe(); return; }
+  const st = $("on-status"), aviso = (t, erro) => { st.innerHTML = t; st.style.color = erro ? "#ff9a8a" : ""; };
+  $("online-box").open = true; ["on-criar", "on-entrar", "on-equipe"].forEach(i => { $(i).disabled = true; });
+  aviso(`🔌 Voltando para a partida em equipe ${r.partida || ""} com ${String(reg.ficha.nome || "seu personagem")}…`);
+  try { await Rede.partida(n => aviso(`🔌 Voltando para a partida… (partida ${n})`), r.partida); }
+  catch (e) { aviso("Não consegui voltar para a partida: " + (e.message || e) + " Entre de novo em “⚔ Entrar numa partida em equipe”.", true); ["on-criar", "on-entrar", "on-equipe"].forEach(i => { $(i).disabled = false; }); esquecerEquipe(); return; }
+  ["on-criar", "on-entrar", "on-equipe"].forEach(i => { $(i).disabled = false; });
+  $("papel").hidden = true; continuarPersonagem(reg);
+}, 900);
+
 const DIARIO_CHAVE = id => "rpg-mesa:diario:" + id;
 function lerDiario(id) { try { return JSON.parse(localStorage.getItem(DIARIO_CHAVE(id))) || []; } catch { return []; } }
 function guardarDiario(autor, texto) {                 // todas as falas da campanha, para o resumo e o jogo 2D (as últimas 400)
@@ -12165,7 +12194,7 @@ function exportarCampanha() {
   catch (e) { addMsg("Não foi possível gerar o resumo: " + e.message, "sistema"); }
 }
 const JOGANDO_CHAVE = "rpg-mesa:jogando"; let saindoMenu = false;   // personagem em jogo nesta aba: recarregar (F5) volta direto para ele
-function sairParaMenu() { try { MISSAO_GRUPO.perder(); } catch (e) {} saindoMenu = true; try { sessionStorage.removeItem(JOGANDO_CHAVE); } catch (e) {} location.reload(); }
+function sairParaMenu() { try { MISSAO_GRUPO.perder(); } catch (e) {} saindoMenu = true; try { sessionStorage.removeItem(JOGANDO_CHAVE); } catch (e) {} esquecerEquipe(); location.reload(); }
 function salvarPersonagem() {
   if (!ficha.id || ficha.morto) return;                // morto não volta para a lista
   try { if (!saindoMenu && !MESTRE_HUMANO && GRUPO.jogadores < 2) sessionStorage.setItem(JOGANDO_CHAVE, ficha.id); } catch (e) {}
