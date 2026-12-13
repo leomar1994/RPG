@@ -1313,7 +1313,7 @@ const ANTECEDENTES = {
   "Acólito": ["intuicao", "religiao"], "Artesão de Guilda": ["intuicao", "persuasao"], "Artista": ["acrobacia", "atuacao"],
   "Charlatão": ["enganacao", "prestidigitacao"], "Criminoso": ["enganacao", "furtividade"], "Eremita": ["medicina", "religiao"],
   "Forasteiro": ["atletismo", "sobrevivencia"], "Herói do Povo": ["adestrar animais", "sobrevivencia"], "Nobre": ["historia", "persuasao"],
-  "Órfão": ["furtividade", "prestidigitacao"], "Sábio": ["arcanismo", "historia"], "Soldado": ["atletismo", "intimidacao"]
+  "Órfão": ["furtividade", "prestidigitacao"], "Sábio": ["arcanismo", "historia"], "Soldado": ["atletismo", "intimidacao"], "Marinheiro": ["atletismo", "percepcao"]
 };
 const ALINHAMENTOS = ["Leal e Bom", "Neutro e Bom", "Caótico e Bom", "Leal e Neutro", "Neutro", "Caótico e Neutro", "Leal e Mau", "Neutro e Mau", "Caótico e Mau"];
 // salv = resistências treinadas; n = quantas perícias escolher; lista = perícias permitidas (null = qualquer)
@@ -1410,8 +1410,8 @@ function avatarFotoSvg(foto, mod, classe) {
 const avatarFinal = (est, classe) => est.foto ? (modPadrao(est.mod) ? est.foto : avatarFotoSvg(est.foto, est.mod, classe)) : avatarSvg(est.opts, classe);
 // Antecedente e alinhamento mexem no visual de forma automática (sem edição manual):
 // retratos pintados ganham correção de cor, aura e moldura; avatares gerados trocam cabelo, estilo, roupa e fundo.
-const AV_ANTE_MOLD = { "Acólito": 2, "Artesão de Guilda": 3, "Artista": 4, "Charlatão": 4, "Criminoso": 4, "Eremita": 6, "Forasteiro": 6, "Herói do Povo": 3, "Nobre": 1, "Órfão": 2, "Sábio": 5, "Soldado": 2 };
-const AV_ANTE_ESTILO = { "Acólito": "capuz", "Artesão de Guilda": "curto", "Artista": "longo", "Charlatão": "coque", "Criminoso": "capuz", "Eremita": "careca", "Forasteiro": "longo", "Herói do Povo": "curto", "Nobre": "coque", "Órfão": "curto", "Sábio": "capuz", "Soldado": "careca" };
+const AV_ANTE_MOLD = { "Acólito": 2, "Artesão de Guilda": 3, "Artista": 4, "Charlatão": 4, "Criminoso": 4, "Eremita": 6, "Forasteiro": 6, "Herói do Povo": 3, "Nobre": 1, "Órfão": 2, "Sábio": 5, "Soldado": 2, "Marinheiro": 6 };
+const AV_ANTE_ESTILO = { "Acólito": "capuz", "Artesão de Guilda": "curto", "Artista": "longo", "Charlatão": "coque", "Criminoso": "capuz", "Eremita": "careca", "Forasteiro": "longo", "Herói do Povo": "curto", "Nobre": "coque", "Órfão": "curto", "Sábio": "capuz", "Soldado": "careca", "Marinheiro": "curto" };
 const AV_ALIN_CAB = [3, 2, 6, 1, 0, 3, 0, 4, 5], AV_ALIN_ROUPA = [1, 2, 4, 5, 2, 3, 5, 0, 3];
 function ajusteAvatar(ante, alin) {
   const ia = ALINHAMENTOS.indexOf(alin), ordem = ia < 0 ? 1 : ia % 3, moral = ia < 0 ? 1 : Math.floor(ia / 3);   // ordem: 0 leal 1 neutro 2 caótico; moral: 0 bom 1 neutro 2 mau
@@ -4713,6 +4713,9 @@ const MOTOR = (() => {
     R(/\b(rastre\w*|segu\w* (?:os|as|o) (?:rastros?|pegadas?|trilha)|ca[cç]\w* (?:algo|comida|um animal)|encontrar o caminho|me orientar|orientar-me)\b/i, "Sobrevivência", 12),
     R(/\b(perceber se (?:ele|ela) mente|ler (?:as )?inten[cç][oõ]es|desconfi\w* d[oa] |avaliar se (?:é|e) verdade|analis\w* (?:o|a) (?:comportamento|reação))\b/i, "Intuição", 12),
     R(/\b(decifr\w*|ler (?:as )?runas|identific\w* (?:a )?magia|s[ií]mbolos? arcanos?|entender o feiti[cç]o)\b/i, "Arcanismo", 13),
+    R(/\b(lembr\w* (?:d[ao]s? )?(?:hist[óo]ria|lendas?|linhagem|reino|nobre\w*|brasão|batalha antiga)|o que (?:eu )?sei sobre (?:a )?(?:hist[óo]ria|lendas?|reino|nobre\w*)|conhecimento hist[óo]rico|recordar (?:a )?hist[óo]ria)\b/i, "História", 12),
+    R(/\b(identific\w* (?:a |o |as |os )?(?:planta|ervas?|fungos?|cogumelos?|flor|árvore|rastro de animal)|reconhec\w* (?:a |o |as |os )?(?:planta|ervas?|fungos?|cogumelos?|veneno natural)|prever o (?:tempo|clima)|que animal (?:é|fez))\b/i, "Natureza", 12),
+    R(/\b(reconhec\w* (?:o |a |os |as )?(?:s[ií]mbolo|rito|ritual|deidade|divindade|culto|altar sagrado)|identific\w* (?:o |a )?(?:deus|deidade|divindade|culto|s[ií]mbolo sagrado)|o que sei sobre (?:os? )?(?:deuses|deidades|religi[ãa]o|culto))\b/i, "Religião", 12),
     R(/\b(estanc\w*|tratar (?:o )?ferimento|examinar (?:o )?ferido|diagnostic\w*)\b/i, "Medicina", 12),
     R(/\b(dom\w* (?:o|a) (?:cavalo|lobo|animal|fera)|acalm\w* (?:o|a) (?:animal|cavalo|c[aã]o|lobo|fera)|montar (?:no|o) (?:cavalo|animal))\b/i, "Adestrar Animais", 12),
     R(/\b(cant\w* (?:para|uma)|toc\w* (?:o|a|uma) (?:alaúde|lira|flauta|música)|fazer uma apresenta[cç][aã]o|atu\w* como)\b/i, "Atuação", 12)
