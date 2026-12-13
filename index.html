@@ -10261,6 +10261,7 @@ function ouvirMesaCombate(ev) {
       if (novo) { $("cb-log").replaceChildren(); $("cb-cena").hidden = true; addMsg(m.grupo ? "⚔ Combate em grupo: todos no mesmo tabuleiro. Os inimigos agem sozinhos; na sua vez, ande e ataque." : "⚔ O Mestre abriu o tabuleiro de combate.", "sistema"); travarChat(true); }
       if (COMBATE_MESA.esperando) { COMBATE_MESA.esperando.abriu = true; clearTimeout(COMBATE_MESA.esperando.timer); }
       mcUI("jogador"); $("combate").hidden = false; renderMc();
+      if (mc.grupo && novo) setTimeout(() => { try { enviarFichaAoMestre(); } catch (e) {} }, 300);   // grupo: manda vida e arma atuais ao anfitrião do tabuleiro
     } else if (m.tipo === "cb_estado" && mc && !mc.mestre) {
       m.ents.forEach((d, k) => { const e = mc.ents[k]; if (e) { e.x = d[0]; e.y = d[1]; e.hp = d[2]; e.max = d[3]; e.fugiu = !!d[4]; if (d[5] !== undefined) { e.arma = d[5]; e.esc = d[6]; } e.visto = !!d[7]; e.vistoAli = !!d[8]; e.furtivo = !!d[9]; e.furtCd = d[10] || undefined; } });
       if (m.turno !== mc.turno) { mc.turno = m.turno; mc.mov = m.mov; mc.base = m.mov; mc.acao = true; mc.bonus = true; mc.ef = (mc.ef || []).filter(e => e.ate >= m.rodada); }
