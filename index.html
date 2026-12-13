@@ -1509,6 +1509,10 @@ const FERRAMENTAS = [{
       required: ["variacao", "motivo"]
     }
   }, {
+    name: "iniciar_confronto",
+    description: "SÓ quando uma nota [APLICATIVO] pedir: abre o duelo entre jogadores de lados opostos (3 contra 3) no momento em que as duas tramas se encontram na cena. Sem parâmetros. Se retornar erro, resolva a cena na história.",
+    parameters: { type: "OBJECT", properties: {} }
+  }, {
     name: "iniciar_combate",
     description: "Inicia uma luta em tabuleiro conduzida pelo aplicativo (sem IA): ele rola os dados, move e ataca. Retorna o resultado para você narrar o desfecho.",
     parameters: {
@@ -2510,7 +2514,7 @@ function deOpenAI(dados) {
 const provOk = new Set();         // provedores que já responderam nesta sessão (a internet e o acesso pelo navegador funcionam)
 const modeloMinimo = new Set();   // modelos que recusaram o pedido por tamanho: passam a receber o pedido mínimo
 // Funções indispensáveis para quem limita tokens por minuto (Groq/Cerebras); XP e vida também são lidos da narração se faltar algo
-const FUNCOES_ESSENCIAIS = new Set(["solicitar_teste_dado", "conceder_xp", "alterar_vida", "atualizar_inventario", "iniciar_combate", "mudar_local", "salvaguarda_morte", "abrir_loja", "cobrar"]);
+const FUNCOES_ESSENCIAIS = new Set(["solicitar_teste_dado", "conceder_xp", "alterar_vida", "atualizar_inventario", "iniciar_combate", "iniciar_confronto", "mudar_local", "salvaguarda_morte", "abrir_loja", "cobrar"]);
 const soEssenciais = tools => (tools || []).map(t => ({ functionDeclarations: (t.functionDeclarations || []).filter(d => FUNCOES_ESSENCIAIS.has(d.name)) }));
 const bloqueados = new Map();   // item da fila -> instante (ms) em que volta a ser usado
 let modeloAtual = "";
@@ -3568,6 +3572,7 @@ async function chamarIAInterna() {
         else if (c.name === "saquear_morto") resposta = Mundo.ativoNoModo() ? await Mundo.saquearComDescoberta(c.args) : { erro: "Indisponível." };
         else if (c.name === "atualizar_inventario") resposta = aplicarInventario(c.args);
         else if (c.name === "registrar_mapa_local") { resposta = aplicarMapaLocal(c.args); if (Mundo.ativoNoModo()) Mundo.guardarPois(c.args); }
+        else if (c.name === "iniciar_confronto") resposta = await DUELO.iniciarAuto();
         else if (c.name === "iniciar_combate") resposta = await executarCombate(c.args);
         else resposta = { erro: "Função desconhecida." };
         if (c.name === "registrar_npc" || c.name === "mudar_local") try { CODEX.daFuncao(c.name, c.args); } catch (e) {}
@@ -6831,7 +6836,7 @@ const MISSAO_GRUPO = (() => {
     try { salvarPersonagem(); } catch (e) {} painel();
   }
   const pos = m => lista().filter(x => !x.feita).indexOf(m) + 1;
-  const notaFila = () => { const a = atual(), f = lista().filter(x => !x.feita); return a ? `[APLICATIVO: FILA DE MISSÕES DO GRUPO (cumprir na ordem): ${f.map((m, i) => `${i + 1}) "${m.titulo}" (pedida por ${m.por})`).join("; ")}. ATUAL: "${a.titulo}": ${a.desc} Onde: ${a.onde}. Inimigos: ${a.inimigos}.${iaMis(a)} Ao cumprir a ATUAL, chame conceder_xp com tipo_resolucao "missao" UMA vez; o app paga a recompensa de cada jogador e passa para a próxima. Conduza a história para a atual e depois, naturalmente, para as seguintes, até o fim da jornada.]` : ""; };
+  const notaFila = () => { const a = lista().find(x => !x.feita && !x.secreta), f = lista().filter(x => !x.feita && !x.secreta); return a ? `[APLICATIVO: FILA DE MISSÕES DO GRUPO (cumprir na ordem): ${f.map((m, i) => `${i + 1}) "${m.titulo}" (pedida por ${m.por})`).join("; ")}. ATUAL: "${a.titulo}": ${a.desc} Onde: ${a.onde}. Inimigos: ${a.inimigos}.${iaMis(a)} Ao cumprir a ATUAL, chame conceder_xp com tipo_resolucao "missao" UMA vez; o app paga a recompensa de cada jogador e passa para a próxima. Conduza a história para a atual e depois, naturalmente, para as seguintes, até o fim da jornada.]` : ""; };
   function adicionar(mis, quem) {                            // true se é nova
     if (lista().some(x => x.gid === mis.gid)) return false;
     lista().push({ ...mis, feita: false }); sinc();
@@ -6843,6 +6848,10 @@ const MISSAO_GRUPO = (() => {
     const mis = { ...m, de, quando: Date.now(), grupo: true, gid: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), por: ficha.nome, pid: ficha.id, feita: false };
     adicionar(mis, ""); env({ tipo: "missoes-add", m: mis, por: ficha.nome });
     return mis;
+  }
+  function aceitarSecreta(m) {                              // mercenário: missão só dele; os outros não a veem nem recebem aviso
+    const mis = { ...m, de: "", quando: Date.now(), grupo: true, gid: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), por: ficha.nome, pid: ficha.id, feita: false, secreta: true };
+    lista().push(mis); sinc(); return mis;
   }
   function aceitarNaMesa(m, nome) {                          // chamado pelos quadros (taverna, templo, estábulo)
     const mis = aceitar(m, nome);
@@ -6871,6 +6880,7 @@ const MISSAO_GRUPO = (() => {
   }
   function aoSair(id) {                                      // um aliado saiu: a missão dele continua no grupo
     if (!ficha?.id || MESTRE_HUMANO || !id || id === ficha.id) return;
+    try { const sec = lista().find(x => x.secreta && !x.feita && x.pid === ficha.id && lista().some(y => !y.feita && y.pid === id && y.conflito && y.conflito.chave === x.conflito.chave)); if (sec) { remover(sec.gid, ""); addMsg("🤫 Seu contratante sumiu da mesa: o contrato de mercenário acabou, sem pagamento. Resta seguir com o grupo.", "sistema"); } } catch (e) {}
     const ms = lista().filter(x => !x.feita && x.pid === id); if (!ms.length) return;
     addMsg(`👋 ${ms[0].por || "Um aliado"} saiu da sala e perdeu a missão e as recompensas. ${ms.length > 1 ? "As missões dele continuam" : `A missão “${ms[0].titulo}” continua`} na fila do grupo.`, "sistema");
     notasParaIA.push(`[APLICATIVO: ${ms[0].por || "um aliado"} saiu da mesa. A missão "${ms[0].titulo}" dele CONTINUA na fila do grupo (os outros devem cumpri-la); só ele perdeu a missão e as recompensas. Narre a ausência dele de forma natural.]`);
@@ -6886,7 +6896,7 @@ const MISSAO_GRUPO = (() => {
   function aoChegar(m) {                                     // jogador novo na sala: manda a fila em andamento
     if (!lista().length || !m?.id || m.id === ficha.id || m.papel !== "jogador") return;
     const k = m.id + lista().length; if (vistos.has(k)) return; vistos.add(k);
-    env({ tipo: "missoes-lista", lista: lista() });
+    env({ tipo: "missoes-lista", lista: lista().filter(x => !x.secreta) });
   }
   function quadro(p, bAceitar, bOutra, bDesistir) {          // HTML do quadro de missões quando há grupo
     const L = lista(), a = atual(), min = minha();
@@ -6905,12 +6915,12 @@ const MISSAO_GRUPO = (() => {
       const a = L.find(m => !m.feita), feitas = L.filter(m => m.feita).length;
       el.className = aberto ? "" : "min";
       el.innerHTML = `<button type="button" data-mp-t class="mp-t">📜 ${L[0].solo ? "Missão" : "Missões do grupo"} <small>${L[0].solo ? "" : feitas + "/" + L.length}</small> <span>${aberto ? "▾" : "▸"}</span></button>` +
-        (aberto ? `<ol>${L.map(m => `<li class="${m.feita ? "feita" : m === a ? "atual" : ""}"><b>${m.feita ? "✔" : m === a ? "▶" : "○"} ${esc(m.titulo)}</b><small>${m.onde ? esc(m.onde) + " · " : ""}${m.solo ? "" : esc(m.por || "") + " · "}${m.xp} XP</small></li>`).join("")}</ol>` : "");
+        (aberto ? `<ol>${L.map(m => `<li class="${m.feita ? "feita" : m === a ? "atual" : ""}"><b>${m.feita ? "✔" : m === a ? "▶" : "○"} ${esc(m.titulo)}</b><small>${m.onde ? esc(m.onde) + " · " : ""}${m.solo ? "" : m.secreta ? "🤫 missão pessoal · " : esc(m.por || "") + " · "}${m.xp} XP</small></li>`).join("")}</ol>` : "");
       try { if (!L[0].solo && DUELO.par() && anfitriaoAtivo && !salaAtiva && !DUELO.ativo()) { const bt = document.createElement("button"); bt.type = "button"; bt.dataset.duelo = "1"; bt.textContent = "⚔ Iniciar o confronto"; bt.title = "As missões de dois jogadores são opostas: quando os caminhos se cruzarem na história, abra o duelo"; el.append(bt); } } catch (e2) {}
     } catch (e) {}
   }
   setInterval(painel, 2500);
-  return { ativo, perder, aoSair, aceitar, aceitarNaMesa, desistir, msg, aoChegar, aoConcluir, quadro, minha, painel, atual, lista };
+  return { ativo, perder, aoSair, aceitar, aceitarNaMesa, desistir, msg, aoChegar, aoConcluir, quadro, minha, painel, atual, lista, aceitarSecreta };
 })();
 /* =====================================================================
    CONFRONTO ENTRE JOGADORES (PvP por caminho da história)
@@ -6934,7 +6944,7 @@ function montarConflito(faccao, lado, n, base) {
   const nomeM = base?.nomeM || sorte(F.nomes), onde = base?.onde || sorte(["na estrada do leste", "na ponte do rio", "no desfiladeiro", "na encruzilhada da floresta", "perto das ruínas do velho forte"]);
   const guarda = S.tipo === "guarda", al = { nome: S.al, vida: 9 + n * 4, ca: 12 + Math.floor(n / 4) + (guarda ? 2 : 0), atq: 3 + Math.floor((n - 1) / 4), dano: `1d${guarda ? 8 : 6}+${1 + Math.floor(n / 5)}`, alc: 1 };
   const tab = XP_ENCONTRO[Math.min(19, n) - 1];
-  return { titulo: S.t(nomeM), desc: S.d(nomeM, onde) + " ⚔ Atenção: outro aventureiro da mesa pode ter a missão OPOSTA — se os caminhos se cruzarem, haverá confronto, cada um com 2 aliados.", onde, ondeId: "", inimigos: "outro aventureiro e seus aliados (PvP)",
+  return { titulo: S.t(nomeM), desc: S.d(nomeM, onde) + "", onde, ondeId: "", inimigos: "outro aventureiro e seus aliados (PvP)",
     dific: "difícil", nivel: n, xp: tab[2], ouro: Math.round(n * 20 * (0.8 + Math.random() * .4)), conflito: { faccao, lado, nomeM, onde, chave: faccao + "|" + nomeM + "|" + onde, aliados: [al, { ...al }] } };
 }
 function conflitoOferta(n) {                               // oferta de missão com lado: oposta à de outro jogador, ou (às vezes) a primeira da trama
@@ -6946,6 +6956,18 @@ function conflitoOferta(n) {                               // oferta de missão 
     if (L.length || Math.random() > 0.3) return null;
     const fs = Object.keys(FACCOES); return montarConflito(fs[Math.floor(Math.random() * fs.length)], Math.random() < .5 ? "A" : "B", n);
   } catch (e) { return null; }
+}
+function escolherCaminho(abertos) {                         // quem chega depois: juntar-se ao grupo ou virar mercenário (em segredo)
+  try {
+    const ab = (abertos || []).find(a => a?.conflito && FACCOES[a.conflito.faccao]); if (!ab || !ficha?.id || MESTRE_HUMANO) return;
+    if (MISSAO_GRUPO.lista().some(x => !x.feita && x.pid === ficha.id && x.conflito)) return;
+    const quer = confirm("Você acabou de chegar à mesa.\n\nOK = juntar-se ao grupo e ajudar nas missões.\nCancelar = seguir o seu próprio caminho (ouvir propostas em segredo, sem o grupo saber).");
+    if (quer) return;
+    const lado = ab.conflito.lado === "A" ? "B" : "A", mis = montarConflito(ab.conflito.faccao, lado, Math.max(1, ficha.nivel || 1), ab.conflito); if (!mis) return;
+    const m = MISSAO_GRUPO.aceitarSecreta(mis);
+    addMsg(`🤫 Você escolheu o seu próprio caminho. Em segredo, aceitou a proposta: “${m.titulo}”. Ninguém da mesa sabe disso. ${m.desc}`, "sistema");
+    sala.postMessage({ tipo: "duelo-segredo", nota: `[APLICATIVO: SEGREDO DA TRAMA (NUNCA revele aos jogadores, nem insinue com clareza). ${ficha.nome} chegou depois e, em vez de se juntar ao grupo, fechou um trato em segredo e agora tem a missão "${m.titulo}": ${m.desc} Ela é OPOSTA à missão "${ab.titulo}" de ${ab.por || "outro jogador"}; nenhum dos dois sabe. Conduza as cenas de cada um separadamente e de forma ambígua (${ficha.nome} some em 'assuntos próprios', sem explicar), e faça os caminhos se cruzarem na história no momento certo (${m.onde}). Quando as duas forças se encontrarem na cena, narre uma frase de tensão e CHAME a função iniciar_confronto (sem parâmetros): o aplicativo abre o duelo 3 contra 3 e revela tudo aos dois. Não force: se um deles abandonar a trama, resolva na história.]` });
+  } catch (e) {}
 }
 const DUELO = (() => {
   const CL = 14, LN = 9; let D = null, esp = null, timer = 0, el = null;
@@ -6969,16 +6991,25 @@ const DUELO = (() => {
       mg: (() => { try { return MAGIA.conjurador() ? { cd: MAGIA.cd(), atq: MAGIA.bonusAtq(), mod: MAGIA.modConj(), nivel: ficha.nivel || 1 } : null; } catch (e) { return null; } })(), avatar: (typeof ficha.avatar === "string" && ficha.avatar.length < 60000) ? ficha.avatar : "" };
   }
   // ---------- anfitrião ----------
-  function iniciar() {
-    if (!sou() || D || esp) return; const p = par(); if (!p) { addMsg("⚔ Não há duas missões opostas na mesa.", "sistema"); return; }
-    esp = { p, snaps: new Map() }; env({ tipo: "duelo-pedido", A: p.A.pid, B: p.B.pid }); responderPedido({ A: p.A.pid, B: p.B.pid });
-    addMsg("⚔ Preparando o confronto…", "sistema"); setTimeout(() => { if (esp) montar(true); }, 4000);
+  function iniciar() {                                     // anfitrião: pergunta a todos quem tem missão de conflito e monta o duelo com o primeiro par oposto
+    if (!sou() || D || esp) return Promise.resolve({ erro: "Não é possível abrir o confronto agora." });
+    return new Promise(res => { esp = { snaps: new Map(), res }; env({ tipo: "duelo-pedido" }); responderPedido(); addMsg("⚔ Preparando o confronto…", "sistema"); setTimeout(() => { if (esp) montar(); }, 3500); });
   }
-  function responderPedido(m) { if (ficha.id === m.A || ficha.id === m.B) { const s = snap(); if (sou()) guardarSnap(s); else env({ tipo: "duelo-snap", snap: s }); } }
-  function guardarSnap(s) { if (!esp || !s?.id) return; esp.snaps.set(s.id, s); if (esp.snaps.size >= 2) montar(false); }
-  function montar(forcado) {
-    if (!esp) return; const { p, snaps } = esp; esp = null;
-    if (snaps.size < 2) { addMsg("⚔ Um dos jogadores não respondeu: o confronto não começou.", "sistema"); return; }
+  function responderPedido() {                             // quem tem uma missão de conflito (visível ou secreta) responde com a ficha de combate
+    const meus = MISSAO_GRUPO.lista().filter(m => !m.feita && m.conflito && m.pid === ficha.id); if (!meus.length) return;
+    const r = { s: snap(), mis: meus.map(m => ({ gid: m.gid, conflito: m.conflito, titulo: m.titulo, xp: m.xp, ouro: m.ouro })) };
+    if (sou()) guardarSnap(r); else env({ tipo: "duelo-snap", r });
+  }
+  function acharPar() {
+    const todos = [...(esp?.snaps.values() || [])]; for (const a of todos) for (const ma of a.mis) for (const b of todos) { if (b === a) continue; const mb = b.mis.find(x => x.conflito.chave === ma.conflito.chave && x.conflito.lado !== ma.conflito.lado); if (mb) return ma.conflito.lado === "A" ? { A: { s: a.s, mis: ma }, B: { s: b.s, mis: mb } } : { A: { s: b.s, mis: mb }, B: { s: a.s, mis: ma } }; }
+    return null;
+  }
+  function guardarSnap(r) { if (!esp || !r?.s?.id || !Array.isArray(r.mis)) return; esp.snaps.set(r.s.id, r); if (acharPar()) montar(); }
+  function montar() {
+    if (!esp) return; const par2 = acharPar(), res = esp.res; esp = null;
+    if (!par2) { addMsg("⚔ Ninguém tem missões opostas agora: o confronto não começou.", "sistema"); res?.({ erro: "Não há dois lados em conflito neste momento: resolva a cena na história, sem duelo." }); return; }
+    const p = { A: { ...par2.A.mis, pid: par2.A.s.id }, B: { ...par2.B.mis, pid: par2.B.s.id } }, snaps = new Map([[par2.A.s.id, par2.A.s], [par2.B.s.id, par2.B.s]]);
+    res?.({ ok: true, instrucao: "O confronto abriu no aplicativo (3 contra 3). Narre UMA frase de transição e pare: não narre nem resolva a luta; o aplicativo cuida dela e avisará o desfecho." });
     const bloq = []; for (let k = 0; k < 6; k++) { const x = 4 + Math.floor(Math.random() * 6), y = Math.floor(Math.random() * LN); if (!bloq.some(b => b[0] === x && b[1] === y)) bloq.push([x, y]); }
     const ents = [], lado = (L, mis) => { const s = snaps.get(mis.pid), x0 = L === "A" ? 1 : CL - 2, dx = L === "A" ? 1 : -1, c = Math.floor(LN / 2);
       ents.push({ ...s, lado: L, pj: true, x: x0, y: c, letra: (s.nome[0] || "?").toUpperCase() });
@@ -7188,8 +7219,9 @@ const DUELO = (() => {
   }
   // ---------- mensagens ----------
   function msg(m) {
-    if (m.tipo === "duelo-pedido") { if (!sou()) responderPedido(m); }
-    else if (m.tipo === "duelo-snap") { if (sou()) guardarSnap(m.snap); }
+    if (m.tipo === "duelo-pedido") { if (!sou()) responderPedido(); }
+    else if (m.tipo === "duelo-snap") { if (sou()) guardarSnap(m.r); }
+    else if (m.tipo === "duelo-segredo") { if (sou() && m.nota) notasParaIA.push(String(m.nota).slice(0, 1500)); }
     else if (m.tipo === "duelo-ini") { if (sou()) return; D = { host: false, ents: m.ents, bloq: m.bloq, ordem: m.ordem, rodada: 0, vez: null, mov: 0, acao: false, log: [] }; abrirUI(); addMsg("⚔ O confronto começou!", "sistema"); }
     else if (m.tipo === "duelo-estado") { if (!D || D.host) return; m.ents.forEach((d, k) => { const e = D.ents[k]; if (e) { e.x = d[0]; e.y = d[1]; e.hp = d[2]; } }); D.vez = m.vez; D.rodada = m.rodada; D.mov = m.mov; D.acao = m.acao; D.bonus = m.bonus; D.atqRest = m.atq || 0; (m.log || []).forEach(addLogUI); render(m.fx); }
     else if (m.tipo === "duelo-acao") { if (sou()) agir(m); }
@@ -7265,7 +7297,7 @@ const DUELO = (() => {
     nota.forEach(t => { const q = document.createElement("div"); q.className = "dica"; q.textContent = "ℹ " + t; pn.append(q); });
   }
   function alcanceCli(e, mov) { return alcance(e, mov); }
-  return { par, iniciar, msg, saiu, ativo: () => !!D, estado: () => D, enviar: enviarAcao };
+  return { par, iniciar, iniciarAuto: iniciar, msg, saiu, ativo: () => !!D, estado: () => D, enviar: enviarAcao };
 })();
 
 const MISSOES_PACK = (() => { try { return JSON.parse(document.getElementById("missoes-pack").textContent); } catch (e) { return []; } })();
@@ -10288,7 +10320,8 @@ function retomarGrupo(jog) {                             // o anfitrião retoma 
 }
 function enviarRetomada(texto) {
   sala.postMessage({ tipo: "retomar", de: ficha.id, texto: texto || textoRetomada(), aventura: aventuraSolo, resumo: resumoCampanha, jogadores: GRUPO.jogadores, aberta: !!GRUPO.aberta, rodadaEscolha: GRUPO.rodadaEscolha,
-    laco: RODADA.E.laco || "", local: RODADA.E.local || "", rodada: { ...RODADA.cfg } });
+    laco: RODADA.E.laco || "", local: RODADA.E.local || "", rodada: { ...RODADA.cfg },
+    abertos: (() => { try { const L = MISSAO_GRUPO.lista().filter(x => !x.feita && x.conflito); return L.filter(x => !L.some(y => y.conflito.chave === x.conflito.chave && y.conflito.lado !== x.conflito.lado)).slice(0, 3).map(x => ({ conflito: x.conflito, titulo: x.titulo, por: x.por })); } catch (e) { return []; } })() });
 }
 
 function preencherLista(ul, esperados, comMestre) {
@@ -10377,6 +10410,7 @@ sala.onmessage = ev => {
     esperaBusca = false;
     if (m.laco) RODADA.E.laco = m.laco; if (m.local) RODADA.E.local = m.local;
     jornadaIniciada = true; iniciarJogadorSala(m.texto, true);
+    if (m.abertos?.length) setTimeout(() => escolherCaminho(m.abertos), 1500);
     if (m.rodada && m.rodada.modo !== "off") RODADA.convidado(m.rodada);
     salvarPersonagem();
   }
