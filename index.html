@@ -6057,7 +6057,8 @@ const Rede = (() => {
   }
   /* Partida em equipe (sem código e sem senha): as partidas públicas têm endereços fixos (equipe 1, 2, 3…).
      Entra na primeira que existe e tem vaga; se a vaga da vez está livre, este navegador abre essa partida e espera os outros. */
-  const MAX_EQUIPE = 5, PREFIXO_EQUIPE = "rpgmesa-equipe-", PARTIDAS = 40;
+  const MAX_EQUIPE = 5, PARTIDAS = 40;
+  const PREFIXO_EQUIPE = /(^|\.)github\.io$/.test(location.hostname) ? "rpgmesa-equipe-" : "rpgmesa-equipe-teste-";   // cópias de teste (fora do site) não caem nas partidas de verdade
   function tentarEntrarEquipe(peer, n) {
     return new Promise(ok => {
       est.cheia = false;
