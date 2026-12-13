@@ -213,7 +213,7 @@
   @media (prefers-reduced-motion: reduce) { .cb-c img.tk, .cb-c .tkn, .cb-c .pop { animation: none !important; } }
   #ae-ajustes { display: grid; gap: 8px; } #ae-ajustes label { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: center; font-size: .88rem; } #ae-ajustes label.dica { display: flex; gap: 6px; }
   #online { display: grid; gap: 6px; justify-items: center; margin: 10px 0 4px; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 10px; background: var(--painel); max-width: 420px; }
-  .on-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; } #on-codigo { width: 7.5em; text-align: center; letter-spacing: .15em; font: 700 1.05rem monospace; padding: 8px; border-radius: 8px; border: 1px solid var(--borda); background: #0003; color: var(--texto); text-transform: uppercase; }
+  .on-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; } #on-equipe { width: 100%; } #on-privada > summary { cursor: pointer; margin: 6px 0; } #on-privada[open] { display: grid; gap: 8px; justify-items: center; } #on-codigo { width: 7.5em; text-align: center; letter-spacing: .15em; font: 700 1.05rem monospace; padding: 8px; border-radius: 8px; border: 1px solid var(--borda); background: #0003; color: var(--texto); text-transform: uppercase; }
   #online button { width: auto; min-width: 0; padding: 8px 18px; } #on-status { margin: 0; text-align: center; } #on-status b { font: 700 1.5rem monospace; letter-spacing: .2em; color: var(--latao); }
   #on-selo { position: fixed; top: 8px; right: 8px; z-index: 50; background: #000b; color: #fff; border: 1px solid var(--latao); border-radius: 999px; padding: 4px 12px; font-size: .85rem; cursor: pointer; }
   #m-fila { display: grid; gap: 10px; } .fila-card { display: grid; gap: 8px; padding: 12px; border: 2px solid var(--latao); border-radius: 12px; background: var(--painel); }
@@ -847,7 +847,7 @@
     <p id="esp-info" class="dica"></p>
     <ul id="esp-lista"></ul>
     <button type="button" id="esp-comecar" class="secundario" hidden>▶ Começar com quem já chegou</button>
-    <p class="dica">A jornada começa sozinha quando todos estiverem na mesa. Os jogadores precisam abrir o app em abas do mesmo navegador.</p>
+    <p class="dica" id="esp-dica">A jornada começa sozinha quando todos estiverem na mesa.</p>
   </div>
 </div>
 
@@ -924,10 +924,14 @@
   <details id="online-box">
     <summary>🌐 Jogar com amigos</summary>
     <div id="online">
+      <span class="dica">⚔ <b>Partida em equipe</b>: a IA mestra para todos, sem código e sem senha. A aventura começa quando houver pelo menos 2 jogadores (máximo 5), e quem chegar depois entra no meio da história.</span>
+      <button id="on-equipe">⚔ Entrar numa partida em equipe</button>
+      <details id="on-privada"><summary class="dica">Sala privada com código (amigos ou Mestre humano)</summary>
       <span class="dica">Tem o código de uma sala? Digite e entre antes de escolher “Quero jogar”.</span>
       <div class="on-linha"><input id="on-codigo" maxlength="6" placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="on-entrar" class="secundario">Entrar</button></div>
       <span class="dica">Sem Mestre humano? Crie uma sala e a IA mestra o grupo.</span>
       <button id="on-criar" class="secundario">Criar sala com a IA mestrando</button>
+      </details>
       <p id="on-status" class="dica"></p>
     </div>
   </details>
@@ -5566,6 +5570,7 @@ $("form-ficha").addEventListener("submit", e => {
   campanha = []; resumoRetomada = ""; resumoCampanha = ""; pendentesResumo = []; aventuraSolo = null;
   MESTRE_HUMANO = document.querySelector("input[name=mestre]:checked").value === "humano";
   RODADA.cfg.modo = grupo && !MESTRE_HUMANO ? $("f-rodada").value : "off"; RODADA.cfg.seg = Number($("f-rodada-seg").value);
+  forcarModoEquipe();
   $("criacao").hidden = true;
   salvarPersonagem();                                  // grava já na criação (antes só gravava ao escolher a aventura)
   mostrarFicha();
@@ -5964,7 +5969,7 @@ const Rede = (() => {
     if (t === "webrtc") return "A conexão direta falhou. A rede de um dos dois pode estar bloqueando; tente trocar de rede (Wi-Fi ou 4G).";
     return e?.message || t || "erro desconhecido";
   };
-  const est = { online: false, sinal: true, mestre: false, mestreSala: false, anfitriao: false, codigo: "", peer: null, conexoes: new Map(), upstream: null, total: 1, aoMudar: () => {} };
+  const est = { online: false, sinal: true, mestre: false, mestreSala: false, anfitriao: false, publica: false, partida: 0, codigo: "", peer: null, conexoes: new Map(), upstream: null, total: 1, aoMudar: () => {} };
   const entregar = (nome, d) => { const c = canais[nome]; if (!c) return; if (typeof c.onmessage === "function") c.onmessage({ data: d }); c.ouvintes.forEach(f => f({ data: d })); };
   const canal = nome => {
     const bc = new BroadcastChannel(nome), c = { onmessage: null, ouvintes: [], addEventListener: (t, f) => { if (t === "message") c.ouvintes.push(f); }, postMessage: d => (est.online ? enviar(nome, d) : bc.postMessage(d)) };
@@ -5979,7 +5984,7 @@ const Rede = (() => {
   }
   function receber(msg, de) {                                  // de = conexão de origem (só no anfitrião)
     if (!msg || typeof msg.c !== "string") return;
-    if (msg.c === "_ctl") { if (msg.d?.tipo === "total") { est.total = Number(msg.d.n) || est.total; est.mestreSala = !!msg.d.mestre; est.aoMudar(); } return; }
+    if (msg.c === "_ctl") { if (msg.d?.tipo === "cheia") { est.cheia = true; return; } if (msg.d?.tipo === "total") { est.total = Number(msg.d.n) || est.total; est.mestreSala = !!msg.d.mestre; est.aoMudar(); } return; }
     if (!canais[msg.c]) return;
     if (de) {
       const info = est.conexoes.get(de);
@@ -5998,7 +6003,7 @@ const Rede = (() => {
   const novoCodigo = () => Array.from({ length: 6 }, () => ALFA[Math.floor(Math.random() * ALFA.length)]).join("");
   const espera = (peer, ms) => new Promise((ok, erro) => { const t = setTimeout(() => erro(new Error("Tempo esgotado ao conectar.")), ms); peer.on("open", () => { clearTimeout(t); ok(); }); peer.on("error", e => { clearTimeout(t); erro(e); }); });
   function sair() {
-    est.online = false; est.anfitriao = false; est.codigo = ""; est.total = 1; est.mestreSala = false;
+    est.online = false; est.anfitriao = false; est.publica = false; est.partida = 0; est.codigo = ""; est.total = 1; est.mestreSala = false;
     try { est.peer?.destroy(); } catch (e) {}
     est.peer = null; est.upstream = null; est.conexoes.clear(); est.aoMudar();
   }
@@ -6007,10 +6012,20 @@ const Rede = (() => {
     for (let t = 0; t < 4; t++) {
       const codigo = novoCodigo(), peer = new window.Peer(prefixo + codigo, OPCOES_PEER);
       try { await espera(peer, 20000); } catch (e) { try { peer.destroy(); } catch (x) {} if (e?.type === "unavailable-id") continue; throw new Error(explicar(e)); }
-      est.peer = peer; est.codigo = codigo; est.anfitriao = true; est.online = true;
+      hospedar(peer, codigo); return codigo;
+    }
+    throw new Error("Não consegui reservar um código de sala. Tente de novo.");
+  }
+  function hospedar(peer, codigo, publica) {                     // este navegador vira o anfitrião da sala (privada com código ou partida em equipe)
+      est.peer = peer; est.codigo = codigo; est.anfitriao = true; est.online = true; est.publica = !!publica;
       peer.on("connection", conn => {
         const info = { ids: new Set() };
-        conn.on("open", () => { est.conexoes.set(conn, info); total(); });
+        conn.on("open", () => {
+          if (est.publica && est.conexoes.size >= MAX_EQUIPE - 1) {   // partida em equipe cheia (5 jogadores): recusa e o outro procura a próxima
+            try { conn.send({ c: "_ctl", d: { tipo: "cheia" } }); } catch (e) {}
+            setTimeout(() => { try { conn.close(); } catch (e) {} }, 800); return;
+          }
+          est.conexoes.set(conn, info); total(); });
         conn.on("data", d => receber(d, conn));
         const fim = () => { if (!est.conexoes.has(conn)) return; const ids = [...est.conexoes.get(conn).ids]; est.conexoes.delete(conn); ids.forEach(id => receber({ c: "rpg-sala", d: { tipo: "saiu", id } }, null) || lan({ c: "rpg-sala", d: { tipo: "saiu", id } })); total(); };
         conn.on("close", fim); conn.on("error", fim);
@@ -6020,9 +6035,54 @@ const Rede = (() => {
       const religar = () => { est.sinal = false; est.aoMudar(); try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} };
       peer.on("disconnected", religar); peer.on("open", () => { est.sinal = true; est.aoMudar(); });
       const vigia = setInterval(() => { if (peer.destroyed || est.peer !== peer) clearInterval(vigia); else if (peer.disconnected) religar(); }, 15000);
-      est.aoMudar(); return codigo;
-    }
-    throw new Error("Não consegui reservar um código de sala. Tente de novo.");
+      est.aoMudar();
+  }
+  /* Partida em equipe (sem código e sem senha): as partidas públicas têm endereços fixos (equipe 1, 2, 3…).
+     Entra na primeira que existe e tem vaga; se a vaga da vez está livre, este navegador abre essa partida e espera os outros. */
+  const MAX_EQUIPE = 5, PREFIXO_EQUIPE = "rpgmesa-equipe-", PARTIDAS = 40;
+  function tentarEntrarEquipe(peer, n) {
+    return new Promise(ok => {
+      est.cheia = false;
+      let feito = false; const acabar = r => { if (feito) return; feito = true; clearTimeout(t); clearInterval(olho); peer.off("error", erro); ok(r); };
+      const conn = peer.connect(PREFIXO_EQUIPE + n, { reliable: true });
+      const erro = e => { if (e?.type === "peer-unavailable") acabar({ r: "vazia" }); else if (["network", "server-error", "socket-error", "socket-closed", "browser-incompatible"].includes(e?.type)) acabar({ r: "erro", e }); };
+      peer.on("error", erro);
+      const t = setTimeout(() => { try { conn.close(); } catch (x) {} acabar({ r: "vazia" }); }, 12000);   // ninguém respondeu: trata como vaga livre
+      conn.on("data", d => { if (!feito) { receber(d, null); } });
+      // espera a resposta do anfitrião: "total" (entrou) ou "cheia" (procura a próxima)
+      const olho = setInterval(() => { if (est.cheia) { try { conn.close(); } catch (x) {} acabar({ r: "cheia" }); } }, 150);
+      conn.on("open", () => setTimeout(() => { if (est.cheia) return; acabar({ r: "ok", conn }); }, 1500));
+      conn.on("error", () => acabar({ r: "vazia" }));
+    });
+  }
+  async function partida(aoTentar) {
+    await carregarPeer(); sair();
+    let guia = null;
+    const novoGuia = async () => { const p = new window.Peer(undefined, OPCOES_PEER); await espera(p, 20000); return p; };
+    try {
+      for (let n = 1, rep = 0; n <= PARTIDAS; n++) {
+        if (!guia || guia.destroyed) guia = await novoGuia();
+        aoTentar?.(n);
+        const r = await tentarEntrarEquipe(guia, n);
+        if (r.r === "erro") throw new Error(explicar(r.e));
+        if (r.r === "cheia") continue;
+        if (r.r === "ok") {                                      // entrou como jogador numa partida que já existe
+          const conn = r.conn;
+          est.peer = guia; est.upstream = conn; est.codigo = "EQUIPE " + n; est.partida = n; est.publica = true; est.anfitriao = false; est.online = true;
+          conn.off?.("data"); conn.removeAllListeners?.("data");
+          conn.on("data", d => receber(d, null));
+          conn.on("close", () => { const q = est.codigo; sair(); est.aoMudar(q + ":caiu"); });
+          guia = null; est.aoMudar(); return n;
+        }
+        // vaga livre: tenta abrir a partida n; se outro abriu no mesmo instante, tenta entrar nela de novo
+        const dono = new window.Peer(PREFIXO_EQUIPE + n, OPCOES_PEER);
+        try { await espera(dono, 20000); }
+        catch (e) { try { dono.destroy(); } catch (x) {} if (e?.type === "unavailable-id" && rep++ < 3) { n--; continue; } if (e?.type === "unavailable-id") continue; throw new Error(explicar(e)); }
+        try { guia.destroy(); } catch (x) {} guia = null;
+        est.partida = n; hospedar(dono, "EQUIPE " + n, true); return n;
+      }
+      throw new Error("Todas as partidas em equipe estão cheias agora. Tente de novo em alguns minutos.");
+    } finally { if (guia) { try { guia.destroy(); } catch (x) {} } }
   }
   async function entrar(codigo) {
     codigo = String(codigo || "").trim().toUpperCase();
@@ -6040,23 +6100,32 @@ const Rede = (() => {
     conn.on("close", () => { const q = est.codigo; sair(); est.aoMudar(q + ":caiu"); });
     est.aoMudar(); return codigo;
   }
-  return { canal, criar, entrar, sair, estado: est, definirMestre: v => { est.mestre = !!v; if (est.anfitriao) total(); } };
+  return { canal, criar, entrar, partida, sair, estado: est, definirMestre: v => { est.mestre = !!v; if (est.anfitriao) total(); } };
 })();
 
 const canal = Rede.canal("rpg-mesa");
 {
   const st = Rede.estado, selo = $("on-selo"), msg = (h, erro) => { $("on-status").innerHTML = h; $("on-status").style.color = erro ? "#ff9a8a" : ""; };
-  const ocupado = b => ["on-criar", "on-entrar"].forEach(i => { $(i).disabled = b; });
+  const ocupado = b => ["on-criar", "on-entrar", "on-equipe"].forEach(i => { $(i).disabled = b; });
   Rede.estado.aoMudar = fim => {
     if (typeof atualizarBarraSala === "function") atualizarBarraSala();
     if (typeof seguirModoDaSala === "function") seguirModoDaSala();
     selo.hidden = !st.online; selo.textContent = `🌐 ${st.codigo} · ${st.total} ${st.total === 1 ? "pessoa" : "pessoas"}`;
     if (typeof fim === "string" && fim.endsWith(":caiu")) { msg("A conexão com a sala caiu. Crie ou entre numa sala de novo.", true); return; }
+    if (st.online && st.publica) { msg(`⚔ Você está na <b>partida em equipe ${st.partida}</b> · ${st.total} de 5 jogador(es) conectado(s).`); return; }
     if (st.online) msg(st.anfitriao ? `Sala criada. Passe este código aos amigos:<br><b>${st.codigo}</b><br>${st.sinal ? "🟢 Sala visível para os amigos" : "🟡 Reconectando ao servidor de salas…"} · ${st.total} conectado(s).<br>Mantenha esta aba aberta e visível.` : `Conectado à sala <b>${st.codigo}</b>. Agora escolha: jogar ou mestrar.`);
   };
   selo.onclick = () => { if (st.online && confirm("Sair da sala online?")) { Rede.sair(); msg("Você saiu da sala."); } };
   $("on-criar").onclick = async () => { ocupado(true); msg("Criando sala…"); try { await Rede.criar(); } catch (e) { msg("Erro: " + (e.message || e.type || e), true); } ocupado(false); };
   $("on-entrar").onclick = async () => { ocupado(true); msg("Entrando…"); try { await Rede.entrar($("on-codigo").value); } catch (e) { msg("Erro: " + (e.message || e.type || e), true); } ocupado(false); };
+  $("on-equipe").onclick = async () => {
+    ocupado(true); msg("🔎 Procurando uma partida em equipe com vaga…");
+    try {
+      await Rede.partida(n => msg(`🔎 Procurando uma partida com vaga… (partida ${n})`));
+      $("papel-jogador").click();                         // segue direto para escolher ou criar o personagem
+    } catch (e) { msg("Erro: " + (e.message || e.type || e), true); }
+    ocupado(false);
+  };
   $("on-codigo").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
   addEventListener("pagehide", () => Rede.sair());
   // menu inicial: a caixa "Jogar com amigos" abre sozinha quando há sala ou aviso; erro velho some ao voltar ao menu
@@ -10300,14 +10369,47 @@ function entrarNaSala() {
   $("espera").hidden = false;
   atualizarSala();
 }
+let naJornada = false, equipeFim = 0, equipeTick = null;   // partida em equipe: já está jogando / hora marcada para começar
 function iniciarJogadorSala(texto, historicoMestre) {      // sai da sala e começa a jornada
-  salaAtiva = false; $("espera").hidden = true;
+  salaAtiva = false; naJornada = true; $("espera").hidden = true;
   addMsg(texto || "A jornada começou. Escreva suas ações.", "mestre");
   if (historicoMestre) historico.push({ role: "user", parts: [{ text: "[Abertura compartilhada do mundo]" }] }, { role: "model", parts: [{ text: texto }] });
   enviarFichaAoMestre();
   travarChat(false);
 }
+const ESPERA_EQUIPE = 15000;                              // com 2+ jogadores, espera 15 s para mais gente entrar antes de começar
+function atualizarSalaEquipe() {
+  const jog = jogadoresPresentes(), emJogo = jog.some(x => x.emJogo && x.id !== ficha.id);
+  if (!equipeTick) equipeTick = setInterval(() => { if (salaAtiva && equipePublica()) atualizarSalaEquipe(); else { clearInterval(equipeTick); equipeTick = null; } }, 1000);
+  preencherLista($("esp-lista"), jog.length, false);
+  $("esp-dica").textContent = "Sem código e sem senha: a IA mestra para todos. Mínimo 2 jogadores, máximo 5; quem chegar depois entra no meio da história.";
+  const bt = $("esp-comecar");
+  if (emJogo) {                                            // a partida já começou: o grupo manda a história e a IA encaixa este personagem
+    $("esp-info").textContent = "⚔ A partida já está em andamento. Entrando na história do grupo…"; if (bt) bt.hidden = true; return;
+  }
+  GRUPO.jogadores = Math.min(5, Math.max(2, jog.length));
+  const souAnf = jog.length && anfitriao(jog) === ficha.id;
+  if (jog.length < 2) {
+    equipeFim = 0; if (bt) bt.hidden = true;
+    $("esp-info").textContent = "🔎 Esperando companheiros… A aventura começa assim que mais 1 jogador entrar (até 5).";
+    return;
+  }
+  if (!equipeFim) equipeFim = Date.now() + ESPERA_EQUIPE;
+  const resta = Math.max(0, Math.ceil((equipeFim - Date.now()) / 1000));
+  $("esp-info").textContent = `👥 ${jog.length} de 5 jogadores na mesa. A aventura começa em ${resta}s; ainda dá para mais gente entrar.` + (souAnf ? " Você abre a mesa." : "");
+  if (bt) { bt.hidden = !(souAnf && !jornadaIniciada); bt.textContent = "▶ Começar agora"; }
+  if (souAnf && !jornadaIniciada && (resta <= 0 || jog.length >= 5 || forcarInicio)) {
+    jornadaIniciada = true; salaAtiva = false; naJornada = true; forcarInicio = false; $("espera").hidden = true;
+    if (campanha.length && aventuraSolo) retomarGrupo(jog);
+    else {
+      anfitriaoAtivo = true; jog.forEach(p => recebeuRetomada.add(p.id)); escolherAventura(jog);
+      // ninguém precisa esperar o anfitrião escolher: a campanha é sorteada
+      setTimeout(() => { try { if (!$("aventura-solo").hidden) $("av-sorte").click(); } catch (e) {} }, 50);
+    }
+  }
+}
 function atualizarSala() {
+  if (salaAtiva && equipePublica() && !MESTRE_HUMANO) { atualizarSalaEquipe(); return; }
   if (salaAtiva) {
     $("esp-info").textContent = MESTRE_HUMANO ? "Aguardando os jogadores e o Mestre." : `Aguardando os ${GRUPO.jogadores} jogadores do grupo.`;
     preencherLista($("esp-lista"), GRUPO.jogadores, MESTRE_HUMANO);
@@ -10330,6 +10432,7 @@ sala.onmessage = ev => {
   if (typeof m?.tipo === "string" && m.tipo.startsWith("missoes-")) { MISSAO_GRUPO.msg(m); return; }
   if (m.tipo === "quem") {
     if (salaAtiva) sala.postMessage(perfilJogador());
+    else if (equipePublica() && naJornada && ficha.id) sala.postMessage({ ...perfilJogador(), emJogo: true });   // avisa quem chega que a partida já começou
     if (mestreProntoLocal) sala.postMessage({ tipo: "presenca", id: "mestre", papel: "mestre", nome: "Mestre" });
   } else if (m.tipo === "presenca") {
     presentes.set(m.id, m); atualizarSala(); try { MISSAO_GRUPO.aoChegar(m); } catch (e) {}
@@ -10342,7 +10445,8 @@ sala.onmessage = ev => {
     // quem chega depois que a história começou: o anfitrião manda a retomada e a IA encaixa o personagem
     if (anfitriaoAtivo && !salaAtiva && m.papel === "jogador" && m.id !== ficha.id && !recebeuRetomada.has(m.id) && !MESTRE_HUMANO) {
       recebeuRetomada.add(m.id); enviarRetomada();
-      if (!m.retoma) RODADA.nota(notaNovato(m));
+      if (!m.retoma || equipePublica()) RODADA.nota(notaNovato(m));
+      if (equipePublica()) GRUPO.jogadores = Math.min(5, Math.max(2, jogadoresPresentes().length));
       addMsg(`👋 ${m.nome} chegou à mesa e entra na história.`, "sistema");
     }
   }
@@ -11343,7 +11447,7 @@ let campAnterior = null;
 $("papel-jogador").addEventListener("click", () => {          // 1º o personagem: salvo = volta direto à história dele; novo = cria e só depois escolhe a campanha
   $("papel").hidden = true; aventuraPendente = null; const pr = $("av-pendente"); if (pr) pr.hidden = true;
   const st = Rede.estado;
-  if (st.online && !st.anfitriao) { $("criacao").hidden = false; mostrarLista(); window.scrollTo(0, 0); return; }   // entrou na sala de outro: a campanha é a de quem conduz
+  if (st.online && (!st.anfitriao || st.publica)) { $("criacao").hidden = false; mostrarLista(); window.scrollTo(0, 0); return; }   // entrou na sala de outro: a campanha é a de quem conduz
   escolherAventura([], true);                                   // 1º a campanha; depois só os personagens dela (ou um novo)
 });
 $("papel-mestre").addEventListener("click", () => {
@@ -11359,9 +11463,21 @@ async function salaDoMestre() {
   try { await Rede.criar(); Rede.definirMestre(true); salaMestreEstado.erro = ""; } catch (e) { salaMestreEstado.erro = e.message || String(e); }
   salaMestreEstado.criando = false; atualizarBarraSala();
 }
+// Partida em equipe (sem código): sempre grupo, Mestre IA e turnos narrados; o tamanho acompanha quem está na mesa (2 a 5)
+const equipePublica = () => !!(Rede.estado.online && Rede.estado.publica);
+function forcarModoEquipe() {
+  if (!equipePublica()) return;
+  GRUPO.modo = "grupo"; GRUPO.jogadores = Math.min(5, Math.max(2, GRUPO.jogadores || 2));
+  MESTRE_HUMANO = false; RODADA.cfg.modo = "turno"; if (!RODADA.cfg.seg) RODADA.cfg.seg = 60;
+}
 // Jogo solo (sem sala online): não há o que escolher — fica Solo + Mestre IA e as opções somem da criação
 function ajustarModoForm() {
   try {
+    if (equipePublica()) {                             // partida em equipe: as opções de modo somem e ficam fixas
+      $("f-modo-box").hidden = $("f-mestre-box").hidden = true;
+      document.querySelector("input[name=modo][value=grupo]").checked = true; document.querySelector("input[name=mestre][value=ia]").checked = true;
+      $("f-tamanho").value = "2"; $("f-rodada").value = "turno"; atualizarRodadaForm(); return;
+    }
     const online = !!Rede.estado.online, solo = document.querySelector("input[name=modo][value=solo]"), ia = document.querySelector("input[name=mestre][value=ia]");
     $("f-modo-box").hidden = $("f-mestre-box").hidden = !online;
     if (!online && solo && ia) { solo.checked = true; ia.checked = true; $("f-tamanho-rotulo").hidden = true; atualizarRodadaForm(); }
@@ -11967,6 +12083,7 @@ function continuarPersonagem(reg) {
   campanha.forEach(l => addMsg(l.texto, l.autor));
   restaurando = false;
   enviarFichaAoMestre();
+  forcarModoEquipe();                                  // partida em equipe: personagem solo também entra no grupo
   if (!MESTRE_HUMANO && GRUPO.jogadores >= 2) {        // grupo com Mestre IA: volta para a sala e retoma junto com os outros
     addMsg("👥 Campanha de grupo: aguardando os companheiros na sala para retomar a história juntos.", "sistema");
     entrarNaSala(); return;
