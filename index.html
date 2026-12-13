@@ -288,6 +288,7 @@
   .caixa-sala .sw button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid var(--borda); }
   .caixa-sala .sw button.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--latao); }
   .caixa-sala .sw button.txt { width: auto; height: auto; padding: 5px 14px; border-radius: 999px; background: var(--painel); color: var(--texto); font: inherit; }
+  .cartao-nome { display: flex; flex-direction: column; text-align: left; flex: 1; } .cartao-nome small { display: block; font-weight: 400; }
   .camp-card { text-align: left; display: block; width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--painel); color: var(--texto); border: 2px solid transparent; font: inherit; }
   .camp-card small { display: block; opacity: .8; margin-top: 3px; font-weight: 400; }
   .camp-card.sel { border-color: var(--latao); }
@@ -11294,7 +11295,7 @@ var RODADA = (() => {
   const porVez = () => cfg.modo === "ordem" || cfg.modo === "turno";   // só um jogador age por vez
   const MEM = 6;                                         // rodadas completas mantidas no prompt
   const E = { laco: "", ativo: false, host: false, n: 0, acoes: new Map(), ordem: [], nomes: {}, feitos: [], vez: null, fim: 0, estados: new Map(), eventos: [],
-    hist: [], local: "", resolvendo: false, erro: "", meuFeito: false, prontos: new Set(), aguarda: false, limite: 0, inicio: null, tick: null,
+    hist: [], pausado: false, restoPausa: 0, local: "", resolvendo: false, erro: "", meuFeito: false, prontos: new Set(), aguarda: false, limite: 0, inicio: null, tick: null,
     chegando: new Map(), conhecidos: new Set() };   // chegando: quem entrou na partida mas a IA ainda não trouxe para a cena
   const env = m => { try { sala.postMessage(m); } catch (e) { console.warn(e); } };
   const meu = () => ficha.id;
@@ -11341,16 +11342,27 @@ var RODADA = (() => {
       add(cfg.modo === "turno" ? "Vez de cada um:" : cfg.modo === "ordem" ? "Turnos:" : "Todos agem ao mesmo tempo:");
       const f = feitosIds();
       for (const id of E.ordem) add(`${morto(id) ? "☠" : f.includes(id) ? "✅" : porVez() && id === E.vez ? "▶" : "⏳"} ${nomeDe(id)}`, "rd-j" + (id === meu() ? " eu" : ""));
-      if (E.fim) add(`⏱ ${Math.max(0, Math.ceil((E.fim - Date.now()) / 1000))}s`, "rd-tempo");
+      if (E.pausado) add(`⏸ Tempo pausado${E.restoPausa ? " (" + Math.ceil(E.restoPausa / 1000) + "s restantes)" : ""}: conversem à vontade no chat`, "rd-tempo");
+      else if (E.fim) add(`⏱ ${Math.max(0, Math.ceil((E.fim - Date.now()) / 1000))}s`, "rd-tempo");
+      if (cfg.seg) botao(E.pausado ? "▶ Retomar o tempo" : "⏸ Pausar o tempo", () => pedirPausa(!E.pausado));
       if (E.host) botao(porVez() ? "⏭ Pular" : "▶ Fechar rodada", forcar);
     }
   }
 
   /* ---------- anfitrião: controle da rodada ---------- */
   const proxVez = () => E.ordem.find(id => !E.acoes.has(id) && !morto(id)) || null;
+  function congelar() { if (E.pausado && E.fim) { E.restoPausa = Math.max(0, E.fim - Date.now()); E.fim = 0; } }
+  function pausar(on) {                                  // anfitrião: congela/retoma o relógio da rodada (todos os jogadores veem)
+    if (!E.host || !!on === E.pausado) return;
+    if (on) { E.restoPausa = E.fim ? Math.max(0, E.fim - Date.now()) : cfg.seg * 1000; E.fim = 0; E.pausado = true; }
+    else { E.pausado = false; E.fim = Date.now() + (E.restoPausa || cfg.seg * 1000); E.restoPausa = 0; }
+    difundir(); ui();
+  }
+  function pedirPausa(on) { if (E.host) pausar(on); else env({ tipo: "rd-pausa", pausar: !!on }); }
   function difundir() {
+    congelar();
     env({ tipo: "rd-abre", n: E.n, modo: cfg.modo, seg: cfg.seg, ordem: E.ordem, nomes: Object.fromEntries(E.ordem.map(id => [id, nomeDe(id)])), vez: E.vez,
-      restam: E.fim ? Math.max(0, E.fim - Date.now()) : 0, feitos: [...E.acoes.keys()], resolvendo: E.resolvendo || E.aguarda, local: E.local, erro: E.erro });
+      restam: E.pausado ? E.restoPausa : E.fim ? Math.max(0, E.fim - Date.now()) : 0, pausado: E.pausado, feitos: [...E.acoes.keys()], resolvendo: E.resolvendo || E.aguarda, local: E.local, erro: E.erro });
   }
   function abrir() {
     E.n++; E.acoes.clear(); E.prontos.clear(); E.aguarda = false; E.resolvendo = false; E.erro = ""; E.meuFeito = false;
@@ -11413,7 +11425,8 @@ var RODADA = (() => {
     if (!E.host || E.n === 0 || E.erro) return;
     const agora = Date.now();
     if (E.aguarda) { if (agora > E.limite) abrir(); return; }
-    if (E.resolvendo || !E.fim || agora < E.fim) return;
+    congelar();
+    if (E.pausado || E.resolvendo || !E.fim || agora < E.fim) return;
     if (porVez()) { if (E.vez) registrar(E.vez, nomeDe(E.vez), null); }
     else if ([...E.acoes.values()].some(a => a.texto)) resolver();
     else { E.fim = agora + cfg.seg * 1000; difundir(); }                  // ninguém agiu: reabre a janela
@@ -11608,13 +11621,14 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     if (m.tipo === "rd-abre" && !E.host) {
       Object.assign(cfg, { modo: m.modo, seg: m.seg });
       E.ativo = true; E.n = m.n; E.ordem = m.ordem || []; E.nomes = { ...E.nomes, ...(m.nomes || {}) }; E.vez = m.vez; E.feitos = m.feitos || [];
-      E.fim = m.restam ? Date.now() + m.restam : 0; E.local = m.local || E.local; E.erro = m.erro || "";
+      E.pausado = !!m.pausado; E.restoPausa = E.pausado ? m.restam || 0 : 0; E.fim = m.restam && !E.pausado ? Date.now() + m.restam : 0; E.local = m.local || E.local; E.erro = m.erro || "";
       E.meuFeito = E.feitos.includes(meu()); E.resolvendo = !!m.resolvendo; if (!m.resolvendo) E.aguarda = false;
       if (foraDaCena() && !E.avisoChegada) { E.avisoChegada = true; addMsg("🌒 Você chegou à mesa! A IA vai escolher o melhor momento da história para o seu personagem aparecer, ligando a chegada à sua história. Acompanhe a narração enquanto isso.", "sistema"); }
       ui(); travar(); if (!m.resolvendo && !E.feitos.length && !foraDaCena()) avisarVez();
     } else if (m.tipo === "rd-aviso" && !E.host) addMsg(String(m.texto || "").slice(0, 200), "sistema");
     else if (m.tipo === "rd-res" && !E.host) aplicar(m);
     else if (!E.host) return;
+    else if (m.tipo === "rd-pausa") pausar(!!m.pausar);
     else if (m.tipo === "rd-acao" && m.n === E.n) registrar(m.id, m.nome, m.texto, m.est);
     else if (m.tipo === "rd-estado" && m.est?.id) E.estados.set(m.est.id, m.est);
     else if (m.tipo === "rd-evento") E.eventos.push(String(m.texto || "").slice(0, 200));
@@ -12990,6 +13004,16 @@ function continuarPersonagem(reg) {
   }   // personagem sem campanha ainda: escolhe o mundo e a campanha antes de começar
 }
 
+function nomeCampanhaReg(reg) {                          // título para o cartão: missão em andamento > campanha escolhida > edição
+  try {
+    const m = reg.ficha?.missao; if (m?.titulo) return "📜 " + m.titulo;
+    const av = reg.aventura; if (!av) return "";
+    if (av.custom) return "📖 " + String(av.mundo || av.custom).trim().slice(0, 50);
+    const e = ERAS.find(x => x.id === av.era); if (!e) return "";
+    if (av.auto) return "📖 " + e.n.replace(/\s*\(.*$/, "");
+    const c = e.mundos[av.mundo]?.c[av.camp]; return c ? "📖 " + c.t : "";
+  } catch (x) { return ""; }
+}
 function cartaoPersonagem(reg) {
   const f = reg.ficha, div = document.createElement("div"); div.className = "cartao";
   const texto = (tag, conteudo, classe) => Object.assign(document.createElement(tag), { textContent: conteudo, className: classe || "" });
@@ -13000,7 +13024,7 @@ function cartaoPersonagem(reg) {
     texto("div", `${reg.grupo.modo === "solo" ? "Solo" : "Grupo de " + reg.grupo.jogadores} · ${reg.mestreHumano ? "Mestre humano" : "Mestre IA"} · ${new Date(reg.atualizadoEm).toLocaleString("pt-BR")}`, "dica"));
   if (ultima) det.append(texto("div", "Última cena: " + (ultima.length > 110 ? ultima.slice(0, 110) + "…" : ultima), "dica"));
   const topo = document.createElement("button"); topo.type = "button"; topo.className = "cartao-topo"; topo.setAttribute("aria-expanded", "false");
-  topo.append(Object.assign(document.createElement("img"), { src: f.avatar || avatarSvg(f.avatarOpts, f.classe), className: "av-card", alt: "" }), texto("strong", (f.morto ? "☠ " : "") + f.nome), texto("span", "▾", "seta"));
+  topo.append(Object.assign(document.createElement("img"), { src: f.avatar || avatarSvg(f.avatarOpts, f.classe), className: "av-card", alt: "" }), (() => { const camp = reg.grupo?.modo !== "solo" ? nomeCampanhaReg(reg) : "", w = document.createElement("span"); w.className = "cartao-nome"; w.append(texto("strong", camp || ((f.morto ? "☠ " : "") + f.nome))); if (camp) w.append(texto("small", (f.morto ? "☠ " : "") + f.nome, "dica")); return w; })(), texto("span", "▾", "seta"));
   topo.onclick = () => {                                  // um personagem aberto por vez
     const abrir = det.hidden;
     document.querySelectorAll("#lista-personagens .cartao").forEach(c => { c.classList.remove("aberto"); c.querySelector(".detalhes").hidden = true; c.querySelector(".cartao-topo").setAttribute("aria-expanded", "false"); });
