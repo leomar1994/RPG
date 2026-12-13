@@ -10080,7 +10080,7 @@ async function mcAvancar() {
         if (mc.grupo) {                                    // grupo com IA: sem Mestre para passar a vez de quem sumiu
           clearTimeout(mc.timerVez); const t = mc.turno;
           const sumiu = e.jid !== ficha.id && typeof presentes !== "undefined" && !presentes.has(e.jid);
-          mc.timerVez = setTimeout(() => { if (mc?.grupo && mc.ativo && mc.turno === t) { mcLog(`⏭ ${e.rotulo} não agiu a tempo e passou a vez.`); mcEstado(); mcAvancar(); } }, sumiu ? 1500 : 60000);
+          mc.timerVez = setTimeout(() => { if (mc?.grupo && mc.ativo && mc.turno === t) { mcLog(`⏭ ${e.rotulo} não agiu a tempo e passou a vez.`); mcEstado(); mcAvancar(); } }, sumiu ? 1500 : 120000);
         }
         return;
       }
@@ -11581,11 +11581,12 @@ async function salaDoMestre() {
   salaMestreEstado.criando = false; atualizarBarraSala();
 }
 // Partida em equipe (sem código): sempre grupo, Mestre IA e turnos narrados; o tamanho acompanha quem está na mesa (2 a 5)
+const TEMPO_VEZ_EQUIPE = 120;                          // partida em equipe: 2 minutos para cada jogador escolher na sua vez
 const equipePublica = () => !!(Rede.estado.online && Rede.estado.publica);
 function forcarModoEquipe() {
   if (!equipePublica()) return;
   GRUPO.modo = "grupo"; GRUPO.jogadores = Math.min(5, Math.max(2, GRUPO.jogadores || 2));
-  MESTRE_HUMANO = false; RODADA.cfg.modo = "turno"; if (!RODADA.cfg.seg) RODADA.cfg.seg = 60;
+  MESTRE_HUMANO = false; RODADA.cfg.modo = "turno"; RODADA.cfg.seg = Math.max(TEMPO_VEZ_EQUIPE, Number(RODADA.cfg.seg) || 0);
 }
 // Jogo solo (sem sala online): não há o que escolher — fica Solo + Mestre IA e as opções somem da criação
 function ajustarModoForm() {
