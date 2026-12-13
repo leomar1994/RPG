@@ -589,8 +589,8 @@
       <p class="dica">Cada perícia usa um atributo. A perícia treinada soma o bônus de proficiência ao modificador dele. ★ marca o seu melhor atributo: aí o treino rende mais.</p>
       <div id="f-pericias"></div>
     </fieldset>
-    <fieldset>
-      <legend>Modo de jogo</legend>
+    <fieldset id="f-modo-fs">
+      <legend id="f-modo-leg">Modo de jogo</legend>
       <label class="opcao"><input type="radio" name="modo" value="solo" checked> Solo: dificuldade normal, sem penalidade</label>
       <label class="opcao"><input type="radio" name="modo" value="grupo"> Grupo: aliados ao seu lado e inimigos mais numerosos e perigosos (até 5×)</label>
       <label id="f-tamanho-rotulo" hidden>Tamanho do grupo <select id="f-tamanho"></select></label>
@@ -5237,6 +5237,15 @@ function montarCriacao() {
   document.querySelectorAll("input[name=mestre]").forEach(r => r.addEventListener("change", atualizarRodadaForm));
   $("f-rodada").addEventListener("change", atualizarRodadaForm); atualizarRodadaForm();
 }
+function ajustarModoForm() {                             // Quero jogar = só solo · Jogar com amigos (sala conectada) = grupo de 2 a 5
+  const fs = $("f-modo-fs"); if (!fs) return;
+  const amigos = !!Rede.estado.online, solo = document.querySelector("input[name=modo][value=solo]"), grp = document.querySelector("input[name=modo][value=grupo]");
+  (amigos ? grp : solo).checked = true;
+  fs.hidden = !amigos; solo.closest("label").hidden = grp.closest("label").hidden = true;
+  $("f-modo-leg").textContent = "Jogar com amigos (de 2 a 5 jogadores)";
+  $("f-tamanho-rotulo").hidden = !amigos; atualizarRodadaForm();
+}
+try { new MutationObserver(ajustarModoForm).observe($("criacao"), { attributes: true }); } catch (e) {}
 function atualizarRodadaForm() {
   const ok = document.querySelector("input[name=modo]:checked").value === "grupo" && document.querySelector("input[name=mestre]:checked").value === "ia";
   $("f-rodada-rotulo").hidden = !ok;
@@ -5271,7 +5280,7 @@ $("form-ficha").addEventListener("submit", e => {
   ficha.vidaAtual = ficha.vidaMaxima;
 
   // Modo de jogo: SOLO = sem penalidade; GRUPO = dificuldade multiplicada pelo número de jogadores
-  const grupo = document.querySelector("input[name=modo]:checked").value === "grupo";
+  const grupo = !!Rede.estado.online;                  // "Quero jogar" = solo com Mestre IA; grupo (2 a 5) só pela sala de "Jogar com amigos"
   GRUPO.modo = grupo ? "grupo" : "solo"; jogoAmigos = false;
   GRUPO.jogadores = grupo ? Number($("f-tamanho").value) : 1;
 
