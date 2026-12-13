@@ -5272,7 +5272,7 @@ $("form-ficha").addEventListener("submit", e => {
 
   // Modo de jogo: SOLO = sem penalidade; GRUPO = dificuldade multiplicada pelo número de jogadores
   const grupo = document.querySelector("input[name=modo]:checked").value === "grupo";
-  GRUPO.modo = grupo ? "grupo" : "solo";
+  GRUPO.modo = grupo ? "grupo" : "solo"; jogoAmigos = false;
   GRUPO.jogadores = grupo ? Number($("f-tamanho").value) : 1;
 
   ficha.id = Date.now().toString(36);
@@ -9816,6 +9816,7 @@ const MESA_IA = (() => {
 })();
 const sala = Rede.canal("rpg-sala");
 const presentes = new Map();             // id -> { id, papel: "jogador" | "mestre", nome, classe, ... }
+var jogoAmigos = false;                                   // true só quando o personagem joga numa sala "Jogar com amigos" (online); "Quero jogar" nunca ativa
 let salaAtiva = false, jornadaIniciada = false, souMestreNaSala = false, campanhaMestre = "", apresentacaoMestre = "", mestreProntoLocal = false;
 const jogadoresPresentes = () => [...presentes.values()].filter(x => x.papel === "jogador");
 let retomadaTs = 0, anfitriaoAtivo = false, forcarInicio = false;
@@ -9864,7 +9865,7 @@ function preencherLista(ul, esperados, comMestre) {
 }
 function entrarNaSala() {
   if (!MESTRE_HUMANO && GRUPO.jogadores < 2) { escolherAventura(); return; }   // solo com Mestre IA: começa direto
-  salaAtiva = true; jornadaIniciada = false; forcarInicio = false; anfitriaoAtivo = false; recebeuRetomada.clear();
+  jogoAmigos = true; salaAtiva = true; jornadaIniciada = false; forcarInicio = false; anfitriaoAtivo = false; recebeuRetomada.clear();
   presentes.set(ficha.id, perfilJogador());
   sala.postMessage(perfilJogador()); sala.postMessage({ tipo: "quem" });
   travarChat(true);
@@ -11303,7 +11304,7 @@ function salvarPersonagem() {
   try { if (!saindoMenu && !MESTRE_HUMANO && GRUPO.jogadores < 2) sessionStorage.setItem(JOGANDO_CHAVE, ficha.id); } catch (e) {}
   const saves = lerSaves();
   const registro = { id: ficha.id, ficha: { ...ficha }, grupo: { modo: GRUPO.modo, jogadores: GRUPO.jogadores },
-                     mestreHumano: MESTRE_HUMANO, campanha, resumo: resumoCampanha, aventura: aventuraSolo, atualizadoEm: Date.now(),
+                     mestreHumano: MESTRE_HUMANO, amigos: jogoAmigos, campanha, resumo: resumoCampanha, aventura: aventuraSolo, atualizadoEm: Date.now(),
                      rodada: { ...RODADA.cfg }, laco: RODADA.E.laco || "", local: RODADA.E.local || "" };
   const i = saves.findIndex(x => x.id === ficha.id);
   if (i >= 0) saves[i] = registro; else saves.push(registro);
@@ -11312,7 +11313,7 @@ function salvarPersonagem() {
 
 function continuarPersonagem(reg) {
   Object.assign(ficha, completarFicha({ ...reg.ficha }));
-  GRUPO.modo = reg.grupo.modo; GRUPO.jogadores = reg.grupo.jogadores;
+  GRUPO.modo = reg.grupo.modo; GRUPO.jogadores = reg.grupo.jogadores; jogoAmigos = !!reg.amigos;
   MESTRE_HUMANO = reg.mestreHumano || (Rede.estado.online && !Rede.estado.anfitriao && Rede.estado.mestreSala);
   campanha = reg.campanha || [];
   if (reg.rodada) Object.assign(RODADA.cfg, reg.rodada); else if (reg.grupo?.jogadores < 2 || reg.mestreHumano) RODADA.cfg.modo = "off";
@@ -11373,7 +11374,7 @@ function cartaoPersonagem(reg) {
     texto("div", `${reg.grupo.modo === "solo" ? "Solo" : "Grupo de " + reg.grupo.jogadores} · ${reg.mestreHumano ? "Mestre humano" : "Mestre IA"} · ${new Date(reg.atualizadoEm).toLocaleString("pt-BR")}`, "dica"));
   if (ultima) det.append(texto("div", "Última cena: " + (ultima.length > 110 ? ultima.slice(0, 110) + "…" : ultima), "dica"));
   const topo = document.createElement("button"); topo.type = "button"; topo.className = "cartao-topo"; topo.setAttribute("aria-expanded", "false");
-  topo.append(Object.assign(document.createElement("img"), { src: f.avatar || avatarSvg(f.avatarOpts, f.classe), className: "av-card", alt: "" }), (() => { const camp = reg.grupo?.modo !== "solo" ? nomeCampanhaReg(reg) : "", w = document.createElement("span"); w.className = "cartao-nome"; w.append(texto("strong", camp || ((f.morto ? "☠ " : "") + f.nome))); if (camp) w.append(texto("small", (f.morto ? "☠ " : "") + f.nome, "dica")); return w; })(), texto("span", "▾", "seta"));
+  topo.append(Object.assign(document.createElement("img"), { src: f.avatar || avatarSvg(f.avatarOpts, f.classe), className: "av-card", alt: "" }), (() => { const camp = reg.amigos ? nomeCampanhaReg(reg) : "", w = document.createElement("span"); w.className = "cartao-nome"; w.append(texto("strong", camp || ((f.morto ? "☠ " : "") + f.nome))); if (camp) w.append(texto("small", (f.morto ? "☠ " : "") + f.nome, "dica")); return w; })(), texto("span", "▾", "seta"));
   topo.onclick = () => {                                  // um personagem aberto por vez
     const abrir = det.hidden;
     document.querySelectorAll("#lista-personagens .cartao").forEach(c => { c.classList.remove("aberto"); c.querySelector(".detalhes").hidden = true; c.querySelector(".cartao-topo").setAttribute("aria-expanded", "false"); });
