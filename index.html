@@ -2159,6 +2159,7 @@ const Mundo = (() => {
     carregar, configurar, puxar, lista, up, sincronizar, aguardar: () => pendente || Promise.resolve(),
     cfgAtual: () => cfg, estadoRede: () => estado, online,
     ativoNoModo: () => !MESTRE_HUMANO,
+    idGlobal: () => glob() ? cfg.id : "",
     nome: () => ents.get("meta")?.nome || (glob() ? "Mundo compartilhado" : online() ? cfg.id : "Mundo deste aparelho"),
     meta: () => ents.get("meta") || null,
     setMeta(o) { if (glob()) { o = { ...o }; delete o.aventura; } const m = ents.get("meta") || { id: "meta", tipo: "meta" }; return up({ ...m, ...o }); },
@@ -13103,7 +13104,46 @@ const CODEX = (() => {
     if (/fera|animal|criatura|monstro|besta|dragao/.test(sub)) return `${e.subtipo} ${e.nome}`;
     return `${papel || "pessoa"} ${hs(e.nome)}`;
   }
-  const imagem = async (id, dono = ficha.id) => (await get("img", `${dono}:${id}`)) || "";
+  // Imagens do mundo compartilhado: ficam no servidor (bucket rpg-mundo-img, uma por mundo + tipo + nome) e quem joga a mesma campanha já as recebe.
+  const IMG_BUCKET = "rpg-mundo-img", semImg = new Set();
+  const caminhoMundo = e => { const m = (typeof Mundo !== "undefined" && Mundo.idGlobal) ? Mundo.idGlobal() : ""; return m && e?.nome ? `${slug(m) || "mundo"}/${e.tipo === "local" ? "local" : "npc"}-${slug(e.nome) || "sem-nome"}.webp` : ""; };
+  const urlMundo = c => `${NUVEM_CFG.url.replace(/\/+$/, "")}/storage/v1/object/public/${IMG_BUCKET}/${c}`;
+  const blobDe = d => fetch(d).then(r => r.blob());
+  async function enviarImagemMundo(id, dataUrl) {                // chamado ao trocar a imagem de um NPC/local: guarda no servidor para todos da campanha
+    try {
+      const cx = garantir(), e = cx?.e?.[id], c = caminhoMundo(e); if (!c || !NUVEM.logado()) return false;
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = dataUrl; });
+      const cv = document.createElement("canvas"), k = Math.min(1, 360 / Math.max(im.width, im.height)); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+      const blob = await new Promise(ok => cv.toBlob(ok, "image/webp", .85)); if (!blob || blob.size > 300000) return false;
+      const sb = await NUVEM.cliente(); if (!sb) return false;
+      const r = await sb.storage.from(IMG_BUCKET).upload(c, blob, { upsert: true, contentType: "image/webp", cacheControl: "300" });
+      if (r.error) { console.warn("imagem do mundo:", r.error.message); return false; }
+      semImg.delete(c); return true;
+    } catch (err) { console.warn("imagem do mundo", err); return false; }
+  }
+  const lsLer = k => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } };
+  const marcarCustom = id => { const k = chaveImg(id), l = lsLer("rpg-img-custom"); if (!l.includes(k)) { l.push(k); try { localStorage.setItem("rpg-img-custom", JSON.stringify(l)); } catch (e) {} } };
+  const marcarEnviada = id => { const k = chaveImg(id), l = lsLer("rpg-img-enviadas"); if (!l.includes(k)) { l.push(k); try { localStorage.setItem("rpg-img-enviadas", JSON.stringify(l)); } catch (e) {} } };
+  async function enviarPendentes() {                              // imagens trocadas antes de entrar na conta ou fora do mundo compartilhado sobem quando dá
+    try {
+      if (!NUVEM.logado() || !(typeof Mundo !== "undefined" && Mundo.idGlobal && Mundo.idGlobal()) || !ficha?.id) return;
+      const env = lsLer("rpg-img-enviadas"), pre = ficha.id + ":";
+      for (const k of lsLer("rpg-img-custom")) {
+        if (!k.startsWith(pre) || env.includes(k)) continue; const id = k.slice(pre.length), d = await get("img", k);
+        if (d && garantir()?.e?.[id] && await enviarImagemMundo(id, d)) marcarEnviada(id);
+      }
+    } catch (e) {}
+  }
+  async function imagemDoMundo(id) {                              // imagem que outro jogador da campanha já colocou
+    try {
+      const e = garantir()?.e?.[id], c = caminhoMundo(e); if (!c || semImg.has(c)) return "";
+      const r = await fetch(urlMundo(c), { cache: "no-cache" }); if (!r.ok) { semImg.add(c); return ""; }
+      const b = await r.blob(), d = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
+      if (d) await put("img", chaveImg(id), d);
+      return d || "";
+    } catch (err) { return ""; }
+  }
+  const imagem = async (id, dono = ficha.id) => (await get("img", `${dono}:${id}`)) || (dono === ficha.id ? await imagemDoMundo(id) : "");
 
   // ---------- log completo da sessão (no aparelho) ----------
   let LOG = { id: null, l: [], pronto: Promise.resolve(), t: 0 };
@@ -13184,6 +13224,7 @@ const CODEX = (() => {
   }
   function atualizarBotao() { const b = $("abrir-codex"); if (!b) return; const n = Object.keys(garantir()?.e || {}).length; b.textContent = `📖 Codex${n ? ` (${n})` : ""}`; }
   async function abrirPainel(foco) {
+    enviarPendentes();
     const cx = garantir(); if (!cx) return;
     const l = Object.values(cx.e), L = abrirLog(); await L?.pronto;
     const bloco = (e, img) => `<div class="cx-ent${e.id === foco ? " foco" : ""}" id="cx-${esc(e.id)}">${img ? `<img src="${img}" alt="" class="${e.tipo}">` : `<div class="cx-sem">${e.tipo === "npc" ? "🧑" : "🏞"}</div>`}<div><b>${esc(e.nome)}</b> <small>· ${esc(e.subtipo)}</small>${e.tipo === "npc" ? barra(e.afeicao ?? 0) : ""}<div class="dica">${esc(e.descricao || "")}</div>${(e.notas || []).slice(-4).map(n => `<div class="cx-nota">📝 ${esc(n)}</div>`).join("")}<label class="cx-troca">🖼 Trocar imagem<input type="file" accept="image/*" data-cx-img="${esc(e.id)}" hidden></label></div></div>`;
@@ -13199,7 +13240,7 @@ const CODEX = (() => {
   }
   document.addEventListener("change", ev => {
     const inp = ev.target.closest?.("[data-cx-img]"); if (!inp) return; const f = inp.files[0], id = inp.dataset.cxImg; if (!f) return;
-    const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = async () => { const c = document.createElement("canvas"), k = Math.min(1, 360 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); await put("img", chaveImg(id), c.toDataURL("image/png")); abrirPainel(id); }; im.src = r.result; }; r.readAsDataURL(f);
+    const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = async () => { const c = document.createElement("canvas"), k = Math.min(1, 360 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); const png = c.toDataURL("image/png"); await put("img", chaveImg(id), png); marcarCustom(id); enviarImagemMundo(id, png).then(ok => { if (ok) marcarEnviada(id); }); abrirPainel(id); }; im.src = r.result; }; r.readAsDataURL(f);
   });
 
   // ---------- COMPILAÇÃO: log → módulo de cenas (JSON) ----------
