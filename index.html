@@ -10773,7 +10773,7 @@ RESOLUÇÃO DE CONFLITOS
 - Dano de armadilhas, quedas e ataques surpresa vai em "efeitos.vida" (negativo); cura, positivo. Itens encontrados ou gastos vão em "efeitos.itens" (qtd negativa para remover). XP só em "xp" e dentro do teto informado.
 FORMATO: responda SOMENTE com um objeto JSON válido (sem markdown, sem texto fora dele):
 {"narracao":"no máximo 5 frases curtas: o que todos veem","individual":{"Nome":"1 a 3 frases só para este jogador: a resposta do NPC a ele e o resultado da ação dele"},"laco_do_grupo":"","local_atual":"nome curto do local","efeitos":[{"jogador":"Nome","vida":0,"motivo":"","itens":[{"nome":"","qtd":1,"peso_kg":0.5}]}],"testes":[{"jogador":"Nome","pericia_atributo":"Percepção","cd":12,"motivo":""}],"xp":{"quantidade":0,"motivo":"","tipo":"combate|enigma|missao|narrativa"},"combate":{"ambiente":"","inimigos":[{"rotulo":"Criatura A","nome":"","ca":12,"vida":11,"ataque_bonus":3,"dano":"1d6+1","tipo":"","fraqueza":""}]},"opcoes":{"Nome":["ação sugerida 1","ação 2","ação 3"]},"proximo_turno":"todos"}
-Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador vivo. "opcoes": EXATAMENTE 4 sugestões curtas por jogador, todas tiradas da narração desta rodada (citam o NPC, o objeto, o lugar ou a ameaça da cena; nada de opções genéricas como "observar o ambiente"). "proximo_turno": "todos" ou o nome de quem deve agir primeiro na próxima rodada.`;
+Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador vivo. "opcoes": EXATAMENTE 4 sugestões curtas por jogador (frases completas de no máximo 12 palavras, nunca cortadas), todas tiradas da narração desta rodada (citam o NPC, o objeto, o lugar ou a ameaça da cena; nada de opções genéricas como "observar o ambiente"). "proximo_turno": "todos" ou o nome de quem deve agir primeiro na próxima rodada.`;
 
   function homonimosGrupo() {                             // jogador do grupo com o nome de alguém que morreu
     try {
@@ -10794,7 +10794,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     const acoes = E.ordem.map(id => `[${nomeDe(id)}]: ${E.acoes.get(id)?.texto || (morto(id) ? "(morto)" : turno ? "(aguardando a vez)" : "(não agiu — fica atento)")}`);
     const regraTurno = turno ? `\n\nMODO TURNOS NARRADOS: nesta jogada SÓ ${nomeDe(quem)} agiu. Narre para a mesa inteira o que aconteceu com a ação dele (os outros estão na cena e veem tudo, mas não agem agora: não decida nada por eles). ` +
       `A vez passa agora para ${prox ? nomeDe(prox) : "o próximo jogador"}: termine a narração dirigindo-se a ${prox ? nomeDe(prox) : "ele"} pelo nome, com algo da cena que peça uma reação dele. ` +
-      `Em "opcoes" dê EXATAMENTE 4 opções SÓ para ${prox ? nomeDe(prox) : "o próximo jogador"}, tiradas desta narração. "individual" é opcional (só se algo for exclusivo de um jogador). Testes, efeitos e XP só para quem agiu, salvo se a cena atingir o grupo todo. Ignore "proximo_turno".` : "";
+      `Em "opcoes" dê EXATAMENTE 4 opções (frases completas de até 12 palavras) SÓ para ${prox ? nomeDe(prox) : "o próximo jogador"}, tiradas desta narração. "individual" é opcional (só se algo for exclusivo de um jogador). Testes, efeitos e XP só para quem agiu, salvo se a cena atingir o grupo todo. Ignore "proximo_turno".` : "";
     const ev = E.eventos.splice(0);
     const texto = `ESTADO DO JOGO (dados do aplicativo = verdade):\nLocal atual: ${E.local || "o da abertura da aventura"}\nLAÇO DO GRUPO: ${E.laco || "(ainda não definido: crie em laco_do_grupo)"}\nJogadores (ordem de turno):\n${linhas.join("\n")}\n` +
       (ev.length ? `\nRESULTADOS DESDE A ÚLTIMA RODADA:\n${ev.map(x => "- " + x).join("\n")}\n` : "") +
@@ -10816,6 +10816,8 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
   function validar(j) {
     const achar = q => { const k = norm(String(q ?? "")); if (!k) return null; return E.ordem.find(id => id === q || norm(nomeDe(id)) === k) || E.ordem.find(id => norm(nomeDe(id)).startsWith(k)) || null; };
     const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+    // opção longa: corta numa palavra inteira (nunca no meio, como "soltar Dr") e fecha com reticências
+    const cortarFrase = (t, n) => { t = String(t || "").trim(); if (t.length <= n) return t; const c = t.slice(0, n), i = c.lastIndexOf(" "); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[\s,;:–—-]+$/, "") + "…"; };
     const r = { narracao: String(j.narracao).trim().slice(0, 3000), local: txt(j.local_atual, 80), efeitos: [], testes: [], xp: null, combate: null, opcoes: {}, inicio: null, individual: {}, laco: txt(j.laco_do_grupo, 300) };
     if (j.individual && typeof j.individual === "object") for (const [nome, t] of Object.entries(j.individual)) { const id = achar(nome); const v = String(t ?? "").trim().slice(0, 700); if (id && v && !morto(id)) r.individual[id] = v; }
     const lista = v => Array.isArray(v) ? v : [];
@@ -10841,7 +10843,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     const x = j.xp, q = Math.round(Number(x?.quantidade)) || 0;
     if (q > 0) { const tipo = ["combate", "enigma", "missao", "narrativa"].includes(x.tipo) ? x.tipo : "combate"; r.xp = { quantidade: Math.min(q, tetoXp(tipo)), motivo: txt(x.motivo, 80) || "a aventura", tipo }; }
     if (j.combate && lista(j.combate.inimigos).length) r.combate = { ambiente: txt(j.combate.ambiente, 400), inimigos: lista(j.combate.inimigos).slice(0, 6) };
-    if (j.opcoes && typeof j.opcoes === "object") for (const [nome, ops] of Object.entries(j.opcoes)) { const id = achar(nome); if (id) r.opcoes[id] = lista(ops).map(o => txt(o, 70).replace(/^\d+[).]\s*/, "")).filter(Boolean).slice(0, 4); }
+    if (j.opcoes && typeof j.opcoes === "object") for (const [nome, ops] of Object.entries(j.opcoes)) { const id = achar(nome); if (id) r.opcoes[id] = lista(ops).map(o => cortarFrase(txt(o, 400).replace(/^\d+[).]\s*/, ""), 140)).filter(Boolean).slice(0, 4); }
     r.inicio = achar(j.proximo_turno);
     return r;
   }
