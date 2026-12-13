@@ -2228,6 +2228,10 @@ const Mundo = (() => {
       const est = ["cadaver", "meio-vivo", "morto-vivo", "zumbi", "esqueleto", "fantasma"].includes(a.estado) ? a.estado : m.estado;
       up({ ...m, estado: est, nota: a.descricao ? String(a.descricao).slice(0, 160) : m.nota }); return { ok: true, estado: est };
     },
+    guardarCena(nome, texto) {                            // a 1ª descrição de um lugar fica no mundo: quem jogar depois a recebe sem gastar IA
+      const l = achaLocal(nome); if (!l || l.cena || !texto) return; l.cena = String(texto).slice(0, 700); up(l);
+    },
+    cenaDe: nome => achaLocal(nome)?.cena || "",
     guardarPois(a) {                                      // mapa de pontos de interesse da vila, guardado no mundo
       const l = ents.get(ficha.localAtual); if (!l || !a?.local || !Array.isArray(a.lugares)) return;
       l.pois = { nome: String(a.local).slice(0, 50), lugares: a.lugares.slice(0, 14).map(p => ({ nome: String(p.nome || "").slice(0, 40), tipo: String(p.tipo || "").slice(0, 20), nota: String(p.nota || "").slice(0, 60) })).filter(p => p.nome) };
@@ -4434,13 +4438,14 @@ const CENAS_SALVAS = (() => {
     if (limpo.length < 120) return;
     const par = limpo.split(/\n\s*\n/).filter(Boolean);
     let cena = par[0]; if (cena.length < 220 && par[1]) cena += "\n\n" + par[1];
-    db[pend.k] = { nome: pend.nome, texto: cena.slice(0, 700), desc: pend.desc, t: Date.now() }; pend = null; grava();
+    db[pend.k] = { nome: pend.nome, texto: cena.slice(0, 700), desc: pend.desc, t: Date.now() }; try { if (Mundo.ativoNoModo()) Mundo.guardarCena(pend.nome, cena); } catch (e) {} pend = null; grava();
   }
   const DEST = /^(?:quero\s+)?(?:ir|vou|vamos|volto|voltar|voltamos|sigo|seguir|retorno|retornar|caminho|ando|entro|entrar)\s+(?:de volta\s+|direto\s+|novamente\s+)?(?:para|pra|até|ate|ao|à|aos|às|a|na|no|em|de volta (?:para|pra|a|ao|à))\s+(.+?)\s*[.!]*$/i;
   function achar(texto) {
     const m = String(texto || "").trim().match(DEST); if (!m) return null;
     const k = chave(m[1]); if (!k || k.length < 3) return null;
     if (db[k]) return db[k];
+    try { if (Mundo.ativoNoModo()) { const L = (Mundo.todos?.() || []).filter(l => l.tipo === "local" && l.cena), l1 = L.find(l => chave(l.nome) === k) || L.filter(l => chave(l.nome).length >= 4 && (k.includes(chave(l.nome)) || chave(l.nome).includes(k))).sort((a, b) => b.nome.length - a.nome.length)[0]; if (l1) return { nome: l1.nome, texto: l1.cena, desc: l1.desc || "", t: 0 }; } } catch (e) {}
     const cand = Object.entries(db).filter(([kk]) => kk.length >= 4 && (k.includes(kk) || kk.includes(k))).sort((a, b) => b[0].length - a[0].length)[0];
     return cand ? cand[1] : null;
   }

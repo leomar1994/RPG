@@ -148,7 +148,7 @@ begin
         'saidas', (select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from (select jsonb_array_elements_text(coalesce(old.dados->'saidas','[]'::jsonb)) x union select jsonb_array_elements_text(coalesce(e->'saidas','[]'::jsonb))) q),
         'visitas', greatest(coalesce((old.dados->>'visitas')::int, 0), case when (e->>'visitas') ~ '^[0-9]{1,6}$' then (e->>'visitas')::int else 0 end));
       if old.dados->>'estado' = 'citado' and e->>'estado' = 'conhecido' then novo := novo || jsonb_build_object('estado', 'conhecido'); end if;
-      foreach k in array array['desc','perigos','mapa','categoria','pois'] loop
+      foreach k in array array['desc','perigos','mapa','categoria','pois','cena'] loop
         if not (novo ? k) and (e ? k) then novo := novo || jsonb_build_object(k, e->k); end if;
       end loop;
     elsif t = 'npc' then
