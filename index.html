@@ -3831,7 +3831,13 @@ async function chamarIAInterna() {
         else if (c.name === "saquear_morto") resposta = Mundo.ativoNoModo() ? await Mundo.saquearComDescoberta(c.args) : { erro: "Indisponível." };
         else if (c.name === "atualizar_inventario") resposta = inventarioPelaIA(c.args);
         else if (c.name === "registrar_mapa_local") { resposta = aplicarMapaLocal(c.args); if (Mundo.ativoNoModo()) Mundo.guardarPois(c.args); }
-        else if (c.name === "iniciar_combate") { const a0 = { ...(c.args || {}) }; try { if (!(a0.aliados || []).length && COMBATE_AUTO.aliadosAgora().length) a0.aliados = COMBATE_AUTO.aliadosAgora(); const al = new Set((a0.aliados || []).map(x => norm(x.bestiario || x.nome))); a0.inimigos = (a0.inimigos || []).filter(i => !al.has(norm(i.bestiario || "")) || !/guarda|soldado|veterano/i.test(i.bestiario || i.nome || "")); } catch (e) {} resposta = await executarCombate(a0); }
+        else if (c.name === "iniciar_combate") { const a0 = { ...(c.args || {}) }; try { if (!(a0.aliados || []).length && COMBATE_AUTO.aliadosAgora().length) a0.aliados = COMBATE_AUTO.aliadosAgora(); const al = new Set((a0.aliados || []).map(x => norm(x.bestiario || x.nome))); a0.inimigos = (a0.inimigos || []).filter(i => !al.has(norm(i.bestiario || "")) || !/guarda|soldado|veterano/i.test(i.bestiario || i.nome || "")); } catch (e) {} resposta = await executarCombate(a0);
+          if (resposta?.resultado === "vitoria" && !MESTRE_HUMANO && !ficha.morto) try {   // vitória: o XP sai do app na hora (a IA às vezes esquecia de chamar conceder_xp)
+            const xp = (a0.inimigos || []).reduce((t, i) => t + xpDaCriatura(i.bestiario || i.nome, i.vida), 0);
+            const rx = await executarConcessaoXp({ quantidade: xp, motivo: `vitória contra ${[...new Set((a0.inimigos || []).map(i => i.nome || i.bestiario))].join(", ") || "os inimigos"}`, tipo_resolucao: "combate", app: true });
+            resposta.xp_ja_concedido = rx?.xp_concedido || 0;
+            resposta.instrucao = String(resposta.instrucao || "").replace(/Se foi vitória, conceda XP com conceder_xp \(respeitando o teto\);?/, "") + " O XP DESTE COMBATE JÁ FOI CONCEDIDO PELO APLICATIVO: NÃO chame conceder_xp por ele.";
+          } catch (e) { console.warn("xp do combate", e); } }
         else resposta = { erro: "Função desconhecida." };
         if (c.name === "registrar_npc" || c.name === "mudar_local") try { CODEX.daFuncao(c.name, c.args); } catch (e) {}
         try { CODEX.logChamada(c, resposta); } catch (e) {}
@@ -4345,7 +4351,7 @@ const VIAGEM = (() => {
     const res = await executarCombate({ inimigos: inim, mapa: "estrada_emboscada", ambiente: "A caminho de " + para + ", vultos saem do mato dos dois lados da estrada." });
     if (res?.resultado === "vitoria") {
       const xp = inim.reduce((a, e) => a + (Number(catMonstro(e.bestiario)?.xp) || 25), 0);
-      await executarConcessaoXp({ quantidade: xp, motivo: "vencer a emboscada na estrada", tipo_resolucao: "combate" });
+      await executarConcessaoXp({ quantidade: xp, motivo: "vencer a emboscada na estrada", tipo_resolucao: "combate", app: true });
       return "Depois da luta, você recupera o fôlego e segue viagem.";
     }
     historico.push({ role: "user", parts: [{ text: `${pedido}\n[APLICATIVO] Na viagem de ${de} para ${para}, o personagem sofreu uma emboscada de ${inim.length} ${inim[0].nome}(s). Resultado do combate: ${JSON.stringify(res || {}).slice(0, 700)}. Narre a consequência.` }] });
@@ -5268,9 +5274,13 @@ async function executarTeste({ pericia_atributo, cd, motivo }) {
 /* =====================================================================
    7B) FLUXO DE XP: IA concede -> alerta -> soma na ficha -> checa Level Up -> devolve à IA
    ===================================================================== */
-async function executarConcessaoXp({ quantidade, motivo, tipo_resolucao }) {
+let XP_COMBATE_APP = 0;                                   // hora em que o app deu o XP de um combate (a IA não repete por 2 min)
+const xpDaCriatura = (ref, vida) => Number(catMonstro(ref)?.xp) || Math.max(10, Math.round((Number(vida) || 7) * 3));
+async function executarConcessaoXp({ quantidade, motivo, tipo_resolucao, app }) {
   let pedido = Math.max(0, Math.round(Number(quantidade)) || 0);   // protege contra valores inválidos
   const tipo = tipo_resolucao || "combate";
+  if (tipo === "combate" && !app && Date.now() - XP_COMBATE_APP < 120000) return { tipo_resolucao: tipo, xp_concedido: 0, aviso: "O XP deste combate já foi concedido pelo aplicativo. Não conceda de novo." };
+  if (tipo === "combate" && app) XP_COMBATE_APP = Date.now();
   const mis = tipo === "missao" && ficha.missao ? ficha.missao : null;   // missão da taverna: vale a recompensa combinada
   if (mis) { try { ITEM_MISSAO.entregar(mis); } catch (e) {} pedido = mis.xp * GRUPO.jogadores; ficha.missao = null; try { ECO.darOuro(mis.ouro); } catch (e) {} addMsg(`📜 Missão concluída: ${mis.titulo}! Recompensa: ${mis.xp} XP${mis.oficina ? "" : " e " + po(mis.ouro)}.`, "sistema"); motivo = motivo || "concluir a missão"; try { MISSAO_GRUPO.aoConcluir(mis); } catch (e) {} try { if (mis.oficina) OFICINA.desbloquear(mis.oficina); } catch (e) {} }
   const teto = tetoXp(tipo);                                             // teto calculado ANTES de subir de nível
@@ -6858,7 +6868,7 @@ const SAQUE_CB = (() => {
     const l = cb?.saque?.get(`${x},${y}`); if (!l) return "";
     return `<span class="saque-chao" title="${esc(l.map(i => i.nome).join(", "))}">${l.slice(0, 2).map((i, n) => `<span class="sq-i sq-${n}">${icone(i.icone)}</span>`).join("")}${l.length > 2 ? `<b class="sq-n">+${l.length - 2}</b>` : ""}</span>`;
   }
-  return { iniciar, pegar, sair, celula, icone };
+  return { iniciar, pegar, sair, celula, icone, sortear };
 })();
 
 /* =====================================================================
@@ -8152,7 +8162,7 @@ function mcAbrirGrupo(args) {
     return { nome: q.nome || "Criatura", ca: String(Number(q.ca) || 12), dv: `${Number(q.vida) || 7} PV`, movimento: "9 m",
              ataques: `Ataque ${(Number(q.ataque_bonus) || 3) >= 0 ? "+" : ""}${Number(q.ataque_bonus) || 3} (${q.dano || "1d6"})`, revelado: true };
   });
-  mc = { mestre: true, grupo: true, auto: true, ativo: true, comecou: false, meuId: ficha.id, ents: [...pjs, ...fichas.map(mcMonstro)], ordem: [], i: -1, rodada: 0, vezIdx: -1, turno: 0, mov: 0, acao: false,
+  mc = { mestre: true, grupo: true, auto: true, ativo: true, comecou: false, meuId: ficha.id, ents: [...pjs, ...fichas.map((f, k) => Object.assign(mcMonstro(f, k), { best: lista[k]?.bestiario || f.nome }))], ordem: [], i: -1, rodada: 0, vezIdx: -1, turno: 0, mov: 0, acao: false,
          pend: [], fx: new Map(), prev: new Map(), vistos: new Set(pjs.map(e => e.jid)) };
   const eu = mcEu(); if (eu) Object.defineProperty(eu, "hp", { get: () => ficha.vidaAtual, set: () => {}, enumerable: true });   // a vida do anfitrião é a da ficha dele
   $("cb-log").replaceChildren();
@@ -8505,7 +8515,7 @@ const COMBATE_AUTO = (() => {
     let r; try { r = await executarCombate({ inimigos, aliados: aliadosAgora(), ambiente: "", mapa: "", surpresa }); } catch (e) { console.warn(e); travarChat(false); return; }
     fim = Date.now();
     let nota = `[APLICATIVO: combate contra ${resumo} resolvido pelo app: ${r?.resultado || "encerrado"} em ${r?.rodadas ?? "?"} rodada(s); vida ${ficha.vidaAtual}/${ficha.vidaMaxima}.`;
-    if (r?.resultado === "vitoria") { try { await executarConcessaoXp({ quantidade: xp || xp0, motivo: `vitória contra ${resumo}`, tipo_resolucao: "combate" }); } catch (e) {} nota += " O XP já foi concedido pelo app: NÃO chame conceder_xp para esse combate."; }
+    if (r?.resultado === "vitoria") { try { await executarConcessaoXp({ quantidade: xp || xp0, motivo: `vitória contra ${resumo}`, tipo_resolucao: "combate", app: true }); } catch (e) {} nota += " O XP já foi concedido pelo app: NÃO chame conceder_xp para esse combate."; }
     if (r?.saque_do_chao) nota += " O saque já foi resolvido pelo app: não invente outro.";
     if (ficha.morto || ficha.vidaAtual <= 0 || MESTRE_HUMANO) {
       nota += " Não chame iniciar_combate; narre o desfecho só se o jogador pedir ou na próxima cena.]";
@@ -10034,9 +10044,27 @@ function mcFimCond() {
   if (!mc.ents.some(e => !e.pj && mcVivo(e))) return "vitoria";
   return null;
 }
+async function receberPremiosCombate(p) {                // grupo com IA: espólios e XP da vitória chegam do anfitrião do tabuleiro
+  if (!p || ficha.morto) return;
+  const meus = (p.itens || {})[ficha.id] || [], ok = [];
+  for (const it of meus) { const r = aplicarInventario({ nome: it.nome, quantidade: it.qtd, peso_kg: it.peso, descricao: it.nota }); if (r?.erro) addMsg(`🎒 ${it.nome}: ${r.erro}`, "sistema"); else ok.push(`${it.nome} ×${it.qtd}`); }
+  if (ok.length) { addMsg(`🎒 Espólios do combate: ${ok.join(", ")}`, "sistema"); try { mostrarFicha(); salvarPersonagem(); } catch (e) {} }
+  if (p.xp) try { await executarConcessaoXp({ quantidade: p.xp, motivo: p.motivo || "vencer o combate", tipo_resolucao: "combate", app: true }); } catch (e) { console.warn("xp do grupo", e); }
+}
+function mcPremios() {                                     // vitória no grupo: XP de todos os inimigos derrotados e os itens divididos entre os personagens
+  const mortos = mc.ents.filter(e => !e.pj && e.hp <= 0), pjs = mc.ents.filter(e => e.pj && !e.fugiu);
+  if (!mortos.length) return null;
+  const itens = {}; let k = 0;
+  for (const e of mortos) {
+    let l = []; try { const r = SAQUE_CB.sortear({ nome: e.real, real: e.real, max: e.max, cat: catMonstro(e.best || e.real) }); l = r.sai.length ? r.sai : (r.primeiro ? [r.primeiro] : []); } catch (x) {}
+    if (l.length && pjs.length) { const dono = pjs[k++ % pjs.length].jid; (itens[dono] ||= []).push(...l); }
+  }
+  return { xp: mortos.reduce((t, e) => t + xpDaCriatura(e.best || e.real, e.max), 0), motivo: `vitória contra ${[...new Set(mortos.map(e => e.real))].join(", ")}`, itens };
+}
 function mcEncerrar(res) {
   if (!mc?.ativo) return;
-  mc.ativo = false; mcEnviar("cb_fim", { resultado: res, rodadas: mc.rodada });
+  const premios = mc.grupo && res === "vitoria" ? mcPremios() : null;
+  mc.ativo = false; mcEnviar("cb_fim", { resultado: res, rodadas: mc.rodada, ...(premios ? { premios } : {}) });
   const resumo = mc.ents.filter(e => !e.pj).map(e => `${mcNome(e)}: ${e.hp > 0 ? e.hp + "/" + e.max + " PV" : "derrotado"}`).join("; ");
   const fimGrupo = mc.fimGrupo, rodadas = mc.rodada; clearTimeout(mc.timerVez);
   if (!mc.grupo) logMestre(`⚔ Combate encerrado (${{ vitoria: "vitória", derrota: "derrota", encerrado: "encerrado pelo Mestre" }[res] || res}) em ${mc.rodada} rodada(s). ${resumo}`, "sistema");
@@ -10044,7 +10072,7 @@ function mcEncerrar(res) {
   if (fimGrupo) {
     try { fecharDado(); } catch (e) {} travarChat(false);
     addMsg(`⚔ Combate do grupo encerrado: ${{ vitoria: "vitória", derrota: "derrota", encerrado: "encerrado" }[res] || res} em ${rodadas} rodada(s).`, "sistema");
-    fimGrupo({ resultado: res, rodadas, inimigos: [] });
+    receberPremiosCombate(premios).finally(() => fimGrupo({ resultado: res, rodadas, inimigos: [], ...(premios ? { premios_dados: true } : {}) }));
   }
 }
 function mcUI(modo) {                                    // ajusta botões e rótulos do painel para Mestre, jogador ou combate solo (null)
@@ -10307,8 +10335,9 @@ function ouvirMesaCombate(ev) {
       $("combate").hidden = true; mcUI(null); mc = null; fecharDado(); travarChat(false);
       if (COMBATE_MESA.esperando) {   // o combate que este jogador provocou acabou: devolve o resultado a quem esperava (XP fica com o Mestre)
         const esp = COMBATE_MESA.esperando; COMBATE_MESA.esperando = null; clearTimeout(esp.timer);
-        esp.resolve({ resultado: m.resultado === "vitoria" ? (eraGrupo ? "vitoria" : "vitoria_na_mesa") : (m.resultado || "encerrado"), rodadas: m.rodadas, inimigos: [] });
-      }
+        const fim = () => esp.resolve({ resultado: m.resultado === "vitoria" ? (eraGrupo ? "vitoria" : "vitoria_na_mesa") : (m.resultado || "encerrado"), rodadas: m.rodadas, inimigos: [], ...(m.premios ? { premios_dados: true } : {}) });
+        if (eraGrupo && m.premios) receberPremiosCombate(m.premios).finally(fim); else fim();
+      } else if (eraGrupo && m.premios) receberPremiosCombate(m.premios);
     }
     return;
   }
@@ -10873,7 +10902,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
       }
       if (m.combate && !ficha.morto) {
         const r = await executarCombate({ ...m.combate, grupo: true });
-        evento(`${ficha.nome} terminou o combate: ${r?.resultado || "?"}${r?.penalidade_xp ? " (fugiu e perdeu XP)" : ""}; vida ${ficha.vidaAtual}/${ficha.vidaMaxima}`);
+        evento(`${ficha.nome} terminou o combate: ${r?.resultado || "?"}${r?.penalidade_xp ? " (fugiu e perdeu XP)" : ""}; vida ${ficha.vidaAtual}/${ficha.vidaMaxima}${r?.premios_dados || (r?.resultado === "vitoria" && Date.now() - XP_COMBATE_APP < 120000) ? " (XP e espólios desta luta já foram dados pelo aplicativo: NÃO conceda XP por ela)" : ""}`);
       }
     } catch (e) { console.warn(e); addMsg("Erro ao aplicar a rodada: " + e.message, "sistema"); }
     if (E.host) { E.estados.set(meu(), estadoMeu()); E.prontos.add(meu()); talvezResumir(); checarProntos(); }
@@ -10909,6 +10938,7 @@ Campos sem uso podem ser omitidos. "individual": uma entrada para CADA jogador v
     if (E.meuFeito) { addMsg("Você já enviou sua ação desta rodada.", "sistema"); return; }
     if (porVez() && E.vez !== meu()) { addMsg(`Ainda não é a sua vez: agora é ${nomeDe(E.vez)}.`, "sistema"); return; }
     addMsg(texto, "jogador"); E.meuFeito = true;
+    try { FOME.passo(); } catch (e) { console.warn("fome", e); }   // no grupo a fome e a sede também baixam a cada ação
     const est = estadoMeu();
     if (E.host) registrar(meu(), ficha.nome, texto, est);
     else env({ tipo: "rd-acao", id: meu(), nome: ficha.nome, n: E.n, texto: texto.slice(0, 400), est });
