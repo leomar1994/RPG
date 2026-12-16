@@ -1882,14 +1882,33 @@ const tetoXp = (tipo) => Math.round(LIMITE_XP_POR_NIVEL[ficha.nivel - 1] * GRUPO
 const rotuloGrupo = () => GRUPO.modo === "solo" ? "Solo · dificuldade normal" : `Grupo de ${GRUPO.jogadores} · dificuldade ${multiplicadorDificuldade()}×`;
 
 // Texto anexado ao Prompt de Sistema a cada chamada, para a IA saber o contexto atual
+/* Catálogo do jogo (bestiário, vilões, mapas, retratos): só muda ao subir de nível ou trocar de campanha.
+   Vai ANTES da marca de "situação atual", na parte que o Claude (e outros provedores) guardam em cache e cobram bem menos. */
+function ndDe(m) { const x = String(m?.encontros || "").match(/ND\s*(\d+)(?:\s*\/\s*(\d+))?/i); return x ? (x[2] ? Number(x[1]) / Number(x[2]) : Number(x[1])) : 0; }
+function viloesDaAventura() {
+  const a = typeof aventuraSolo !== "undefined" ? aventuraSolo : null, l = [];
+  if (a?.vilao) l.push(a.vilao);
+  try { const c = campanhaFixa(a); if (c) l.push(c.vilao); } catch (e) {}
+  return l.map(norm);
+}
+function contextoCatalogo() {
+  const nv = (() => { try { return nivelDoGrupo(); } catch (e) { return Number(ficha?.nivel) || 1; } })();
+  const dela = viloesDaAventura(), daCampanha = m => dela.includes(norm(m.nome));
+  const comuns = CAT_MONSTROS.filter(m => !m.vilao && ndDe(m) <= nv + 3);
+  const viloes = CAT_MONSTROS.filter(m => m.vilao && (ndDe(m) <= nv + 6 || daCampanha(m)));
+  const nomesVil = new Set(viloes.map(m => norm(m.nome)));
+  const retratos = RETRATOS.filter(r => { const n = norm(String(r.desc).split(/[(,]/)[0]); const vilRet = CAT_MONSTROS.find(m => m.vilao && (m.retrato === r.id || norm(m.nome) === n)); return !vilRet || nomesVil.has(norm(vilRet.nome)); });
+  return `CATÁLOGO DO JOGO (nível do grupo ${nv}; criaturas acima disso ficam de fora até o grupo crescer)` +
+    `\nBESTIÁRIO (campo bestiario de iniciar_combate; escolha criaturas coerentes com o local e o nível, e monte grupos usando a SINERGIA: quem costuma andar junto): ${comuns.map(m => `${m.nome} [${m.encontros}; ${String(m.habitat).split(",")[0]}; ${String(m.sinergia).replace(/\.$/, "").slice(0, 45)}]`).join("; ")}. Prefira criaturas de ND até o nível do personagem +1; chefes podem ter ND maior com capangas.` +
+    (viloes.length ? ` VILÕES E CHEFES (têm retrato próprio; apareça com eles na história bem antes da luta final, com capangas da sinergia, e só os enfrente quando o grupo tiver nível perto do ND): ${viloes.map(m => `${m.nome} (${m.encontros})`).join(", ")}.` : "") +
+    (todosMapas().length ? `\nMAPAS DE COMBATE (id no campo mapa de iniciar_combate, conforme o cenário): ${todosMapas().map(m => `${m.id}=${String(m.desc || m.nome).slice(0, 32)}`).join("; ")}. RETRATOS DE CRIATURAS (campo retrato, opcional): ${retratos.map(r => `${r.id}=${String(r.desc).slice(0, 40)}`).join("; ")}.` : "");
+}
 const contextoGrupo = () =>
   `CONTEXTO DO GRUPO (atualizado pelo aplicativo): modo ${GRUPO.modo}, ${GRUPO.jogadores} jogador(es), nível ${ficha.nivel}. ` +
   `Multiplicador de dificuldade: ${multiplicadorDificuldade()}x (aplique apenas ao número de inimigos e ao dano). ` +
   `Teto de XP total do grupo: ${tetoXp()} por combate, enigma ou missão; ${tetoXp("narrativa")} por saída narrativa. O aplicativo divide o XP entre os jogadores. ` +
   `Vida atual: ${ficha.vidaAtual}/${ficha.vidaMaxima}.` +
   (ficha.missao ? ` MISSÃO ATIVA${ficha.missao.grupo ? " DO GRUPO (a atual da fila; todos os jogadores cumprem a mesma, na ordem da fila)" : ""} (aceita no quadro de missões da vila): "${ficha.missao.titulo}" — ${ficha.missao.desc} Recompensa: ${ficha.missao.xp} XP e ${po(ficha.missao.ouro)}; ao concluir, chame conceder_xp com tipo_resolucao "missao" (o app paga a recompensa combinada).${ITEM_MISSAO.nome() ? ` ITEM DA MISSÃO: "${ITEM_MISSAO.nome()}" (o único objeto que ele pode roubar, buscar ou recuperar; ${ITEM_MISSAO.temNaBolsa() ? "JÁ ESTÁ NA BOLSA: falta só entregar a quem pediu" : "está " + (ficha.missao.onde || "no local da missão")}).` : ""}` : " SEM MISSÃO DE OBJETO: não há nada para roubar, furtar, buscar ou recuperar.") +
-  `\nBESTIÁRIO (campo bestiario de iniciar_combate; escolha criaturas coerentes com o local e o nível, e monte grupos usando a SINERGIA: quem costuma andar junto): ${CAT_MONSTROS.map(m => `${m.nome} [${m.encontros}; ${String(m.habitat).split(",")[0]}; sinergia: ${String(m.sinergia).replace(/\.$/, "").slice(0, 70)}]`).join("; ")}. Para o nível do grupo, prefira criaturas de ND até o nível do personagem +1; chefes podem ter ND maior com capangas. VILÕES E CHEFES DE CAMPANHA (têm retrato próprio; use como antagonistas recorrentes: apareça com eles na história bem antes da luta final, com capangas da sinergia, e só os enfrente quando o grupo tiver nível perto do ND): ${CAT_MONSTROS.filter(m => m.vilao).map(m => `${m.nome} (${m.encontros})`).join(", ")}.` +
-  (todosMapas().length ? `\nMAPAS DE COMBATE (use o id no campo mapa de iniciar_combate, escolhendo o que combina com o cenário): ${todosMapas().map(m => `${m.id}=${m.desc || m.nome}${CENAS[m.id] ? " [" + String(CENAS[m.id].enc).split(":")[0].slice(0, 40) + "]" : ""}`).join("; ")}. RETRATOS DE CRIATURAS (campo retrato, opcional): ${RETRATOS.map(r => `${r.id}=${r.desc}`).join("; ")}.` : "") +
   ((ficha.mapasLocais || []).length ? `\nMAPAS DO JOGADOR: ${ficha.mapasLocais.map(m => `${m.nome} [${m.lugares.map(l => l.nome).join(", ")}]`).join("; ")}.` : "") +
   `\nBOLSA DO JOGADOR (${kgTxt(cargaEstado().p)}/${kgTxt(cargaEstado().max)} kg; ${cargaEstado().txt}): ${[...(ficha.inventario || [])].sort((a, b) => ITEM_UNICO.test(norm(b.nome)) - ITEM_UNICO.test(norm(a.nome))).slice(0, 40).map(i => `${i.nome} x${i.qtd}${ITEM_UNICO.test(norm(i.nome)) ? " (JÁ É DELE)" : ""}`).join(", ") || "vazia"}.` +
   (typeof REGRAS !== "undefined" ? REGRAS.contexto() + MAGIA.contexto() : "") +
@@ -2855,6 +2874,8 @@ const DIAG = (() => { let l = []; try { l = JSON.parse(localStorage.getItem("dia
 const ehLeve = id => /lite|8b|instant|mini|nano|scout|flash-lite|20b|32b/i.test(id);
 const estTok = c => JSON.stringify(paraOpenAI(c, "x", false)).length / 3.2;
 // Descrições das funções encurtadas (1ª frase): para provedores que limitam TOKENS por minuto (Groq, Cerebras)
+let _ferrCurtas = null;
+const FERRAMENTAS_CURTAS = () => _ferrCurtas ||= ferramentasCurtas(FERRAMENTAS);   // descrições curtas: as regras de uso já estão no prompt do Mestre
 function ferramentasCurtas(tools) {
   const curta = d => { const t = String(d || ""); const m = t.match(/^[\s\S]{20,180}?[.!?](?=\s|$)/); return (m ? m[0] : t.slice(0, 180)).trim(); };
   const limpa = p => { if (!p || typeof p !== "object") return p; const o = Array.isArray(p) ? p.map(limpa) : { ...p };
@@ -2911,7 +2932,7 @@ const CLAUDE = {
 // Groq/Cerebras (limite de tokens por minuto): bestiário só com nome e ND, mapas só com id, sem a lista de retratos
 function contextoCurto(c) {
   const t = c.systemInstruction?.parts?.[0]?.text; if (!t) return c;
-  const n = t.replace(/\nBESTIÁRIO \([^)]*\): ([^\n]*)/, (_, l) => "\nBESTIÁRIO (nome [ND]): " + l.replace(/\[([^;\]]*)[^\]]*\]/g, "[$1]").replace(/\. Para o nível[\s\S]*$/, ".").slice(0, 2500))
+  const n = t.replace(/\nBESTIÁRIO \([^)]*\): ([^\n]*)/, (_, l) => "\nBESTIÁRIO (nome [ND]): " + l.replace(/\[([^;\]]*)[^\]]*\]/g, "[$1]").replace(/\. (?:Para o nível|Prefira criaturas)[\s\S]*$/, ".").slice(0, 2500))
     .replace(/\nMAPAS DE COMBATE \([^)]*\): ([^\n]*)/, (_, l) => "\nMAPAS DE COMBATE (id para iniciar_combate): " + l.split(". RETRATOS")[0].split("; ").map(x => x.split("=")[0]).join(", ") + ".");
   return { ...c, systemInstruction: { parts: [{ text: n }] } };
 }
@@ -3721,7 +3742,7 @@ function limparEspera(container) { container._espera?.remove(); container._esper
 
 // Envia só os últimos turnos (menos texto por pedido = menos chance de estourar o limite).
 // O recorte sempre começa numa fala de texto do usuário, para não separar uma função da sua resposta.
-function recorteDeHistorico(lista, max = 20) {
+function recorteDeHistorico(lista, max = 15) {
   if (lista.length <= max) return lista;
   let i = lista.length - max;
   while (i < lista.length && !(lista[i].role === "user" && lista[i].parts[0]?.text)) i++;
@@ -3834,8 +3855,8 @@ async function chamarIAInterna() {
   iaDesde = Date.now();
   try {
     const dados = await chamarAPI({ principal: true,
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT + ARMADILHAS.regra() + MARCA_DINAMICO + (CENA.contexto() ? CENA.contexto() + "\n\n" : "") + (HABIL.contexto() ? HABIL.contexto() + "\n\n" : "") + contextoGrupo() + (resumoCampanha ? "\n\nRESUMO DA CAMPANHA (fatos principais até agora; mantenha a coerência com eles):\n" + resumoCampanha : "") + resumoRetomada + contextoAventura() + contextoCemiterio() + Mundo.contexto() + CODEX.contexto() + avisoHomonimo() }] },
-      tools: FERRAMENTAS,
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT + ARMADILHAS.regra() + "\n\n" + contextoCatalogo() + MARCA_DINAMICO + (CENA.contexto() ? CENA.contexto() + "\n\n" : "") + (HABIL.contexto() ? HABIL.contexto() + "\n\n" : "") + contextoGrupo() + (resumoCampanha ? "\n\nRESUMO DA CAMPANHA (fatos principais até agora; mantenha a coerência com eles):\n" + resumoCampanha : "") + resumoRetomada + contextoAventura() + contextoCemiterio() + Mundo.contexto() + CODEX.contexto() + avisoHomonimo() }] },
+      tools: FERRAMENTAS_CURTAS(),
       contents: recorteDeHistorico(historico)
     }, $("chat"));
     if (minha !== gerIA) return;                         // foi cancelada por "Reenviar a última"
