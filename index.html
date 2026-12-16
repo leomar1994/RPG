@@ -2893,7 +2893,7 @@ const DIAG = (() => { let l = []; try { l = JSON.parse(localStorage.getItem("dia
       if (ped) { ped.tent++; if (ok) { ped.ok = 1; ped.ia = `${x.nome} · ${x.modelo}`; } guardaJ(); } },
     lista: () => l.slice(),
     novaJogada(txt) { jg.push({ t: Date.now(), txt: String(txt || "").slice(0, 50), ped: [], econ: 0 }); guardaJ(); },
-    pedido(corpo) { if (!jg.length) D.novaJogada("(início)"); const p = { m: corpo.principal ? (D.motivo || "narração") : corpo.leve ? "resumo da campanha" : "tarefa extra", tent: 0, ok: 0 }; D.motivo = ""; jg[jg.length - 1].ped.push(p); guardaJ(); return p; },
+    pedido(corpo) { if (!jg.length) D.novaJogada("(início)"); const p = { m: corpo.principal ? (D.motivo || "narração") : corpo.leve ? "tarefa leve (opções, estado da cena ou resumo)" : "tarefa extra", tent: 0, ok: 0 }; D.motivo = ""; jg[jg.length - 1].ped.push(p); guardaJ(); return p; },
     economizou() { if (jg.length) { jg[jg.length - 1].econ++; guardaJ(); } },
     uso(ped, x, u) {                                       // tokens gastos (o provedor informa; sem isso, estimativa pelo tamanho do pedido)
       if (!u) return;
