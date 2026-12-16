@@ -332,6 +332,7 @@
 #cutscene button { position: absolute; padding: 10px 16px; border-radius: 999px; border: 1px solid #ffffff55; background: #00000099; color: #fff; font: inherit; cursor: pointer; }
 #cutscene .cs-pular { right: 16px; bottom: 16px; } #cutscene .cs-som { left: 16px; bottom: 16px; } #cutscene .cs-som[hidden] { display: none; }
 @keyframes csEntra { from { opacity: 0; } to { opacity: 1; } }
+.gasto-jogada { display: block; margin-top: 6px; font-size: 11px; opacity: .6; }
 .missao-carta { display: grid; gap: 4px; border: 1px solid var(--latao); border-radius: 12px; padding: 10px; background: #c9a24a14; }
 .missao-carta img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; } .missao-carta b { color: var(--latao); font-size: 1.05rem; } .missao-carta small { color: var(--suave); }
 #mm-svg { overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -790,7 +791,8 @@
     <p id="ch-conta" class="dica ch-conta"></p>
     <div class="linha-botoes"><button type="button" id="ch-guia">🧭 Assistente: criar chave grátis</button><button type="button" id="ch-diag" class="secundario">🩺 Diagnóstico das IAs</button></div>
     <div id="ch-diag-caixa" hidden><pre id="ch-diag-txt" style="white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:rgba(0,0,0,.25);padding:8px;border-radius:8px"></pre>
-      <div class="linha-botoes"><button type="button" id="ch-diag-testar">🧪 Testar todas as chaves</button><button type="button" id="ch-diag-copiar" class="secundario">📋 Copiar</button><button type="button" id="ch-diag-atual" class="secundario">🔄 Atualizar lista de modelos</button></div></div>
+      <div class="linha-botoes"><button type="button" id="ch-diag-testar">🧪 Testar todas as chaves</button><button type="button" id="ch-diag-copiar" class="secundario">📋 Copiar</button><button type="button" id="ch-diag-atual" class="secundario">🔄 Atualizar lista de modelos</button></div>
+      <label class="dica" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="ch-ver-gasto"> 📊 Mostrar o gasto de cada jogada embaixo da narração</label></div>
     <div id="ch-lista"></div>
     <fieldset class="ch-local"><legend>🤝 Mesa em grupo</legend>
       <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ch-emprestar" style="margin-top:4px"> <span><b>Emprestar minha IA para a mesa</b><br><span class="dica">Quando os créditos do anfitrião acabarem, ele pode narrar pela SUA chave, em revezamento com os outros. A chave nunca sai deste navegador: só a narração vai e volta.</span></span></label>
@@ -2815,7 +2817,8 @@ function paraOpenAI(corpo, modelo, orc = true) {
     }
   }
   const teto = orc ? MAX_TOKENS : 1300, pensa = /gpt-oss|gemini-(?:2\.5|[3-9])|qwen3|qwq|deepseek-r1|r1-distill|magistral|think|reason/i.test(modelo);
-  const req = { model: modelo, messages: msgs, max_tokens: corpo.maxTokens ? Math.min(teto, corpo.maxTokens + (pensa ? 700 : 0)) : teto };   // Groq/Cerebras contam o máximo pedido no limite por minuto
+  const tetoNarr = corpo.principal && !pensa ? Math.min(teto, 1000) : teto;   // narração do Mestre: 2-3 parágrafos + opções cabem em ~1000 tokens
+  const req = { model: modelo, messages: msgs, max_tokens: corpo.maxTokens ? Math.min(teto, corpo.maxTokens + (pensa ? 700 : 0)) : tetoNarr };   // Groq/Cerebras contam o máximo pedido no limite por minuto
   if (!orc && /gpt-oss/i.test(modelo)) req.reasoning_effort = "low";
   if (!orc && /^(models\/)?gemini-(3|[4-9])/i.test(modelo)) req.reasoning_effort = "low";
   if (!orc && /^(models\/)?gemini-2\.5-flash(?!-lite)/i.test(modelo)) req.reasoning_effort = "none";   // 2.5 Flash pensa por padrão e o raciocínio é cobrado: desliga   // Gemini 3+: pensa pouco = responde rápido (aceita none/low/medium/high)
@@ -2890,10 +2893,46 @@ const DIAG = (() => { let l = []; try { l = JSON.parse(localStorage.getItem("dia
       if (ped) { ped.tent++; if (ok) { ped.ok = 1; ped.ia = `${x.nome} · ${x.modelo}`; } guardaJ(); } },
     lista: () => l.slice(),
     novaJogada(txt) { jg.push({ t: Date.now(), txt: String(txt || "").slice(0, 50), ped: [], econ: 0 }); guardaJ(); },
-    pedido(corpo) { if (!jg.length) D.novaJogada("(início)"); const p = { m: corpo.principal ? (D.motivo || "narração") : corpo.leve ? "resumo da campanha" : "tarefa extra", tent: 0, ok: 0 }; D.motivo = ""; jg[jg.length - 1].ped.push(p); guardaJ(); return p; },
+    pedido(corpo) { if (!jg.length) D.novaJogada("(início)"); const p = { m: corpo.principal ? (D.motivo || "narração") : corpo.leve ? "tarefa leve (opções, estado da cena ou resumo)" : "tarefa extra", tent: 0, ok: 0 }; D.motivo = ""; jg[jg.length - 1].ped.push(p); guardaJ(); return p; },
     economizou() { if (jg.length) { jg[jg.length - 1].econ++; guardaJ(); } },
+    uso(ped, x, u) {                                       // tokens gastos (o provedor informa; sem isso, estimativa pelo tamanho do pedido)
+      if (!u) return;
+      if (ped) { ped.ent = (ped.ent || 0) + u.ent; ped.cache = (ped.cache || 0) + u.cache; ped.sai = (ped.sai || 0) + u.sai; if (u.est) ped.est = 1; guardaJ(); }
+      const hoje = new Date().toLocaleDateString("pt-BR"); let d = {}; try { d = JSON.parse(localStorage.getItem("diag_uso_dia") || "{}"); } catch (e) {}
+      if (d.data !== hoje) d = { data: hoje, ia: {} };
+      const k = `${x.nome} · ${x.modelo}`, a = d.ia[k] ||= { ped: 0, ent: 0, cache: 0, sai: 0 };
+      a.ped++; a.ent += u.ent; a.cache += u.cache; a.sai += u.sai;
+      try { localStorage.setItem("diag_uso_dia", JSON.stringify(d)); } catch (e) {}
+      clearTimeout(D._t); D._t = setTimeout(() => D.mostrarGasto(), 2500);
+    },
+    hoje() { try { const d = JSON.parse(localStorage.getItem("diag_uso_dia") || "{}"); return d.data === new Date().toLocaleDateString("pt-BR") ? d.ia : {}; } catch (e) { return {}; } },
+    resumoJogada(j) {
+      const ok = (j?.ped || []).filter(p => p.ent != null); if (!ok.length) return "";
+      const soma = k => ok.reduce((a, p) => a + (p[k] || 0), 0), est = ok.some(p => p.est);
+      return `${ok.length} pedido(s) · ${milTok(soma("ent"))} enviados${soma("cache") ? ` (${milTok(soma("cache"))} em cache)` : ""} · ${milTok(soma("sai"))} de resposta${est ? " (estimado)" : ""}`;
+    },
+    mostrarGasto() {                                       // linha discreta embaixo da última narração (liga/desliga no diagnóstico)
+      try {
+        if (localStorage.getItem("rpg-ver-gasto") !== "1" || !jg.length) return;
+        const j = jg[jg.length - 1], txt = D.resumoJogada(j); if (!txt) return;
+        const ms = document.querySelectorAll("#chat .msg.mestre"), m = ms[ms.length - 1]; if (!m) return;
+        let g = m.querySelector(".gasto-jogada"); if (!g) { g = Object.assign(document.createElement("small"), { className: "gasto-jogada" }); m.append(g); }
+        const ias = [...new Set(j.ped.filter(p => p.ia).map(p => p.ia.split(" · ")[0]))].join(", ");
+        g.textContent = `📊 ${txt}${ias ? " · " + ias : ""}`;
+      } catch (e) {}
+    },
     jogadas: () => jg.slice() };
   return D; })();     // pedido principal em andamento (para o "Reenviar a última" cancelar de verdade)
+const milTok = n => n >= 1000 ? (n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil tokens" : Math.round(n) + " tokens";
+function lerUso(d, enviado) {                             // formato de cada provedor: OpenAI/OpenRouter/Groq, Gemini nativo, Claude
+  try {
+    const u = d?.usage, g = d?.usageMetadata;
+    if (u && (u.input_tokens != null || u.cache_read_input_tokens != null)) { const c = (u.cache_read_input_tokens || 0); return { ent: (u.input_tokens || 0) + c + (u.cache_creation_input_tokens || 0), cache: c, sai: u.output_tokens || 0 }; }
+    if (u && u.prompt_tokens != null) return { ent: u.prompt_tokens, cache: u.prompt_tokens_details?.cached_tokens || u.prompt_cache_hit_tokens || 0, sai: u.completion_tokens || 0 };
+    if (g && g.promptTokenCount != null) return { ent: g.promptTokenCount, cache: g.cachedContentTokenCount || 0, sai: (g.candidatesTokenCount || 0) + (g.thoughtsTokenCount || 0) };
+  } catch (e) {}
+  return { ent: Math.round(JSON.stringify(enviado || {}).length / 3.6), cache: 0, sai: 0, est: true };
+}
 const ehLeve = id => /lite|8b|instant|mini|nano|scout|flash-lite|20b|32b/i.test(id);
 const estTok = c => JSON.stringify(paraOpenAI(c, "x", false)).length / 3.2;
 // Descrições das funções encurtadas (1ª frase): para provedores que limitam TOKENS por minuto (Groq, Cerebras)
@@ -3072,10 +3111,12 @@ async function chamarAPI(corpo, container) {
       const resp = await fetch(urlEnvio, { method: "POST", headers: cabEnvio, signal: ac.signal, body: JSON.stringify(corpoEnvio) });
       let dados = await resp.json().catch(() => ({}));
       if (Array.isArray(dados)) dados = dados[0] || {};      // o Gemini nativo às vezes devolve o erro dentro de uma lista
+      const usoBruto = lerUso(dados, corpoEnvio);
       if (claude) dados = CLAUDE.resposta(dados);
       clearTimeout(limite); clearTimeout(aviso);
       DIAG.add(x, resp.ok && !dados.error, resp.ok && !dados.error ? "ok" : `${dados.error?.code || resp.status} ${dados.error?.message || ""}`, Date.now() - t0, ped);
       if (resp.ok && !dados.error) {
+        try { DIAG.uso(ped, x, usoBruto); } catch (e) {}
         provOk.add(x.prov || (x.orc ? "orc" : x.id));
         const r = gem ? GEMINI_NATIVO.resposta(dados) : deOpenAI(dados);
         if (!r.candidates.length) {                       // resposta vazia (comum em modelos gratuitos): pausa breve e tenta o próximo
@@ -3701,12 +3742,16 @@ function textoDiag() {
   const jgs = DIAG.jogadas(); if (!jgs.length) linhas.push("  nenhuma ainda");
   jgs.slice(-8).reverse().forEach(j => { const tot = j.ped.reduce((a, p) => a + p.tent, 0);
     linhas.push(`  ${hora(j.t)} "${j.txt}" → ${j.ped.length} pedido(s), ${tot} tentativa(s)${j.econ ? ` · ${j.econ} chamada(s) economizada(s)` : ""}`);
-    j.ped.forEach(p => linhas.push(`      · ${p.m}: ${p.tent} tentativa(s) ${p.ok ? "✅ " + (p.ia || "") : "❌"}`)); });
+    const rj = DIAG.resumoJogada(j); if (rj) linhas.push(`      📊 ${rj}`);
+    j.ped.forEach(p => linhas.push(`      · ${p.m}: ${p.tent} tentativa(s) ${p.ok ? "✅ " + (p.ia || "") : "❌"}${p.ent != null ? ` · ${milTok(p.ent)} → ${milTok(p.sai || 0)}${p.cache ? ` (${milTok(p.cache)} em cache)` : ""}` : ""}`)); });
+  const dia = Object.entries(DIAG.hoje());
+  linhas.splice(linhas.indexOf("PEDIDOS POR JOGADA (cada tentativa conta no limite das IAs grátis):"), 0, "GASTO DE HOJE POR IA:", ...(dia.length ? dia.map(([k, a]) => `  ${k}: ${a.ped} pedido(s) · ${milTok(a.ent)} enviados${a.cache ? ` (${milTok(a.cache)} em cache)` : ""} · ${milTok(a.sai)} de resposta`) : ["  nada ainda"]), "");
   linhas.push("", "ÚLTIMAS TENTATIVAS:");
   const l = DIAG.lista(); if (!l.length) linhas.push("  nenhuma ainda");
   l.slice(-20).reverse().forEach(d => linhas.push(`  ${hora(d.t)} ${d.ok ? "✅" : "❌"} ${d.n} · ${d.m} (${d.ms} ms) ${d.ok ? "" : "→ " + d.txt}`));
   return linhas.join("\n");
 }
+try { $("ch-ver-gasto").checked = localStorage.getItem("rpg-ver-gasto") === "1"; $("ch-ver-gasto").onchange = e => { try { localStorage.setItem("rpg-ver-gasto", e.target.checked ? "1" : "0"); } catch (x) {} if (e.target.checked) DIAG.mostrarGasto(); else document.querySelectorAll(".gasto-jogada").forEach(g => g.remove()); }; } catch (e) {}
 $("ch-diag").addEventListener("click", () => { const c = $("ch-diag-caixa"); c.hidden = !c.hidden; $("ch-diag-txt").textContent = textoDiag(); });
 // Testa cada chave salva com o próprio provedor (sem gastar cota de conversa: só pergunta "esta chave vale?")
 async function testarTodasChaves() {
