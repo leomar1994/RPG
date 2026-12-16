@@ -1702,6 +1702,16 @@ const FERRAMENTAS = [{
       required: ["local", "lugares"]
     }
   }, {
+    name: "consultar_bestiario",
+    description: "Devolve habitat, ND e SINERGIA das criaturas do bestiário para montar um encontro coerente. Chame antes de iniciar_combate quando for criar uma luta.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        lugar: { type: "STRING", description: "Tipo de lugar da luta: caverna, floresta, ruína, cemitério, estrada, cidade, pântano, montanha, deserto, abismo etc." },
+        nomes: { type: "STRING", description: "Opcional: nomes de criaturas separados por vírgula, para ver a sinergia delas." }
+      }
+    }
+  }, {
     name: "mudar_local",
     description: "Registra no MUNDO PERSISTENTE o lugar onde o personagem está agora. Chame ao descrever um lugar novo ou quando ele chegar a outro (masmorra, sala, vila, floresta, caverna). Lugares e caminhos ficam guardados para sempre, também para outros jogadores.",
     parameters: {
@@ -1899,9 +1909,22 @@ function contextoCatalogo() {
   const nomesVil = new Set(viloes.map(m => norm(m.nome)));
   const retratos = RETRATOS.filter(r => { const n = norm(String(r.desc).split(/[(,]/)[0]); const vilRet = CAT_MONSTROS.find(m => m.vilao && (m.retrato === r.id || norm(m.nome) === n)); return !vilRet || nomesVil.has(norm(vilRet.nome)); });
   return `CATÁLOGO DO JOGO (nível do grupo ${nv}; criaturas acima disso ficam de fora até o grupo crescer)` +
-    `\nBESTIÁRIO (campo bestiario de iniciar_combate; escolha criaturas coerentes com o local e o nível, e monte grupos usando a SINERGIA: quem costuma andar junto): ${comuns.map(m => `${m.nome} [${m.encontros}; ${String(m.habitat).split(",")[0]}; ${String(m.sinergia).replace(/\.$/, "").slice(0, 45)}]`).join("; ")}. Prefira criaturas de ND até o nível do personagem +1; chefes podem ter ND maior com capangas.` +
+    `\nBESTIÁRIO (nome e ND; use o nome exato no campo bestiario de iniciar_combate): ${comuns.map(m => `${m.nome} ${String(m.encontros).replace(/^ND\s*/i, "")}`).join(", ")}. ` +
+    `ANTES DE MONTAR UM ENCONTRO, chame consultar_bestiario com o tipo de lugar (e/ou nomes) para receber habitat e SINERGIA (quem anda junto) e montar um grupo coerente. Prefira ND até o nível do personagem +1; chefes podem ter ND maior com capangas.` +
     (viloes.length ? ` VILÕES E CHEFES (têm retrato próprio; apareça com eles na história bem antes da luta final, com capangas da sinergia, e só os enfrente quando o grupo tiver nível perto do ND): ${viloes.map(m => `${m.nome} (${m.encontros})`).join(", ")}.` : "") +
-    (todosMapas().length ? `\nMAPAS DE COMBATE (id no campo mapa de iniciar_combate, conforme o cenário): ${todosMapas().map(m => `${m.id}=${String(m.desc || m.nome).slice(0, 32)}`).join("; ")}. RETRATOS DE CRIATURAS (campo retrato, opcional): ${retratos.map(r => `${r.id}=${String(r.desc).slice(0, 40)}`).join("; ")}.` : "");
+    (todosMapas().length ? `\nMAPAS DE COMBATE (id no campo mapa de iniciar_combate, conforme o cenário): ${todosMapas().map(m => `${m.id}=${String(m.desc || m.nome).slice(0, 20)}`).join("; ")}. RETRATOS (campo retrato, opcional): ${retratos.map(r => r.id).join(", ")}.` : "");
+}
+function consultarBestiario(a) {                         // bestiário sob demanda: só vai para a IA quando ela monta uma luta
+  const nv = (() => { try { return nivelDoGrupo(); } catch (e) { return Number(ficha?.nivel) || 1; } })(), dela = viloesDaAventura();
+  const pode = m => m.vilao ? (ndDe(m) <= nv + 6 || dela.includes(norm(m.nome))) : ndDe(m) <= nv + 3;
+  const ficha_ = m => ({ nome: m.nome, nd: String(m.encontros), habitat: String(m.habitat || ""), sinergia: String(m.sinergia || "").slice(0, 160), ...(m.vilao ? { vilao: true } : {}) });
+  const nomes = String(a?.nomes || "").split(/[,;]/).map(x => norm(x.trim())).filter(Boolean);
+  const pedidos = nomes.length ? CAT_MONSTROS.filter(m => nomes.some(n => norm(m.nome).includes(n) || n.includes(norm(m.nome)))) : [];
+  const lugar = norm(a?.lugar || ""), chaves = lugar.split(/[^a-z0-9]+/).filter(w => w.length > 3).map(w => w.replace(/(oes|aes|s)$/, ""));
+  const doLugar = chaves.length ? CAT_MONSTROS.filter(m => pode(m) && !pedidos.includes(m) && chaves.some(k => norm(m.habitat || "").includes(k))) : [];
+  const lista = [...pedidos, ...doLugar.slice(0, 14)];
+  return lista.length ? { criaturas: lista.map(ficha_), instrucao: "Monte o grupo com criaturas desta lista que combinem pela sinergia, coerentes com o nível do grupo, e chame iniciar_combate com o nome exato no campo bestiario." }
+    : { criaturas: [], instrucao: "Nenhuma criatura do bestiário combina com esse lugar: escolha pelo nome e ND na lista BESTIÁRIO do prompt." };
 }
 const contextoGrupo = () =>
   `CONTEXTO DO GRUPO (atualizado pelo aplicativo): modo ${GRUPO.modo}, ${GRUPO.jogadores} jogador(es), nível ${ficha.nivel}. ` +
@@ -2932,7 +2955,7 @@ const CLAUDE = {
 // Groq/Cerebras (limite de tokens por minuto): bestiário só com nome e ND, mapas só com id, sem a lista de retratos
 function contextoCurto(c) {
   const t = c.systemInstruction?.parts?.[0]?.text; if (!t) return c;
-  const n = t.replace(/\nBESTIÁRIO \([^)]*\): ([^\n]*)/, (_, l) => "\nBESTIÁRIO (nome [ND]): " + l.replace(/\[([^;\]]*)[^\]]*\]/g, "[$1]").replace(/\. (?:Para o nível|Prefira criaturas)[\s\S]*$/, ".").slice(0, 2500))
+  const n = t.replace(/\nBESTIÁRIO \([^)]*\): ([^\n]*)/, (_, l) => "\nBESTIÁRIO (nome [ND]): " + l.replace(/\[([^;\]]*)[^\]]*\]/g, "[$1]").replace(/\. (?:Para o nível|Prefira criaturas|ANTES DE MONTAR)[\s\S]*$/, ".").slice(0, 2500))
     .replace(/\nMAPAS DE COMBATE \([^)]*\): ([^\n]*)/, (_, l) => "\nMAPAS DE COMBATE (id para iniciar_combate): " + l.split(". RETRATOS")[0].split("; ").map(x => x.split("=")[0]).join(", ") + ".");
   return { ...c, systemInstruction: { parts: [{ text: n }] } };
 }
@@ -3905,6 +3928,7 @@ async function chamarIAInterna() {
           else { const sv = await salvaguardaDeMorte(c.args?.cd, c.args?.motivo); resposta = { ...sv.r, sobreviveu: sv.ok, vida_atual: ficha.vidaAtual, instrucao: sv.ok ? "Narre em 1 ou 2 frases que ele se estabilizou com 1 PV." : "Ele não resistiu: narre em 1 frase, sem opções. O aplicativo decide entre poção e morte." }; }
         }
         else if (c.name === "mudar_local") { fecharLoja(); try { CENA.chegou(c.args?.nome || c.args?.local, c.args?.descricao); } catch (e) {} try { CENAS_SALVAS.chegou(c.args?.nome, c.args?.descricao); if (texto) CENAS_SALVAS.capturar(texto); } catch (e) {} try { const nm = c.args?.nome || c.args?.local || ""; if (nm && norm(nm) !== ultimaCena && ilustraLugar(nm)) { ultimaCena = norm(nm); mostrarCenaLugar(nm); } } catch (e) {} resposta = Mundo.ativoNoModo() ? Mundo.mudarLocal(c.args) : { ok: true }; }
+        else if (c.name === "consultar_bestiario") resposta = consultarBestiario(c.args);
         else if (c.name === "abrir_loja") resposta = abrirLoja(c.args);
         else if (c.name === "cobrar") resposta = await executarCobranca(c.args);
         else if (c.name === "fechar_loja") resposta = fecharLoja(true);
