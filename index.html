@@ -326,6 +326,12 @@
 .armadilha-fig { margin: 10px 0 2px; } .armadilha-fig img { display: block; width: 100%; max-width: 460px; margin: 0 auto; border-radius: 10px; box-shadow: 0 4px 14px #0009; }
 #fundo-missao { position: fixed; inset: -20px; z-index: -1; background: center / cover no-repeat; filter: blur(3px) brightness(.36) saturate(1.15); pointer-events: none; transition: opacity .8s; }
 #fundo-missao[hidden] { display: none; }
+#cutscene { position: fixed; inset: 0; z-index: 200; background: #000; display: grid; place-items: center; animation: csEntra .6s ease; }
+#cutscene video { width: 100%; height: 100%; object-fit: contain; }
+#cutscene.cs-saindo { opacity: 0; transition: opacity .5s; }
+#cutscene button { position: absolute; padding: 10px 16px; border-radius: 999px; border: 1px solid #ffffff55; background: #00000099; color: #fff; font: inherit; cursor: pointer; }
+#cutscene .cs-pular { right: 16px; bottom: 16px; } #cutscene .cs-som { left: 16px; bottom: 16px; } #cutscene .cs-som[hidden] { display: none; }
+@keyframes csEntra { from { opacity: 0; } to { opacity: 1; } }
 .missao-carta { display: grid; gap: 4px; border: 1px solid var(--latao); border-radius: 12px; padding: 10px; background: #c9a24a14; }
 .missao-carta img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; } .missao-carta b { color: var(--latao); font-size: 1.05rem; } .missao-carta small { color: var(--suave); }
 #mm-svg { overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -746,6 +752,7 @@
     <p id="av-previa" class="dica" style="white-space:pre-wrap"></p>
     <div id="av-cards" style="display:grid;gap:6px"></div>
     <div class="linha-botoes"><button type="button" id="av-ok">▶ Começar esta aventura</button><button type="button" id="av-sorte" class="secundario">🎲 A IA escolhe a missão e o vilão</button></div>
+    <div class="linha-botoes"><button type="button" id="av-portoes" class="secundario">👹 Campanha: Os Portões do Abismo (nível 1 ao chefe final)</button></div>
     <div class="linha-botoes"><button type="button" id="av-pular" class="secundario" hidden>⏭ Escolher depois (ir para os personagens)</button></div>
 <details id="av-meu-box"><summary><b>✍ Criar minha própria campanha</b> — escrever, colar, importar ou pedir à IA</summary><div style="display:grid;gap:8px;margin-top:8px">
       <div class="linha-botoes"><button type="button" id="av-ia" class="secundario">🤖 A IA cria um mundo e uma campanha novos</button></div>
@@ -5736,7 +5743,7 @@ function contextoMissao(a, grupo) {
 }
 function aplicarFundoMissao(a) {                         // a arte da carta vira o fundo da tela enquanto a missão durar
   const f = document.getElementById("fundo-missao"); if (!f) return;
-  const img = a?.missao ? arteMissao(a.missao) : "";
+  const img = a?.missao ? arteMissao(a.missao) : (campanhaFixa(a)?.fundo || "");
   f.hidden = !img; f.style.backgroundImage = img ? `url("${img}")` : "";
 }
 function mostrarCartaMissao(a) {
@@ -5749,8 +5756,84 @@ function mostrarCartaMissao(a) {
   const p = document.createElement("div"); p.textContent = m.g;
   c.append(b, sm, p); $("chat").append(c); $("chat").scrollTop = $("chat").scrollHeight;
 }
+/* ---------- CAMPANHAS FIXAS (arcos longos que atravessam vários níveis, com vilão e cutscene próprios) ---------- */
+const CAMPANHAS_FIXAS = [{
+  id: "portoes", t: "Os Portões do Abismo", vilao: "Rei Demônio", fundo: "cutscenes/portoes_trono.webp",
+  d: "Um culto prepara a volta do Rei Demônio. Do nível 1 ao confronto final: cultistas, a Lua Sangrenta, o Portal para o Abismo e a última batalha diante do trono de lava.",
+  caps: [
+    { nv: [1, 4], t: "Capítulo 1 — Os Sussurros do Culto", missao: 0,
+      g: "Aldeões de vilarejos de fronteira somem à noite; os que voltam não lembram de nada e desenham o mesmo símbolo — um trono cercado de chamas. Os Cultistas do Caos recrutam os desesperados com promessas de poder.",
+      o: "Descobrir quem leva os aldeões, achar o santuário escondido do culto e impedir o primeiro sacrifício.",
+      ds: ["Investigação: interrogar os sobreviventes e seguir as marcas de cinza", "Combate: emboscada de Cultistas do Caos na estrada (use o bestiário)", "Exploração: o santuário subterrâneo com um altar de pedra negra"],
+      a: "Um líder de célula dos Cultistas do Caos, que fala com uma voz que não é dele quando está em transe.",
+      r: "Um amuleto de obsidiana com o símbolo do trono, que aquece perto de demônios (pista para os próximos capítulos).",
+      v: "Os sequestrados não são sacrifícios: o culto está marcando 'portadores' para abrir os portões. Um deles pode ser alguém querido do grupo.",
+      sinais: "o Rei Demônio aparece só em sonhos e visões: um trono negro vazio numa caverna de lava, uma voz grave dizendo 'falta pouco'" },
+    { nv: [5, 9], t: "Capítulo 2 — A Lua Sangrenta", missao: 45,
+      sinais: "os Sacerdotes das Trevas servem diretamente ao Rei Demônio; a antagonista da missão é uma das sacerdotisas dele. Mostre a sombra de chifres no céu durante o ritual" },
+    { nv: [10, 14], t: "Capítulo 3 — O Portal para o Abismo", missao: 69,
+      sinais: "o senhor demônio da missão é o general do Rei Demônio: use o Demônio Abissal do bestiário para ele. Se o portal se abrir, o grupo vê ao longe o trono de lava e o Rei Demônio sentado, observando" },
+    { nv: [15, 20], t: "Capítulo 4 — Os Portões se Abrem", missao: 76,
+      sinais: "o 'Quarteto Sombrio' da missão são os tenentes do Rei Demônio (por exemplo o Demônio Abissal, um Sacerdote das Trevas supremo e o líder do culto) e ele mesmo é o quarto: o confronto final é contra o Rei Demônio, no trono de lava, ao fim deste capítulo" },
+  ],
+}];
+const campanhaFixa = a => CAMPANHAS_FIXAS.find(c => c.id === a?.fixa) || null;
+function capituloFixa(c) {
+  const nv = nivelDoGrupo(); return c.caps.find(k => nv <= k.nv[1]) || c.caps[c.caps.length - 1];
+}
+function contextoFixa(a, grupo) {
+  const c = campanhaFixa(a); if (!c) return "";
+  const k = capituloFixa(c), m = k.missao ? MISSOES.find(x => x.n === k.missao) : null, info = m ? { g: m.g, o: m.o, ds: m.ds, a: m.a, r: m.r, v: m.v } : k;
+  const vil = viloesCampanha().find(x => x.nome === c.vilao) || CAT_MONSTROS.find(x => x.nome === c.vilao);
+  return `\n\nCAMPANHA FIXA: "${c.t}" — ${c.d}\nCAPÍTULOS (pelo nível do grupo): ${c.caps.map(x => `${x.t} (nível ${x.nv.join("-")})`).join("; ")}.` +
+    `\nCAPÍTULO ATUAL: ${k.t} (nível do grupo: ${nivelDoGrupo()}).${m ? ` MISSÃO "${m.t}".` : ""} GANCHO: ${info.g} OBJETIVO: ${info.o} DESAFIOS (use todos): ${info.ds.join("; ")}. ANTAGONISTA DO CAPÍTULO: ${info.a} RECOMPENSA: ${info.r}. REVIRAVOLTA (segredo, revele no momento certo): ${info.v}` +
+    `\nLIGAÇÃO COM O VILÃO: ${k.sinais}.` +
+    (vil ? `\nVILÃO DA CAMPANHA: ${vil.nome} — ${vil.tipo}, ${vil.encontros}. ${vil.ecologia || ""} Aparência: ${vil.aparencia || vil.descricao || ""} ${vil.sinergia || ""} Antes do último capítulo ele NUNCA luta: aparece em visões, por servos e pela voz. ` +
+      `No último capítulo, o confronto final é contra ele com o nome exato "${vil.nome}" ${grupo ? 'em "combate"' : "em iniciar_combate"} (o aplicativo usa a ficha, o retrato e toca a cutscene dele).` : "") +
+    `\nUse os nomes do bestiário para os servos (Cultista do Caos, Sacerdote das Trevas, Demônio Abissal). TODA LUTA ABRE O TABULEIRO DE COMBATE${grupo ? ' (preencha "combate" no MESMO JSON)' : " (chame iniciar_combate na MESMA resposta)"}. ` +
+    `Quando o capítulo terminar, entregue a recompensa${grupo ? "" : ", chame atualizar_campanha"} e avance a história até o grupo ter nível para o próximo capítulo (missões menores ligadas ao culto enquanto isso).` + (grupo ? "" : REGRA_ROTA) + rotaTxt(a);
+}
+function mostrarCartaFixa(a) {
+  const c = campanhaFixa(a); if (!c) return;
+  aplicarFundoMissao(a);
+  const k = capituloFixa(c), d = document.createElement("div"); d.className = "msg sistema missao-carta";
+  d.append(Object.assign(document.createElement("img"), { src: c.fundo, alt: "" }));
+  const b = document.createElement("b"); b.textContent = `👹 Campanha: ${c.t}`;
+  const sm = document.createElement("small"); sm.textContent = k.t;
+  const p = document.createElement("div"); p.textContent = c.d;
+  d.append(b, sm, p); $("chat").append(d); $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+/* ---------- CUTSCENES DE VILÕES: tocam na primeira luta contra o vilão (uma vez por personagem) ---------- */
+const CUTSCENES = { "rei demonio": { src: "cutscenes/rei_demonio.mp4", nome: "Rei Demônio" } };
+function cutsceneDoCombate(args) {
+  try {
+    const nomes = (Array.isArray(args?.inimigos) ? args.inimigos : []).map(q => norm(`${q?.bestiario || ""} ${q?.nome || ""} ${q?.rotulo || ""}`));
+    const chave = Object.keys(CUTSCENES).find(k => nomes.some(n => n.includes(k)));
+    if (!chave) return null;
+    const vistas = Array.isArray(ficha.cutscenes) ? ficha.cutscenes : [];
+    if (vistas.includes(chave)) return null;
+    ficha.cutscenes = [...vistas, chave]; try { salvarPersonagem(); } catch (e) {}
+    return CUTSCENES[chave];
+  } catch (e) { return null; }
+}
+function tocarCutscene(cs) {
+  return new Promise(resolve => {
+    const o = document.createElement("div"); o.id = "cutscene";
+    const v = Object.assign(document.createElement("video"), { src: cs.src, playsInline: true, preload: "auto" });
+    const pular = Object.assign(document.createElement("button"), { type: "button", className: "cs-pular", textContent: "Pular ▶" });
+    const som = Object.assign(document.createElement("button"), { type: "button", className: "cs-som", textContent: "🔊 Ativar som", hidden: true });
+    o.append(v, pular, som); document.body.append(o);
+    let fim = false; const acabar = () => { if (fim) return; fim = true; clearTimeout(t); o.classList.add("cs-saindo"); setTimeout(() => o.remove(), 500); resolve(); };
+    const t = setTimeout(acabar, 60000);                     // segurança: nunca prende o jogo
+    v.onended = acabar; v.onerror = acabar; pular.onclick = acabar;
+    som.onclick = () => { v.muted = false; som.hidden = true; v.play().catch(() => {}); };
+    v.play().catch(() => { v.muted = true; som.hidden = false; v.play().catch(acabar); });   // navegador bloqueou o som: toca mudo e oferece o botão
+  });
+}
 function contextoAventura(grupo) {
   const a = aventuraSolo; if (!a) return "";
+  if (a.fixa) return contextoFixa(a, grupo);
   if (a.missao) return contextoMissao(a, grupo);
   if (a.custom) return `\n\nAVENTURA ESCOLHIDA PELO JOGADOR (modo solo, sem Mestre humano: você é o Mestre IA). ${a.mundo ? "MUNDO: " + a.mundo + " " : ""}MUNDO E CAMPANHA ESCRITOS PELO JOGADOR (texto-base: respeite-o e seja coerente com ele): ${a.custom} REGRAS PARA VOCÊ: o mundo e a história começam do jogador (mantenha nomes, lugares e personagens que ele criou), e VOCÊ decide quais monstros aparecem e quando há combate (use o bestiário do SRD adequado ao nível). Se houver segredos, revele-os aos poucos, nunca de uma vez; conduza em atos ao longo de várias sessões.${REGRA_ROTA}${rotaTxt(a)}`;
   const e = ERAS.find(x => x.id === a.era); if (!e) return "";
@@ -5762,6 +5845,7 @@ let avAntes = false;
 // cada personagem fica preso à campanha dele: mesma campanha pronta, ou o mesmo texto do jogador
 function mesmaAventura(a, b) {
   if (!a || !b) return false;
+  if (a.fixa || b.fixa) return a.fixa === b.fixa;
   if (a.missao || b.missao) return Number(a.missao) === Number(b.missao) && a.vilao === b.vilao;
   if (a.custom || b.custom) return !!a.custom && !!b.custom && a.custom.trim() === b.custom.trim();
   if (a.auto || b.auto) return false;                        // "a IA cria" é sempre uma campanha nova
@@ -5781,7 +5865,7 @@ function escolherAventura(jog = [], pre = false) {
     cartas.replaceChildren(...m.c.map((c, i) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "camp-card" + (i === cc ? " sel" : "") }); b.append(Object.assign(document.createElement("b"), { textContent: "📖 " + c.t }), Object.assign(document.createElement("small"), { textContent: c.r })); b.onclick = () => { cc = i; mostrar(); }; return b; })); };
   sel.onchange = () => { cc = 0; mostrar(); }; mostrar();
   avAntes = pre; $("av-pular").hidden = true; $("av-pular").onclick = () => { $("aventura-solo").hidden = true; mostrarLista(); };
-  const iniciar = a => { if (pre) { aventuraPendente = a; $("aventura-solo").hidden = true; const pr = $("av-pendente"); if (pr) { pr.hidden = false; pr.textContent = "🌍 Campanha escolhida: " + (a.missao ? "📜 " + (MISSOES.find(x => x.n === a.missao)?.t || "missão") : a.custom ? (a.mundo || "a sua") + " (texto seu)" : a.auto ? "criada pela IA" : (ERAS.find(e => e.id === a.era)?.mundos[a.mundo]?.n || "") + " — " + (ERAS.find(e => e.id === a.era)?.mundos[a.mundo]?.c[a.camp]?.t || "")) + ". Só aparecem os personagens desta campanha."; const tr = Object.assign(document.createElement("button"), { type: "button", className: "secundario", textContent: "🔁 Trocar campanha", style: "margin-left:8px" }); tr.onclick = () => { $("criacao").hidden = true; $("personagens").hidden = true; escolherAventura([], true); }; pr.append(tr); } $("criacao").hidden = false; mostrarLista(); window.scrollTo(0, 0); return; }
+  const iniciar = a => { if (pre) { aventuraPendente = a; $("aventura-solo").hidden = true; const pr = $("av-pendente"); if (pr) { pr.hidden = false; pr.textContent = "🌍 Campanha escolhida: " + (a.fixa ? "👹 " + (campanhaFixa(a)?.t || "") : a.missao ? "📜 " + (MISSOES.find(x => x.n === a.missao)?.t || "missão") : a.custom ? (a.mundo || "a sua") + " (texto seu)" : a.auto ? "criada pela IA" : (ERAS.find(e => e.id === a.era)?.mundos[a.mundo]?.n || "") + " — " + (ERAS.find(e => e.id === a.era)?.mundos[a.mundo]?.c[a.camp]?.t || "")) + ". Só aparecem os personagens desta campanha."; const tr = Object.assign(document.createElement("button"), { type: "button", className: "secundario", textContent: "🔁 Trocar campanha", style: "margin-left:8px" }); tr.onclick = () => { $("criacao").hidden = true; $("personagens").hidden = true; escolherAventura([], true); }; pr.append(tr); } $("criacao").hidden = false; mostrarLista(); window.scrollTo(0, 0); return; }
     aventuraSolo = a; Mundo.sincronizar(a); if (a && Mundo.ativoNoModo()) Mundo.setMeta({ aventura: a }); $("aventura-solo").hidden = true; salvarPersonagem(); abrirMundo(jog); };
   $("av-ok").onclick = () => iniciar({ era: ERAS[ce].id, mundo: cm, camp: cc });
   $("av-sorte").onclick = async () => {                      // a IA escolhe uma das +75 missões e o vilão da campanha
@@ -5794,6 +5878,7 @@ function escolherAventura(jog = [], pre = false) {
     } finally { bt.disabled = false; bt.textContent = rot; }
   };
   $("av-ia").onclick = () => iniciar({ era: ERAS[ce].id, auto: true });
+  $("av-portoes").onclick = () => iniciar({ fixa: "portoes" });
   // ----- minha campanha (mesmas opções do modo Mestre) -----
   const M = id => $("av-m-" + id), mw = () => MUNDOS.find(w => w.id === M("mundo").value) || MUNDOS[0], mt = () => mw().c[Number(M("tipo").value)] || mw().c[0];
   if (!M("mundo").options.length) {
@@ -5830,6 +5915,7 @@ function escolherAventura(jog = [], pre = false) {
 async function abrirMundo(jog = []) {
   travarChat(true);
   if (aventuraSolo?.missao) mostrarCartaMissao(aventuraSolo);
+  if (aventuraSolo?.fixa) mostrarCartaFixa(aventuraSolo);
   addMsg("🌍 O Mestre está preparando o mundo…", "sistema");
   historico.push({ role: "user", parts: [{ text:
     "[INÍCIO DA AVENTURA — mensagem do aplicativo, não do jogador] " + (herdando ? "Um NOVO aventureiro chega à mesma região da campanha anterior: use o RESUMO DA CAMPANHA e o CEMITÉRIO DO MUNDO, mantenha o mundo e os fatos, e apresente a cena inicial dele sem repetir a narração antiga. " : aventuraSolo && (!aventuraSolo.auto || aventuraSolo.custom) ? "O mundo, a campanha e o estilo da edição já estão definidos no contexto: apresente o mundo e a premissa ao jogador SEM revelar segredos nem atos futuros. " : "Crie o mundo desta campanha (no estilo da edição indicada no contexto, se houver) e apresente-o ao jogador. ") +
@@ -8344,7 +8430,7 @@ function esperarCombateGrupo(args) {                    // jogador do grupo: esp
       COMBATE_MESA.esperando = null;
       addMsg("O tabuleiro do grupo não abriu a tempo: o combate segue aqui, só com você.", "sistema");
       executarCombateSolo(args).then(resolve, () => resolve({ resultado: "erro" }));
-    }, 30000);
+    }, 70000);                                              // dá tempo de o anfitrião ver a cutscene do vilão
     COMBATE_MESA.esperando = esp;
   });
 }
@@ -8369,8 +8455,13 @@ function marcarZumbis(args) {
 function executarCombate(args) {
   args = marcarZumbis(args || {});
   if (typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE)) return combateNaMesa(args || {});
-  if (args.grupo && combateEmGrupo()) return RODADA.E.host ? mcAbrirGrupo(args) : esperarCombateGrupo(args);
-  return executarCombateSolo(args || {});
+  const cs = cutsceneDoCombate(args);
+  if (args.grupo && combateEmGrupo()) {
+    if (RODADA.E.host) return (cs ? tocarCutscene(cs) : Promise.resolve()).then(() => mcAbrirGrupo(args));
+    if (cs) tocarCutscene(cs);                              // convidado: assiste enquanto o anfitrião abre o tabuleiro
+    return esperarCombateGrupo(args);
+  }
+  return cs ? tocarCutscene(cs).then(() => executarCombateSolo(args || {})) : executarCombateSolo(args || {});
 }
 async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa }) {
   fecharLoja();
@@ -10779,7 +10870,7 @@ sala.onmessage = ev => {
     salvarPersonagem();
   }
   else if (m.tipo === "intro" && salaAtiva && !MESTRE_HUMANO) {
-    MESA_IA.anfitriao = m.de || ""; aventuraSolo = m.aventura || null; if (aventuraSolo?.missao) mostrarCartaMissao(aventuraSolo); iniciarJogadorSala(m.texto, true); if (m.rodada && m.rodada.modo !== "off") RODADA.convidado(m.rodada); }
+    MESA_IA.anfitriao = m.de || ""; aventuraSolo = m.aventura || null; if (aventuraSolo?.missao) mostrarCartaMissao(aventuraSolo); if (aventuraSolo?.fixa) mostrarCartaFixa(aventuraSolo); iniciarJogadorSala(m.texto, true); if (m.rodada && m.rodada.modo !== "off") RODADA.convidado(m.rodada); }
 };
 addEventListener("pagehide", () => sala.postMessage({ tipo: "saiu", id: souMestreNaSala ? "mestre" : ficha.id }));
 
