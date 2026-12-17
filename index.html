@@ -139,6 +139,10 @@
   .fx-barra span { display: block; height: 100%; background: var(--latao); }
   .fx-aviso.alerta { border-color: #c0553f; }
   .fx-aviso { padding: 10px; border: 1px solid var(--latao); border-radius: 8px; background: var(--painel); }
+  .fx-modo { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; } .fx-tal { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; margin: 8px 0; }
+  .fx-talbt { text-align: left; display: flex; flex-direction: column; gap: 3px; background: var(--painel); color: inherit; border: 1px solid var(--latao); } .fx-talbt small { font-weight: normal; opacity: .85; } .fx-talbt.sel { outline: 3px solid var(--latao); background: rgba(216,176,74,.18); }
+  .fx-modo button.sel, .fx-talesc button.sel { outline: 2px solid var(--latao); background: rgba(216,176,74,.35); font-weight: bold; }
+  .fx-talesc { margin: 6px 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   #ficha-tela .acao { padding: 12px; background: var(--latao); color: #2a2010; font-weight: 700; font-size: 1.05rem; }
 
   /* ---------- Sala de espera e campanha do Mestre ---------- */
@@ -1862,7 +1866,7 @@ function aplicarXp(quantidade) {
   ficha.xpAtual += quantidade;
   const nivelNovo = nivelPorXp(ficha.xpAtual);
   let vidaGanha = 0;
-  while (ficha.nivel < nivelNovo) { ficha.nivel++; vidaGanha += vidaGanhaPorNivel(); }
+  while (ficha.nivel < nivelNovo) { ficha.nivel++; vidaGanha += vidaGanhaPorNivel() + TALENTO.vidaNivel(); }
   ficha.vidaMaxima += vidaGanha;
   ficha.vidaAtual += vidaGanha;                          // o jogador também recebe a vida nova
   ficha.bonusProficiencia = bonusProficienciaPorNivel(ficha.nivel);
@@ -4864,6 +4868,7 @@ const HABIL = (() => {
       if (prof && tem("talento")) { r.minDado = 10; r.notas.push("Talento Confiável"); }
       if (k === "sobrevivencia" && tem("inimigo_fav")) { r.modo = "vant"; r.notas.push("Inimigo Favorito (rastrear)"); }
     }
+    { const rb = RELIQ.bonusTeste(k, resist); if (rb) { r.bonus += rb.v; r.notas.push(rb.n); } }
     if (resist) {
       if (tem("aura_prot")) { r.bonus += Math.max(1, M("carisma")); r.notas.push("Aura de Proteção"); }
       const jaProf = (ficha.salvaguardas || []).includes(atr);
@@ -4903,7 +4908,8 @@ const HABIL = (() => {
   const furiaAtiva = () => emCb() && cb.furia && cb.furia.ate >= cb.rodada;
   const formaAtiva = () => emCb() && cb.forma && cb.forma.hp > 0;
   function nAtaques() { if (formaAtiva()) return 1; if (C() === "Guerreiro") return N() >= 20 ? 4 : N() >= 11 ? 3 : N() >= 5 ? 2 : 1; return tem("ataque_extra") ? 2 : 1; }
-  function movExtra() {
+  function movExtra() { return movClasse() + TALENTO.mov() + RELIQ.mov(); }
+  function movClasse() {
     const arm = (() => { try { return REGRAS.eqArmadura() || null; } catch (e) { return null; } })();
     if (tem("mov_rapido") && !(arm && arm.dexMax === 0)) return 2;
     if (tem("mov_sa") && !arm) return movMonge();
@@ -4913,6 +4919,7 @@ const HABIL = (() => {
     if (!cb) return; cb.ataquesRest = 0; cb.atacouTurno = false; cb.furtivoRod = -1; cb.matadorRod = -1;
     const x = movExtra(); if (x && !formaAtiva()) { cb.mov += x; cb.base = cb.mov; }
     if (cb.furia && cb.furia.ate < cb.rodada) { cb.furia = null; logCb("😤 Sua fúria termina."); }
+    try { RELIQ.inicioTurno(); } catch (e) {}
     if (tem("insp_superior") && cb.rodada === 1 && !est().insp && resta("inspiracao") <= 0) { est().insp = inspD(); logCb("🎵 Inspiração Superior: você recupera um dado de inspiração."); }
     if (tem("autoperfeicao") && cb.rodada === 1 && kiResta() < 4) { est().kiUsado = Math.max(0, kiMax() - 4); logCb("☯ Autoperfeição: você começa com 4 de ki."); }
   }
@@ -5092,7 +5099,7 @@ const HABIL = (() => {
         <h3>⚔ ${de ? `Nível ${para}: o que você ganhou` : `${esc(C())}: suas primeiras escolhas`}</h3>
         ${novas.length ? `<div class="habil-lista">${novas.map(h => `<div class="habil-item"><b>${h.nivel}º · ${esc(h.nome)}</b> <small>${usoTxt[h.uso]}${h.auto ? " · ✔ o jogo aplica" : ""}</small><div class="dica">${esc(h.desc)}</div></div>`).join("")}</div>` : ""}
         ${P.length ? `<h3>Escolha agora (regras do Livro do Jogador)</h3><p class="dica">Pendente: ${P.map(esc).join(", ")}.</p>${escolhasHtml()}` : ""}
-        ${asi ? `<p class="dica">📈 Você tem ${asi * 2} pontos de Aumento de Atributo para distribuir na ficha.</p>` : ""}
+        ${asi ? `<p class="dica">📈 Você tem ${asi * 2} pontos de Aumento de Atributo: na ficha, distribua nos atributos ou troque por um talento.</p>` : ""}
         ${magias ? `<p class="dica">✨ Seu nível de conjurador mudou: confira as magias novas e troque as que quiser.</p>` : ""}
         <div class="cena-bts">${magias ? `<button type="button" id="hb-magias" class="secundario">✨ Ver magias</button>` : ""}<button type="button" id="hb-depois" class="secundario">Escolher depois</button><button type="button" id="hb-ok">${P.length ? "💾 Salvar escolhas" : "Continuar"}</button></div></div>`;
       document.body.append(o);
@@ -5478,7 +5485,7 @@ async function mostrarLevelUp(r) {
   $("lv-emblema").textContent = ficha.nivel;
   const linhas = [`Nível ${r.nivelAnterior} → ${r.nivelNovo}`, `+${r.vidaGanha} de Vida Máxima (agora ${ficha.vidaMaxima})`];
   if (r.proficienciaMudou) linhas.push(`Bônus de proficiência agora é +${ficha.bonusProficiencia}`);
-  if (aumentosPendentes() > 0) linhas.push(`Você ganhou ${aumentosPendentes() * 2} pontos de Aumento de Atributo: distribua na ficha`);
+  if (aumentosPendentes() > 0) linhas.push(`Você ganhou ${aumentosPendentes() * 2} pontos de Aumento de Atributo: na ficha, use +2 em atributos ou troque por um talento`);
   $("lv-detalhes").replaceChildren(...linhas.map(t => Object.assign(document.createElement("li"), { textContent: t })));
   $("levelup").classList.add("ativo");
   $("lv-continuar").focus();
@@ -6203,27 +6210,28 @@ function renderFicha() {
   const per = k => mod(PERICIA_ATRIBUTO[k]) + (ficha.proficiencias.includes(k) ? prof : 0);
   const caixa = (rot, v) => `<div class="fx-caixa"><b>${esc(v)}</b><small>${rot}</small></div>`;
   const attrs = ATR.map(k => `<div class="fx-attr ${edicao?.delta[k] ? "muda" : ""}"><small>${NOMES_ATRIBUTOS[k]}</small><b>${valorEd(k)}</b><small>${sinal(mod(k))}</small>` +
-    (edicao ? `<div class="ctrl"><button data-k="${k}" data-d="-1" ${edicao.delta[k] <= 0 ? "disabled" : ""} aria-label="Diminuir ${NOMES_ATRIBUTOS[k]}">−</button><button data-k="${k}" data-d="1" ${restantesEd() <= 0 || valorEd(k) >= 20 ? "disabled" : ""} aria-label="Aumentar ${NOMES_ATRIBUTOS[k]}">+</button></div>` : "") + `</div>`).join("");
+    (edicao && edicao.modo !== "tal" ? `<div class="ctrl"><button data-k="${k}" data-d="-1" ${edicao.delta[k] <= 0 ? "disabled" : ""} aria-label="Diminuir ${NOMES_ATRIBUTOS[k]}">−</button><button data-k="${k}" data-d="1" ${restantesEd() <= 0 || valorEd(k) >= 20 ? "disabled" : ""} aria-label="Aumentar ${NOMES_ATRIBUTOS[k]}">+</button></div>` : "") + `</div>`).join("");
   const salv = ATR.map(k => { const p = ficha.salvaguardas.includes(k); return `<div class="${p ? "prof" : ""}"><span>${p ? "● " : "○ "}${NOMES_ATRIBUTOS[k]}</span><span>${sinal(mod(k) + (p ? prof : 0))}</span></div>`; }).join("");
   const peri = Object.entries(ROTULOS_PERICIAS).map(([k, r]) => { const p = ficha.proficiencias.includes(k); return `<div class="${p ? "prof" : ""}"><span>${p ? "● " : "○ "}${r} <small>(${ABREV_ATRIBUTO[PERICIA_ATRIBUTO[k]]})</small></span><span>${sinal(per(k))}</span></div>`; }).join("");
-  const aviso = edicao ? `<div class="fx-aviso"><b>Aumento de Atributo!</b> Distribua ${edicao.pontos} pontos (+2 em um atributo ou +1 em dois; máximo 20). Restam <b>${restantesEd()}</b>.${modDe(valorEd("constituicao")) > modDe(ficha.atributos.constituicao) ? ` Sua Vida Máxima sobe ${(modDe(valorEd("constituicao")) - modDe(ficha.atributos.constituicao)) * ficha.nivel}.` : ""}</div>` : "";
+  const aviso = edicao?.modo === "tal" ? TALENTO.topo(edicao) + TALENTO.lista(edicao) : edicao ? TALENTO.topo(edicao) + `<div class="fx-aviso"><b>Aumento de Atributo!</b> (ou troque por um talento) Distribua ${edicao.pontos} pontos (+2 em um atributo ou +1 em dois; máximo 20). Restam <b>${restantesEd()}</b>.${modDe(valorEd("constituicao")) > modDe(ficha.atributos.constituicao) ? ` Sua Vida Máxima sobe ${(modDe(valorEd("constituicao")) - modDe(ficha.atributos.constituicao)) * ficha.nivel}.` : ""}</div>` : "";
   $("ficha-conteudo").innerHTML = `<div class="fx-topo"><button type="button" class="fx-av-bt" data-av="1" title="Editar foto do personagem"><img id="fx-av" class="av-med" src="${ficha.avatar}" alt="Avatar"><span>✏️ Editar</span></button><h2>${esc(ficha.nome)}</h2></div><div class="linha-botoes"><button type="button" class="secundario" data-fundo="abrir" title="O Gemini pinta uma cena da história do personagem para o fundo do chat">🎨 Fundo da história</button></div>
     <div class="fx-sub">${[ficha.raca && ficha.raca + (ficha.subraca ? " " + ficha.subraca : ""), `${ficha.classe} ${ficha.nivel}`, ficha.antecedente, ficha.alinhamento].filter(Boolean).map(esc).join(" · ")}</div>${aviso}
-    <div class="fx-caixas">${caixa("CA", ca)}${caixa("Iniciativa", sinal(mod("destreza")))}${caixa("Deslocamento", R ? kgTxt(Math.max(0, R.desl - cargaEstado().pen)) + " m" + (cargaEstado().pen ? " ⚠" : "") : "—")}${caixa("Vida", ficha.vidaAtual + "/" + ficha.vidaMaxima)}${caixa("Dado de Vida", ficha.nivel + "d" + ficha.dadoVida)}${caixa("Proficiência", "+" + prof)}${caixa("Percepção passiva", 10 + per("percepcao"))}</div>
+    <div class="fx-caixas">${caixa("CA", ca)}${caixa("Iniciativa", sinal(mod("destreza")))}${caixa("Deslocamento", R ? kgTxt(Math.max(0, R.desl + (TALENTO.mov() + RELIQ.mov()) * 1.5 - cargaEstado().pen)) + " m" + (cargaEstado().pen ? " ⚠" : "") : "—")}${caixa("Vida", ficha.vidaAtual + "/" + ficha.vidaMaxima)}${caixa("Dado de Vida", ficha.nivel + "d" + ficha.dadoVida)}${caixa("Proficiência", "+" + prof)}${caixa("Percepção passiva", 10 + per("percepcao"))}</div>
     <div><h3>Atributos</h3><div class="fx-attrs">${attrs}</div></div>
     <div><h3>Testes de resistência</h3><div class="fx-lista">${salv}</div></div>
     <div><h3>Perícias</h3><div class="fx-lista">${peri}</div></div>
     ${edicao ? "" : bolsaHtml()}
     ${resumoCampanha && !edicao ? `<div><h3>Resumo da campanha</h3><div class="fx-tracos" style="white-space:pre-wrap">${esc(resumoCampanha)}</div></div>` : ""}
     ${ficha.historia ? `<div><h3>História</h3><div class="fx-tracos" style="white-space:pre-wrap">${esc(ficha.historia)}</div></div>` : ""}
+    ${edicao ? "" : TALENTO.fichaHtml()}${!edicao && RELIQ.ativas().length ? `<div class="fx-tracos"><b>✨ Relíquias em sintonia (até 3):</b><br>${RELIQ.ativas().map(r => `<b>${esc(r.nome)}</b> — ${esc(r.desc)}`).join("<br>")}</div>` : ""}
     ${R ? `<div class="fx-tracos"><b>Traços de ${esc(ficha.raca)}:</b> ${esc(R.tracos)}</div>` : ""}
-    <button class="acao" id="fx-fechar" ${edicao ? "disabled" : ""}>${edicao ? "Confirmar aumentos" : "Fechar"}</button>`;
-  if (edicao) $("fx-fechar").disabled = restantesEd() > 0;
+    <button class="acao" id="fx-fechar" ${edicao ? "disabled" : ""}>${edicao ? (edicao.modo === "tal" ? "Confirmar talento" : "Confirmar aumentos") : "Fechar"}</button>`;
+  if (edicao) $("fx-fechar").disabled = edicao.modo === "tal" ? !TALENTO.valido(edicao) : restantesEd() > 0;
 }
 
 function abrirFicha(aumento = false) {
   const pend = aumentosPendentes();
-  edicao = aumento && pend > 0 ? { pontos: pend * 2, delta: Object.fromEntries(ATR.map(k => [k, 0])) } : null;
+  edicao = aumento && pend > 0 ? { pontos: pend * 2, delta: Object.fromEntries(ATR.map(k => [k, 0])), modo: "atr", opt: {} } : null;
   renderFicha();
   $("ficha-tela").hidden = false;
   $("ficha-tela").scrollTop = 0;
@@ -6258,12 +6266,23 @@ $("ficha-conteudo").addEventListener("click", async e => {
     else if (a === "del" && it) inv.splice(inv.indexOf(it), 1);
     mostrarFicha(); renderFicha(); return;
   }
+  if (edicao && b.dataset.modo) { edicao.modo = b.dataset.modo; edicao.delta = Object.fromEntries(ATR.map(k => [k, 0])); edicao.tal = null; edicao.opt = {}; renderFicha(); return; }
+  if (edicao && b.dataset.tal) { edicao.tal = b.dataset.tal; edicao.opt = {}; renderFicha(); return; }
+  if (edicao && b.dataset.talAtr) { edicao.opt.atr = b.dataset.talAtr; renderFicha(); return; }
+  if (edicao && b.dataset.talPer) { const p = (edicao.opt.per ||= []), k = b.dataset.talPer, i = p.indexOf(k); if (i >= 0) p.splice(i, 1); else if (p.length < 3) p.push(k); renderFicha(); return; }
   if (b.dataset.k && edicao) {                          // + / − em um atributo
     const k = b.dataset.k, d = Number(b.dataset.d);
     if (d > 0 && (restantesEd() <= 0 || valorEd(k) >= 20)) return;
     if (d < 0 && edicao.delta[k] <= 0) return;
     edicao.delta[k] += d; renderFicha();
   } else if (b.id === "fx-fechar") {
+    if (edicao?.modo === "tal") {                       // confirma o talento (gasta 1 aumento)
+      if (!TALENTO.valido(edicao)) return;
+      const txt = TALENTO.aplicar(edicao); mostrarFicha(); enviarFichaAoMestre(); try { salvarPersonagem(); } catch (e) {}
+      addMsg(`🎖 Talento escolhido: ${txt}`, "sistema"); try { notasParaIA.push(`[APLICATIVO: ${ficha.nome} escolheu o talento ${txt}. Talentos do personagem: ${TALENTO.resumoIA()}.]`); } catch (e) {}
+      if (aumentosPendentes() > 0) { edicao = { pontos: aumentosPendentes() * 2, delta: Object.fromEntries(ATR.map(k => [k, 0])), modo: "atr", opt: {} }; renderFicha(); return; }
+      edicao = null; $("ficha-tela").hidden = true; fecharFicha?.(); return;
+    }
     if (edicao) {                                       // confirma os aumentos
       if (restantesEd() > 0) return;
       const conAntes = modDe(ficha.atributos.constituicao), mudou = [];
@@ -6524,7 +6543,7 @@ function enviarFichaAoMestre() {
   if (!MESTRE_HUMANO && !(typeof mc !== "undefined" && mc?.grupo && !mc.mestre)) return;
   canal.postMessage({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "ficha", ficha: { nome: ficha.nome, classe: ficha.classe, nivel: ficha.nivel,
     xpAtual: ficha.xpAtual, vidaAtual: ficha.vidaAtual, vidaMaxima: ficha.vidaMaxima, arma: REGRAS.eqArma()?.nome || "", esc: REGRAS.eqEscudo() ? 1 : 0,
-    ca: caBase(), ini: ficha.modificadores.destreza, furt: 10 + bonusPericia("furtividade"), mov: Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5), av: ficha.avatar || "" } });
+    ca: caBase(), ini: ficha.modificadores.destreza + TALENTO.ini() + RELIQ.ini(), furt: 10 + bonusPericia("furtividade"), mov: Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5), av: ficha.avatar || "" } });
 }
 let filaTestes = Promise.resolve();
 canal.addEventListener("message", async ev => {
@@ -7112,6 +7131,113 @@ const CHIBI = (() => {
 })();
 
 /* =====================================================================
+   TALENTOS (regra do D&D 5e): nos níveis de Aumento de Atributo o jogador escolhe +2 em atributos OU um talento.
+   Talentos com nomes e textos próprios; o jogo aplica o efeito de cada um.
+   ===================================================================== */
+const TALENTO = (() => {
+  const L = [
+    { id: "robusto", nome: "Robusto", ic: "🛡", desc: "+2 de Vida Máxima por nível: agora, para todos os níveis que você já tem, e em cada nível novo." },
+    { id: "alerta", nome: "Sempre Alerta", ic: "⚡", desc: "+5 na iniciativa: você costuma agir antes dos inimigos." },
+    { id: "ligeiro", nome: "Pés Ligeiros", ic: "👟", desc: "+3 m de deslocamento (1 quadrado a mais por turno no tabuleiro)." },
+    { id: "pericias", nome: "Treino Versátil", ic: "🎓", desc: "Proficiência em 3 perícias à sua escolha.", esc: "pericias" },
+    { id: "resistente", nome: "Resistência Treinada", ic: "🧱", desc: "+1 em um atributo à sua escolha e proficiência no teste de resistência dele.", esc: "atr" },
+    { id: "estudioso", nome: "Estudioso de Monstros", ic: "📚", desc: "A CD para identificar criaturas cai 5: as cartilhas do Codex abrem com muito mais facilidade." }];
+  const tem = id => !!(ficha && Array.isArray(ficha.talentos) && ficha.talentos.includes(id));
+  const ini = () => tem("alerta") ? 5 : 0;
+  const mov = () => tem("ligeiro") ? 2 : 0;                 // em quadrados de 1,5 m
+  const vidaNivel = () => tem("robusto") ? 2 : 0;
+  const cdConhec = () => tem("estudioso") ? -5 : 0;
+  const perLivres = () => Object.keys(ROTULOS_PERICIAS).filter(k => !(ficha.proficiencias || []).includes(k));
+  function valido(ed) {
+    const t = L.find(x => x.id === ed.tal); if (!t || tem(t.id)) return false;
+    if (t.esc === "atr") return !!ed.opt.atr && (ficha.atributos[ed.opt.atr] || 10) < 20;
+    if (t.esc === "pericias") return (ed.opt.per || []).length === Math.min(3, perLivres().length);
+    return true;
+  }
+  const topo = ed => `<div class="fx-modo"><button type="button" data-modo="atr" class="secundario${ed.modo === "tal" ? "" : " sel"}">📈 +2 em atributos</button><button type="button" data-modo="tal" class="secundario${ed.modo === "tal" ? " sel" : ""}">🎖 Escolher um talento</button></div>`;
+  function lista(ed) {
+    const t = L.find(x => x.id === ed.tal);
+    let sub = "";
+    if (t?.esc === "atr") sub = `<div class="fx-talesc"><small>Qual atributo?</small> ${ATR.map(k => `<button type="button" data-tal-atr="${k}" class="secundario${ed.opt.atr === k ? " sel" : ""}" ${(ficha.atributos[k] || 10) >= 20 ? "disabled" : ""}>${NOMES_ATRIBUTOS[k]} ${ficha.atributos[k]}${(ficha.salvaguardas || []).includes(k) ? " (já proficiente)" : ""}</button>`).join(" ")}</div>`;
+    if (t?.esc === "pericias") { const p = ed.opt.per || [], n = Math.min(3, perLivres().length);
+      sub = `<div class="fx-talesc"><small>Escolha ${n} perícias (${p.length}/${n}):</small> ${perLivres().map(k => `<button type="button" data-tal-per="${k}" class="secundario${p.includes(k) ? " sel" : ""}">${ROTULOS_PERICIAS[k]}</button>`).join(" ")}</div>`; }
+    return `<div class="fx-aviso"><b>Talento!</b> Em vez dos 2 pontos de atributo, escolha um talento. Ele vale para sempre e o jogo aplica o efeito sozinho.${aumentosPendentes() > 1 ? ` Você tem ${aumentosPendentes()} aumentos: este talento gasta 1.` : ""}</div>
+      <div class="fx-tal">${L.map(x => `<button type="button" data-tal="${x.id}" class="fx-talbt ${ed.tal === x.id ? "sel" : ""}" ${tem(x.id) ? "disabled" : ""}><b>${x.ic} ${x.nome}</b>${tem(x.id) ? " <small>(você já tem)</small>" : ""}<small>${x.desc}</small></button>`).join("")}</div>${sub}`;
+  }
+  function aplicar(ed) {
+    const t = L.find(x => x.id === ed.tal); if (!t) return "";
+    (ficha.talentos ||= []).push(t.id); let txt = t.nome;
+    if (t.id === "robusto") { const v = 2 * ficha.nivel; ficha.vidaMaxima += v; ficha.vidaAtual += v; txt += ` (Vida Máxima +${v})`; }
+    if (t.id === "pericias") { for (const k of ed.opt.per || []) if (!ficha.proficiencias.includes(k)) ficha.proficiencias.push(k); txt += `: ${(ed.opt.per || []).map(k => ROTULOS_PERICIAS[k]).join(", ")}`; }
+    if (t.id === "resistente") {
+      const k = ed.opt.atr, conAntes = modDe(ficha.atributos.constituicao);
+      ficha.atributos[k] = Math.min(20, (ficha.atributos[k] || 10) + 1); (ficha.salvaguardas ||= []); if (!ficha.salvaguardas.includes(k)) ficha.salvaguardas.push(k);
+      ficha.modificadores = Object.fromEntries(ATR.map(a => [a, modDe(ficha.atributos[a])]));
+      const extra = (ficha.modificadores.constituicao - conAntes) * ficha.nivel; if (extra) { ficha.vidaMaxima += extra; ficha.vidaAtual += extra; }
+      txt += `: ${NOMES_ATRIBUTOS[k]} +1 e proficiência no teste de resistência`;
+    }
+    ficha.aumentosUsados = (ficha.aumentosUsados || 0) + 1;
+    return txt;
+  }
+  const fichaHtml = () => (ficha.talentos || []).length ? `<div class="fx-tracos"><b>Talentos:</b> ${(ficha.talentos || []).map(id => { const t = L.find(x => x.id === id); return t ? `${t.ic} <b>${esc(t.nome)}</b> — ${esc(t.desc)}` : ""; }).filter(Boolean).join("<br>")}</div>` : "";
+  const resumoIA = () => (ficha.talentos || []).map(id => L.find(x => x.id === id)?.nome).filter(Boolean).join(", ");
+  return { L, tem, ini, mov, vidaNivel, cdConhec, valido, topo, lista, aplicar, fichaHtml, resumoIA };
+})();
+
+/* ---------- RELÍQUIAS: itens raros que caem dos inimigos; até 3 na bolsa ficam em sintonia e o jogo aplica o efeito ---------- */
+const RELIQ = (() => {
+  const L = [
+    { id: "vigilia", nome: "Amuleto da Vigília", vv: 120, desc: "+2 na iniciativa." },
+    { id: "fivela", nome: "Fivela do Andarilho", vv: 120, desc: "+1,5 m de deslocamento no combate." },
+    { id: "musgo", nome: "Pedra-coração de musgo", vv: 180, desc: "No início do seu turno, se estiver com menos da metade da vida, recupera 1 PV." },
+    { id: "casco", nome: "Broche de casco de tartaruga", vv: 250, desc: "+1 na CA." },
+    { id: "dente", nome: "Dente do caçador", vv: 150, desc: "Seu primeiro acerto em cada luta causa +1d4 de dano." },
+    { id: "moeda", nome: "Moeda rachada da sorte", vv: 200, desc: "+1 em todos os testes de resistência." },
+    { id: "vidro", nome: "Olho de vidro do vigia", vv: 100, desc: "+2 em testes de Percepção." }];
+  const porNome = Object.fromEntries(L.map(r => [norm(r.nome), r]));
+  function ativas() {                                      // sintonia: as 3 primeiras relíquias diferentes da bolsa
+    const v = []; for (const i of (typeof ficha !== "undefined" && ficha?.inventario) || []) { const r = porNome[norm(i.nome)]; if (r && i.qtd > 0 && !v.includes(r)) v.push(r); if (v.length >= 3) break; }
+    return v;
+  }
+  const tem = id => ativas().some(r => r.id === id);
+  const ini = () => tem("vigilia") ? 2 : 0;
+  const mov = () => tem("fivela") ? 1 : 0;
+  const ca = () => tem("casco") ? 1 : 0;
+  function bonusTeste(k, resist) {
+    if (resist && tem("moeda")) return { v: 1, n: "Moeda rachada da sorte" };
+    if (!resist && k === "percepcao" && tem("vidro")) return { v: 2, n: "Olho de vidro do vigia" };
+    return null;
+  }
+  function inicioTurno() {
+    if (!tem("musgo") || !(ficha.vidaAtual > 0) || ficha.vidaAtual >= ficha.vidaMaxima / 2) return;
+    aplicarVida({ variacao: 1, motivo: "Pedra-coração de musgo" }); try { if (cb?.ents?.[0]) cb.ents[0].hp = ficha.vidaAtual; logCb("🌿 A Pedra-coração de musgo pulsa: +1 PV."); } catch (e) {}
+  }
+  function aposAcerto(dano) {
+    if (!dano || !tem("dente") || typeof cb === "undefined" || !cb || cb.denteUsado) return 0;
+    cb.denteUsado = true; const x = 1 + Math.floor(Math.random() * 4); try { logCb(`🦷 Dente do caçador: +${x} de dano no primeiro acerto da luta.`); } catch (e) {} return x;
+  }
+  const sortear = () => { const tenho = new Set(ativas().map(r => r.id)), l = L.filter(r => !tenho.has(r.id)); return (l.length ? l : L)[Math.floor(Math.random() * (l.length || L.length))]; };
+  return { L, porNome, ativas, tem, ini, mov, ca, bonusTeste, inicioTurno, aposAcerto, sortear };
+})();
+
+/* ---------- Venda de materiais e tesouros de criaturas nas lojas ---------- */
+const VENDA_MAT = (() => {
+  const valor = i => i.vv || RELIQ.porNome[norm(i.nome)]?.vv || 0;
+  const lista = () => (ficha.inventario || []).filter(i => i.qtd > 0 && valor(i) > 0);
+  function html() {
+    const l = lista(); if (!l.length) return `<h3>💰 Vender materiais de criaturas</h3><div class="fx-tracos">Peles, presas, escamas, componentes, tesouros e relíquias que você tirar dos inimigos podem ser vendidos aqui.</div>`;
+    return `<h3>💰 Vender materiais de criaturas</h3><div class="fx-itens">${l.map(i => `<div class="fx-item"><div><b>${esc(i.nome)}</b> <small>×${i.qtd} · ${valor(i)} po cada${RELIQ.porNome[norm(i.nome)] ? " · ✨ relíquia" : ""}</small></div><div class="fx-itbtn"><button data-vende-mat="${ficha.inventario.indexOf(i)}" data-um="1" class="secundario">Vender 1 (${valor(i)} po)</button>${i.qtd > 1 ? `<button data-vende-mat="${ficha.inventario.indexOf(i)}">Vender tudo (${valor(i) * i.qtd} po)</button>` : ""}</div></div>`).join("")}</div>`;
+  }
+  function vender(idx, um) {
+    const i = ficha.inventario[Number(idx)]; if (!i) return; const v = valor(i); if (!v) return;
+    const n = um ? 1 : i.qtd; i.qtd -= n; if (i.qtd <= 0) ficha.inventario = ficha.inventario.filter(q => q !== i);
+    ECO.darOuro(v * n); addMsg(`💰 Vendeu ${n}× ${i.nome} por ${v * n} po.`, "sistema");
+    try { mostrarFicha(); salvarPersonagem(); } catch (e) {}
+  }
+  return { valor, html, vender };
+})();
+
+/* =====================================================================
    SAQUE NO CHÃO: depois da vitória os itens dos inimigos caem onde eles morreram; toque para pegar.
    ===================================================================== */
 const SAQUE_CB = (() => {
@@ -7130,6 +7256,8 @@ const SAQUE_CB = (() => {
     racao: `<path d="M5 18 Q5 9 16 9 Q27 9 27 18 Q27 24 16 24 Q5 24 5 18Z" fill="#d8a05a" ${S}/><path d="M11 13 l2 4 M16 12 l2 4 M21 13 l2 4" stroke="#8a5a2a" stroke-width="2"/>`,
     gema: `<path d="M8 12 L12 6 H20 L24 12 L16 27Z" fill="#7ac8ff" ${S}/><path d="M8 12 H24 M12 6 L16 12 L20 6 M16 12 V27" stroke="#3a7ab0" stroke-width="1.3" fill="none"/>`,
     pena: `<path d="M24 4 Q6 8 8 26 Q22 22 24 4Z" fill="#c8a86a" ${S}/><path d="M8 26 L22 7" stroke="#6a4a2a" stroke-width="1.8"/>`,
+    reliquia: `<circle cx="16" cy="9" r="5" fill="none" stroke="#d8b04a" stroke-width="2.5"/><path d="M16 14 L24 20 L16 30 L8 20Z" fill="#b07ad8" ${S}/><path d="M8 20 H24 M16 14 V30" stroke="#6a3a90" stroke-width="1.3"/><circle cx="21" cy="18" r="1.4" fill="#fff"/>`,
+    tesouro: `<path d="M9 6 H23 Q23 16 16 18 Q9 16 9 6Z" fill="#f2c94a" ${S}/><path d="M16 18 V25" stroke="${CT}" stroke-width="3"/><rect x="10" y="25" width="12" height="4" rx="1" fill="#d8a83a" ${S}/><circle cx="16" cy="11" r="2.2" fill="#c8342a"/>`,
     erva: `<path d="M16 28 V14" stroke="#3a6a2a" stroke-width="3"/><path d="M16 16 Q6 14 6 6 Q14 6 16 14 Q18 6 26 6 Q26 14 16 16Z" fill="#5aa03a" ${S}/>`,
   };
   const icone = (k, px = 26) => `<svg viewBox="0 0 32 32" width="${px}" height="${px}" aria-hidden="true">${ICONE[k] || ICONE.carta}</svg>`;
@@ -7150,16 +7278,42 @@ const SAQUE_CB = (() => {
     bau: [["Moeda de ouro", "moedas", 1, "moedas", 0.01, ""], ["Gema", "gema", 0.6, 1, 0.01, ""]],
   };
   const d = (n, l) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * l); return t; };
-  function quantos(q, e) { if (q === "moedas") return d(2, 6) * Math.max(1, Math.ceil((e.max || 7) / 20)); const m = String(q).match(/(\d+)d(\d+)/); return m ? d(+m[1], +m[2]) : Number(q) || 1; }
+  // ND da criatura: do bestiário; sem ficha, estimado pela vida
+  const ndE = e => { const n = e.cat ? ndDe(e.cat) : 0; return n || Math.max(0.125, Math.round((e.max || 7) / 16 * 4) / 4); };
+  const moedasND = nd => nd < 0.5 ? d(1, 6) : nd < 1 ? d(2, 6) : nd <= 4 ? d(4, 6) + Math.round(nd * 3) : nd <= 10 ? d(6, 6) * 3 : d(8, 6) * 10;
+  // valor de venda (po) por família de material; sobe com o ND
+  const VALOR_IC = { pele: 2, presa: 1, escama: 3, seda: 2, gosma: 3, pena: 1, erva: 2, gema: 10, osso: 0.3 };
+  const multND = nd => nd < 1 ? 1 : 1 + nd * 1.4;
+  // materiais de encomenda do ferreiro e do alquimista: caem das criaturas que combinam
+  const REC_MAT = [
+    [/troll/, "Frasco de sangue de troll", "gosma", 40], [/salamandra|magma|lava/, "Escama de salamandra", "escama", 30],
+    [/fada|duende|sprite|driade|pixie/, "Saquinho de pó de fada", "erva", 50], [/arvore|ent\b|treant|anciao da mata|casca/, "Casca de árvore-anciã", "erva", 30],
+    [/urso/, "Garra de urso das cavernas", "presa", 45], [/grifo/, "Pena de grifo", "pena", 80], [/wyvern|serpe/, "Escamas de wyvern", "escama", 60],
+    [/elemental do fogo|fogo|brasa|chama/, "Sais de fogo", "gema", 80], [/gelo|neve|frio|congel|yeti/, "Sais de gelo", "gema", 80],
+    [/espectro|sombra|vazio|vacuo|aparicao|fantasma/, "Sais do vácuo", "gosma", 100], [/lich|vampiro|necromant|draugr|carniçal|carnical|wight/, "Pedra da alma cheia", "gema", 150],
+    [/golem de ferro|meteor|estrela/, "Minério de ferro-estrela", "gema", 50], [/bruxa|pantano|lodo|charco/, "Raiz de canis", "erva", 200],
+    [/sanguessuga|planta|vinha|raiz/, "Raiz-de-sangue fresca", "erva", 45]];
+  const TESOUROS = ["Anel de prata com pedra-da-lua", "Cálice de estanho gravado", "Broche de âmbar", "Colar de contas de jade", "Estatueta de marfim", "Pente com filete de ouro", "Taça de prata lavrada", "Medalhão com retrato pintado", "Caixinha de rapé esmaltada", "Brinco de granada"];
+  const tesouro = nd => { const v = nd < 1 ? 10 : nd <= 4 ? 25 : nd <= 10 ? 75 : nd <= 16 ? 250 : 750; return { nome: TESOUROS[Math.floor(Math.random() * TESOUROS.length)], icone: "tesouro", qtd: 1, peso: 0.2, vv: v, nota: `Tesouro: vale ${v} po em qualquer loja.` }; };
+  function quantos(q, e) { if (q === "moedas") return moedasND(ndE(e)); const m = String(q).match(/(\d+)d(\d+)/); return m ? d(+m[1], +m[2]) : Number(q) || 1; }
   function sortear(e) {
     const [k] = ARTE_MON.plano(e.arte || e.real || e.nome, e.tipo || inferirTipo(e.nome)), tab = TAB[k] || H, base = String(e.cat?.nome || e.nome || "criatura").replace(/\s*\(.*$/, "").slice(0, 28);
     const sai = tab.filter(t => Math.random() < t[2]).map(t => ({ nome: t[0].replace("{N}", base.toLowerCase()), icone: t[1], qtd: quantos(t[3], e), peso: t[4], nota: t[5].replace("{N}", base.toLowerCase()) }));
+    const nd = ndE(e), txt = norm(`${e.cat?.nome || ""} ${e.nome || ""} ${e.real || ""} ${e.tipo || ""}`);
+    for (const it of sai) { const b = VALOR_IC[it.icone]; if (b && !/^Moeda/.test(it.nome)) { it.vv = Math.max(1, Math.round(b * multND(nd))); it.nota = `${it.nota ? it.nota + " " : ""}Material de criatura: vale ${it.vv} po no ferreiro, alquimista ou comerciante.`; } }
+    const rm = REC_MAT.find(r => r[0].test(txt));
+    if (rm && (e.chefe || Math.random() < 0.35)) sai.push({ nome: rm[1], icone: rm[2], qtd: 1, peso: 0.2, vv: rm[3], nota: `Material de encomenda: entregue ao ferreiro ou alquimista para liberar uma receita, ou venda por ${rm[3]} po.` });
+    if (e.chefe) { sai.push({ nome: "Moeda de ouro", icone: "moedas", qtd: moedasND(nd) * 2 + 10, peso: 0.01, nota: "" }); sai.push(tesouro(nd)); }
+    else if (nd >= 2 && /goblin|orc|humano|vampiro/.test(k) && Math.random() < 0.25) sai.push(tesouro(nd));
+    if (Math.random() < (e.chefe ? 0.3 : Math.min(0.15, 0.02 + nd * 0.01))) { const r = RELIQ.sortear(); sai.push({ nome: r.nome, icone: "reliquia", qtd: 1, peso: 0.1, vv: r.vv, reliq: true, nota: `Relíquia: ${r.desc} Até 3 relíquias na bolsa ficam em sintonia.` }); }
     return { sai, primeiro: tab[0] && { nome: tab[0][0].replace("{N}", base.toLowerCase()), icone: tab[0][1], qtd: quantos(tab[0][3], e), peso: tab[0][4], nota: tab[0][5].replace("{N}", base.toLowerCase()) } };
   }
   function iniciar() {                                     // devolve false se nada caiu (o combate fecha como antes)
     if (!cb || cb.mesa || cb.mina) return false;
     const mortos = cb.ents.slice(1).filter(e => e.hp <= 0 && !e.aliado), saque = new Map();
     let primeiro = null;
+    const forte = mortos.reduce((a, b) => (b.max || 0) > (a?.max || 0) ? b : a, null), media = mortos.reduce((t, e) => t + (e.max || 0), 0) / Math.max(1, mortos.length);
+    for (const e of mortos) e.chefe = !!e.retrato || (mortos.length >= 3 && e === forte && (forte.max || 0) >= media * 1.8);
     for (const e of mortos) {
       const r = sortear(e); primeiro ||= r.primeiro;
       if (r.sai.length) saque.set(`${e.x},${e.y}`, [...(saque.get(`${e.x},${e.y}`) || []), ...r.sai]);
@@ -7176,6 +7330,8 @@ const SAQUE_CB = (() => {
     $("cb-pegar-tudo").onclick = () => { for (const k of [...cb.saque.keys()]) pegar(k, true); renderCb(); };
     $("cb-sair-saque").onclick = sair;
     logCb("🏆 Vitória! Itens caíram no chão: toque neles para pegar.");
+    if (mortos.some(e => e.chefe)) logCb("👑 O líder do grupo carregava uma bolsa mais pesada e um tesouro.");
+    if ([...saque.values()].flat().some(i => i.reliq)) logCb("✨ Algo raro brilha entre os restos: uma relíquia!");
     renderCb();
     return true;
   }
@@ -7188,6 +7344,7 @@ const SAQUE_CB = (() => {
       const r = aplicarInventario({ nome: it.nome, quantidade: it.qtd, peso_kg: it.peso, descricao: it.nota });
       if (r?.erro) { addMsg(`🎒 ${it.nome}: ${r.erro}`, "sistema"); continue; }
       cb.pegos.push(`${it.nome} x${it.qtd}`);
+      if (it.vv) { const q = (ficha.inventario || []).find(i => norm(i.nome) === norm(it.nome)); if (q) q.vv = Math.max(q.vv || 0, it.vv); }
     }
     addMsg(`🎒 Pegou: ${l.map(i => `${i.nome} ×${i.qtd}`).join(", ")}`, "sistema");
     try { mostrarFicha(); salvarPersonagem?.(); } catch (e) {}
@@ -9002,7 +9159,7 @@ $("cb-estilo").addEventListener("click", () => { CHIBI.alternar(); $("cb-estilo"
 $("cb-comecar").addEventListener("click", async () => {
   if (!cb?.ativo || cb.comecou) return;
   cb.comecou = true; $("cb-comecar").hidden = true;
-  const md = ficha.modificadores.destreza, rI = (await rolarD(20, `Iniciativa: role o d20 (Destreza ${md >= 0 ? "+" : ""}${md})`))[0];
+  const md = ficha.modificadores.destreza + TALENTO.ini() + RELIQ.ini(), rI = (await rolarD(20, `Iniciativa: role o d20 (bônus ${md >= 0 ? "+" : ""}${md})`))[0];
   $("resultado").textContent = `${rI} ${md >= 0 ? "+" : ""}${md} = ${rI + md}`; await esperar(1300); fecharDado();
   cb.ents.forEach((e, k) => e.init = k === 0 ? rI + md + 0.5 : dadoCb(20));   // empate: o jogador age primeiro
   cb.ordem = [...cb.ents].sort((a, b) => b.init - a.init); cb.i = -1; cb.rodada = 0;
@@ -9018,7 +9175,7 @@ async function resolverAtaqueJogador(P, alvo, at) {     // resolve o ataque do j
     const mag = efAtivos("armaMag").length ? 1 : 0, extra = [marcaBonus(alvo), ...extrasH, encDanoExtra(at.arma)].filter(Boolean);
     HABIL.consumirAtaque(); cb.rolando = true; let dano = 0;
     try { if (at.usaMun) REGRAS.gastaMun(at.arma); const nLog = cb.log.length; dano = await ataqueCb(P, alvo, at.bonus + mag, mag ? HABIL.somaMod(at.dano, 1) : at.dano, "Você", nomeCb(alvo), true, { jog: true, modo, danoExtra: extra }); cb.vantProx = false; alvo.caido = false;
-      dano += HABIL.aposAtaque(alvo, dano, cb.log.slice(nLog).some(l => /CRÍTICO!/.test(l))) || 0;
+      dano += HABIL.aposAtaque(alvo, dano, cb.log.slice(nLog).some(l => /CRÍTICO!/.test(l))) || 0; dano += RELIQ.aposAcerto(dano);
       try { if (dano && alvo.hp - dano > 0) encAposAcerto(at.arma, alvo, dano, logCb); else if (dano && at.arma?.item?.enc === "vida") encAposAcerto(at.arma, null, dano, logCb); } catch (e) {}
       if (cb.ataquesRest > 0 || cb.golpesBonus > 0) logCb(`⚔ Ainda pode atacar ${cb.ataquesRest + (cb.golpesBonus || 0)} vez(es) neste turno.`); }
     finally { cb.rolando = false; }
@@ -9362,6 +9519,7 @@ Escudo|E|2|0|0|0|3|10`.split("\n").map(l => { const p = l.split("|"); return { n
     else v = 10 + d + (ficha.classe === "Bárbaro" ? mod("constituicao") : ficha.classe === "Monge" && !esc ? mod("sabedoria") : 0);
     if (esc && !(ficha.classe === "Monge" && !arm)) v += esc.ca + esc.bonus; else if (esc) v += esc.ca;
     if (!arm && ficha.armaduraArcana) v = Math.max(v, 13 + d + (esc ? esc.ca : 0));
+    v += RELIQ.ca();
     if (!sem && typeof cb !== "undefined" && cb?.ativo && cb.ef) for (const e of cb.ef) if (e.k === "ca" && e.ate >= cb.rodada) v += e.v;
     if (!sem && typeof cb !== "undefined" && cb?.ativo && cb.ef?.some(e => e.k === "casca" && e.ate >= cb.rodada)) v = Math.max(v, 16);
     return v;
@@ -9925,7 +10083,7 @@ async function acaoTaticaBase(tipo, alvo) {
       else logCb("👁 Você não percebe nada de útil no caos da luta.");
     } else if (tipo === "conhecimento") {
       const k = alvo._k || "arcanismo", tipoC = alvo.tipo || inferirTipo(alvo.nome), certo = (alvo.cat ? CARTILHA.pericia(alvo.cat) : CONHEC_TIPO[tipoC]) === k || k === "investigacao";
-      t = await testeCb(k, `${PER_NOMES[k]} para identificar a criatura`, (alvo.cat ? CARTILHA.cd(alvo.cat) : dcAlvo) + (certo ? 0 : 3));
+      t = await testeCb(k, `${PER_NOMES[k]} para identificar a criatura`, Math.max(5, (alvo.cat ? CARTILHA.cd(alvo.cat) : dcAlvo) + (certo ? 0 : 3) + TALENTO.cdConhec()));
       if (t.ok) { alvo.revelado = true; alvo.info = alvo.info || {}; Object.assign(alvo.info, { pv: true, ca: true, tipo: true, fraq: true }); cb.bonusProx = (cb.bonusProx || 0) + 2;
         logCb(`📖 Você reconhece a criatura: é ${alvo.nome} (${tipoC}). CA ${alvo.ca}, ataque +${alvo.atq}, dano ${alvo.dano}. Ponto fraco: ${alvo.fraqueza || FRAQUEZA_TIPO[tipoC] || "nenhum evidente"} Você ganha +2 no próximo ataque.`);
         if (alvo.cat) { const c = alvo.cat; logCb(`📚 A cartilha de ${c.nome} foi aberta e guardada no seu 📖 Codex.`); CARTILHA.aprender(c); CARTILHA.abrir(c); } }
@@ -10254,7 +10412,7 @@ function lojaHtml() {
     const arm = (lista, tipo) => lista.map(x => `<div class="fx-item"><div>${tipo === "arma" ? REGRAS.iconeArma(x) : (x.tipo === "E" ? ARTE.escudo(26) : ARTE.armadura(x, 26))} <b>${x.nome}</b> <small>${tipo === "arma" ? `${x.dano} ${x.tdano} · ${REGRAS.maosTxt(x)}` : x.tipo === "E" ? "+2 CA" : "CA " + x.ca + (x.dexMax === -1 ? " + Des" : x.dexMax ? " + Des (máx. 2)" : "")} · ${x.peso} kg${(tipo === "arma" ? !REGRAS.profArma(x) : !REGRAS.profArm(x)) ? " · sem proficiência" : ""}</small></div><div class="fx-itbtn"><button data-compra="${tipo}:${x.nome}" ${ouro < x.preco ? "disabled" : ""}>${x.preco} po</button></div></div>`).join("");
     corpo = consertoHtml() + OFICINA.encantHtml() + `<h3>Armas</h3><div class="fx-itens">${arm(REGRAS.ARMAS, "arma")}</div><h3>Armaduras e escudo</h3><div class="fx-itens">${arm(REGRAS.ARMADURAS, "arm")}</div>`;
   } else corpo = `<div class="fx-itens">${itensLoja(lojaAtiva.tipo).map(([n, pr, pe]) => `<div class="fx-item"><div><b>${esc(n)}</b> <small>${pe} kg</small></div><div class="fx-itbtn"><button data-compra-it="${esc(n)}" ${ouro < pr ? "disabled" : ""}>${fx(pr)}</button></div></div>`).join("")}</div>`;
-  return `<div class="caixa-rg"><div class="rg-cab">${RETRATO_NPC.tag(lojaAtiva.tipo)}<h2>🛒 ${L.titulo} — ${esc(lojaAtiva.npc)}</h2></div><div class="fx-tracos">${L.sub} · você tem <b>${ouro}</b> po</div>${corpo}${OFICINA.encomendasHtml(lojaAtiva.tipo)}<button class="acao" data-loja-sair>Despedir-se</button> <button class="acao" data-fechar-rg>Fechar</button></div>`;
+  return `<div class="caixa-rg"><div class="rg-cab">${RETRATO_NPC.tag(lojaAtiva.tipo)}<h2>🛒 ${L.titulo} — ${esc(lojaAtiva.npc)}</h2></div><div class="fx-tracos">${L.sub} · você tem <b>${ouro}</b> po</div>${corpo}${VENDA_MAT.html()}${OFICINA.encomendasHtml(lojaAtiva.tipo)}<button class="acao" data-loja-sair>Despedir-se</button> <button class="acao" data-fechar-rg>Fechar</button></div>`;
 }
 /* ---------- Encomendas do ferreiro e do alquimista: missões de material que desbloqueiam poções novas e encantamentos ---------- */
 const OFICINA = (() => {
@@ -10301,7 +10459,7 @@ const OFICINA = (() => {
     const linhas = D[tipo].map(r => {
       const feito = tem(tipo, r.id), esta = m && m.tipo === tipo && m.id === r.id, cedo = (ficha.nivel || 1) < r.nivel;
       const bt = feito ? `<span class="eq-tag">✔ desbloqueado</span>` : esta ? (naBolsa(r.mat) ? `<button data-ofc="entregar">🤝 Entregar</button>` : `<span class="eq-tag">em andamento</span> <button class="secundario" data-ofc="desistir">Desistir</button>`)
-        : cedo ? `<span class="eq-tag">🔒 nível ${r.nivel}</span>` : (MISSAO_GRUPO.ativo() ? MISSAO_GRUPO.minha() : ficha.missao) ? `<span class="eq-tag">termine, falhe ou desista da sua missão atual</span>` : `<button data-ofc="aceitar:${r.id}">${MISSAO_GRUPO.ativo() ? "Escolher (fila do grupo)" : "Aceitar"}</button>`;
+        : cedo ? `<span class="eq-tag">🔒 nível ${r.nivel}</span>` : naBolsa(r.mat) ? `<button data-ofc="achado:${r.id}">🤝 Entregar ${esc(r.mat)}</button>` : (MISSAO_GRUPO.ativo() ? MISSAO_GRUPO.minha() : ficha.missao) ? `<span class="eq-tag">termine, falhe ou desista da sua missão atual</span>` : `<button data-ofc="aceitar:${r.id}">${MISSAO_GRUPO.ativo() ? "Escolher (fila do grupo)" : "Aceitar"}</button>`;
       return `<div class="fx-item"><div><b>${feito ? "🔓" : "🔒"} ${esc(r.nome)}</b> <small>${r.desc} · ${r.preco} po</small><br><small>Material: <b>${esc(r.mat)}</b>${esta ? ` · ${esc(ficha.missao.desc)}` : ""}</small></div><div class="fx-itbtn">${bt}</div></div>`; }).join("");
     return `<h3>📜 Encomendas — desbloqueie ${tipo === "alquimista" ? "poções novas" : "forjas e encantamentos"}</h3><div class="fx-tracos">Traga o material pedido e ${tipo === "alquimista" ? "o alquimista passa a vender a poção" : "o ferreiro passa a encantar o seu equipamento"}. A missão vale XP pela tabela do D&D 5e.</div><div class="fx-itens">${linhas}</div>`;
   }
@@ -10329,6 +10487,11 @@ const OFICINA = (() => {
       if (MISSAO_GRUPO.ativo()) { MISSAO_GRUPO.desistir(); return; }
       addMsg(`📜 Você desistiu da encomenda “${m.titulo}”.`, "sistema"); notasParaIA.push(`[APLICATIVO: o personagem desistiu da missão "${m.titulo}". Ela não vale mais recompensa.]`); ficha.missao = null; try { salvarPersonagem(); } catch (e) {}
       return;
+    }
+    if (cmd === "achado") {                              // material que caiu de uma criatura: libera a receita sem missão
+      const r = (D[tipo] || []).find(x => x.id === id), it = r && naBolsa(r.mat); if (!r || !it || tem(tipo, id) || (ficha.nivel || 1) < r.nivel) return;
+      if (--it.qtd <= 0) ficha.inventario = ficha.inventario.filter(q => q !== it);
+      desbloquear({ tipo, id: r.id, nome: r.nome }); try { mostrarFicha(); salvarPersonagem(); } catch (e) {} return;
     }
     if (cmd === "entregar") {
       const m = ficha.missao; if (!m?.oficina || !naBolsa(m.itemMissao)) return;
@@ -10418,6 +10581,7 @@ regrasDlg().addEventListener("click", e => {
   if (b.dataset.fundoEstilo || b.dataset.fundoAbrir != null || b.dataset.fundoAuto != null || b.dataset.fundoTirar != null) return FUNDO_PJ.acao(b);
   if (b.dataset.ofc) { if (!lojaAtiva) return; if (OFICINA.acao(b.dataset.ofc) === "fechou") return; return abrirRegras(lojaHtml()); }
   if (b.dataset.perto) { fecharRegras(); return irLojaPerto(b.dataset.perto); }
+  if (b.dataset.vendeMat != null) { if (!lojaAtiva) return; VENDA_MAT.vender(b.dataset.vendeMat, !!b.dataset.um); return abrirRegras(lojaHtml()); }
   if (b.dataset.compraIt) { if (!lojaAtiva) return; const r = comprarGeral(b.dataset.compraIt); if (r) alert(r); else registrarLoja(lojaAtiva.tipo, lojaAtiva.npc, true); return abrirRegras(lojaHtml()); }
   if (b.dataset.compra) { if (!lojaAtiva) return; const [t, n] = b.dataset.compra.split(":"), item = t === "arma" ? REGRAS.achaArma(n) : REGRAS.achaArm(n); const r = REGRAS.comprar(item, t); if (r) alert(r); else registrarLoja(lojaAtiva.tipo, lojaAtiva.npc, true); return abrirRegras(lojaHtml()); }
   if (b.dataset.desc) {
@@ -11238,7 +11402,7 @@ var RODADA = (() => {
     let arma = "desarmado"; try { REGRAS.auto(); arma = REGRAS.eqArma()?.nome || arma; } catch (e) {}
     return { id: ficha.id, nome: ficha.nome, classe: ficha.classe, raca: ficha.raca, nivel: ficha.nivel, vida: ficha.vidaAtual, vidaMax: ficha.vidaMaxima,
       ca: caBase(), arma, morto: !!ficha.morto, esc: (() => { try { return REGRAS.eqEscudo() ? 1 : 0; } catch (e) { return 0; } })(),
-      ini: ficha.modificadores?.destreza || 0, furt: (() => { try { return 10 + bonusPericia("furtividade"); } catch (e) { return 12; } })(),
+      ini: (ficha.modificadores?.destreza || 0) + TALENTO.ini() + RELIQ.ini(), furt: (() => { try { return 10 + bonusPericia("furtividade"); } catch (e) { return 12; } })(),
       mov: (() => { try { return Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5); } catch (e) { return 6; } })(), inv: (ficha.inventario || []).slice(0, 40).map(i => ({ n: i.nome, q: i.qtd })) };
   }
   const foraDaCena = () => E.ativo && E.n > 0 && !E.host && E.ordem.length > 0 && !E.ordem.includes(meu());
