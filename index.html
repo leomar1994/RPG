@@ -1367,6 +1367,7 @@ DIFICULDADE E GRUPO:
 VIDA:
 - COMBATE: o APLICATIVO percebe sozinho quando criaturas atacam, abre o tabuleiro, conduz a luta, concede o XP e guarda o saque. NÃO chame iniciar_combate nem narre a luta rodada a rodada. Quando uma luta começar (ou o jogador atacar alguém), narre em 2 ou 3 frases, no presente, a investida das criaturas citando o NOME de cada uma como no bestiário (ex.: "dois Goblins investem contra você") e a quantidade, e termine sem opções. Não peça teste de dado para o ataque: o jogador rola a iniciativa e depois o ataque no tabuleiro. Criaturas feridas, presas, mortas ou só mencionadas não iniciam luta. Depois do combate o aplicativo avisa o resultado: você só narra o desfecho quando o jogador pedir ou na próxima cena.
 - MUNDO PERSISTENTE: o mundo é guardado e cresce com o jogo. Sempre que o personagem chegar a um lugar (masmorra, sala, vila, floresta), chame mudar_local com o nome e as saídas; se o bloco MUNDO PERSISTENTE já descreve o lugar, respeite a descrição e os corpos listados (descreva-os na cena). Mudanças duradouras: registrar_fato. Ao registrar um lugar novo, escolha em mudar_local o id de MAPAS DE COMBATE que combina com ele; lutas nesse lugar usam o mesmo mapa. Corpos de aventureiros mortos mudam com o tempo: alterar_morto (cadaver, meio-vivo, morto-vivo, zumbi, esqueleto, fantasma). Os pertences listados num corpo só passam ao jogador por saquear_morto. Quando o personagem notar ou examinar um corpo de CORPOS NESTE LOCAL, chame descobrir_corpo: cada aventureiro diferente que o acha conta uma descoberta; na 4ª ele está em decomposição e depois deixa de existir; narre conforme o resultado e lembre que o corpo é de OUTRO jogador. Lugares e NPCs criados por outros jogadores existem para todos, mas o personagem só conhece o que já visitou: revele o resto por rumores ou quando ele chegar lá. Nunca contradiga o que o mundo já registrou.
+- DIFICULDADE (solo): mantenha as lutas no nível do jogador; o aplicativo corta encontros fortes demais (tira o inimigo mais forte ou o enfraquece). AMEAÇA DE DESVIO: se o jogador abandonar a missão várias vezes ou insistir em ir a lugares fora da campanha, dê sinais de perigo claros na cena e chame ameaca_de_desvio; se ele insistir, solte UMA criatura bem acima do nível dele (ex.: Ogro, Troll, Urso-coruja) com iniciar_combate e ameaca_desvio: true. Fugir dela não custa XP: o objetivo é empurrar o jogador de volta à história, não matá-lo.
 - CAMPANHA VIVA (solo): você pode expandir a campanha e mudar a rota conforme o jogador age; ao virar a história, chame atualizar_campanha (rumo em 1 ou 2 frases) para guardar. A rota fica salva e a campanha continua dela depois.
 - LOJAS: quando o jogador quiser comprar de um NPC vendedor (ferreiro = armas e armaduras; comerciante = itens gerais; alquimista = poções), chame abrir_loja com o tipo e o nome do vendedor; o aplicativo mostra o catálogo e os preços reais (não invente itens ou preços). Chame fechar_loja quando ele terminar ou se despedir. Fora de um vendedor, não há compras.
 - NPCs: chame registrar_npc só na PRIMEIRA vez que um NPC com nome aparece (nome, papel, lugar, persona curta); não repita para NPCs já listados e não envie falas (o aplicativo guarda o diálogo sozinho). Mantenha o jeito de cada NPC.
@@ -1691,7 +1692,8 @@ const FERRAMENTAS = [{
           bestiario: { type: "STRING", description: "Opcional: criatura da lista BESTIÁRIO com a ficha dele (ex.: 'Guarda', 'Veterano')." },
           ca: { type: "INTEGER" }, vida: { type: "INTEGER" }, ataque_bonus: { type: "INTEGER" }, dano: { type: "STRING" }
         }, required: ["nome"] } },
-        mapa: { type: "STRING", description: "Id de um mapa da lista MAPAS DE COMBATE que combine com o cenário da luta, ou covil_caverna/covil_cripta/covil_ruina/covil_pantano/covil_vulcao/covil_costa/covil_floresta para gerar o mapa do covil do monstro." },
+        ameaca_desvio: { type: "BOOLEAN", description: "Opcional: true só para a AMEAÇA DE DESVIO, depois de ter chamado ameaca_de_desvio e o jogador insistir. Libera uma criatura bem acima do nível; fugir não custa XP." },
+        mapa: { type: "STRING", description: "Id de um mapa da lista MAPAS DE COMBATEcaverna/covil_cripta/covil_ruina/covil_pantano/covil_vulcao/covil_costa/covil_floresta para gerar o mapa do covil do monstro." },
         ambiente: { type: "STRING", description: "Narração de 2 a 4 frases do ambiente e de como as criaturas aparecem (só aparência, sons e cheiros; nunca o nome nem o tipo delas)." }
       },
       required: ["ambiente", "inimigos"]
@@ -1778,6 +1780,10 @@ const FERRAMENTAS = [{
     name: "registrar_fato",
     description: "Guarda no mundo um fato duradouro do local atual (ex.: 'O dragão da cripta foi morto', 'A ponte desabou'). Use só para mudanças permanentes.",
     parameters: { type: "OBJECT", properties: { texto: { type: "STRING", description: "Fato curto." } }, required: ["texto"] }
+  }, {
+    name: "ameaca_de_desvio",
+    description: "Modo solo: o jogador abandonou a missão várias vezes ou insiste em ir a lugares fora da campanha. Chame JUNTO com sinais de perigo na cena (pegadas enormes, ossos, um NPC avisando). Se ele insistir nos próximos minutos, a próxima luta pode ser bem acima do nível dele.",
+    parameters: { type: "OBJECT", properties: { motivo: { type: "STRING", description: "Por que o jogador está fora da rota, em 1 frase." } }, required: ["motivo"] }
   }, {
     name: "alterar_morto",
     description: "Muda o estado do corpo de um aventureiro morto do mundo (listado em CORPOS NESTE LOCAL) quando o tempo ou a magia o transforma.",
@@ -3918,7 +3924,7 @@ function falasAuto(a, narracao) {
   const ult = [...historico].reverse().find(h => h.role === "user" && h.parts?.some(p => p.text && !/^\[APLICATIVO\]/.test(p.text)))?.parts.find(p => p.text)?.text || "";
   return { ...a, fala_jogador: String(ult).slice(0, 200), fala_npc: String(narracao || "").slice(0, 280) };
 }
-const CHAMADAS_SILENCIOSAS = new Set(["atualizar_codex", "registrar_npc", "registrar_fato", "mudar_local", "registrar_mapa_local", "atualizar_campanha", "fechar_loja", "abrir_loja"]);
+const CHAMADAS_SILENCIOSAS = new Set(["ameaca_de_desvio", "atualizar_codex", "registrar_npc", "registrar_fato", "mudar_local", "registrar_mapa_local", "atualizar_campanha", "fechar_loja", "abrir_loja"]);
 let iaDesde = 0;                                         // quando começou a espera pela resposta da IA (0 = não está esperando)
 function podeRefazer() {                                  // "Reenviar a última" só existe se a IA está sem responder há mais de 2 minutos
   try { return !MESTRE_HUMANO && !RODADA.ativo && iaAtiva > 0 && iaDesde > 0 && Date.now() - iaDesde >= 120000 && !ficha.morto && !morteEmCurso && !cb?.ativo; } catch (e) { return false; }
@@ -3989,6 +3995,7 @@ async function chamarIAInterna() {
         else if (c.name === "atualizar_campanha") resposta = MESTRE_HUMANO ? { ok: true } : atualizarCampanha(c.args);
         else if (c.name === "registrar_npc") resposta = Mundo.ativoNoModo() ? Mundo.registrarNpc(falasAuto(c.args, texto)) : { ok: true };
         else if (c.name === "atualizar_codex") resposta = CODEX.aplicar(c.args);
+        else if (c.name === "ameaca_de_desvio") resposta = DIFIC.armar(c.args || {});
         else if (c.name === "registrar_fato") { try { CENA.fato(c.args?.texto); } catch (e) {} resposta = Mundo.ativoNoModo() ? Mundo.registrarFato(c.args) : { ok: true }; }
         else if (c.name === "alterar_morto") resposta = Mundo.ativoNoModo() ? Mundo.alterarMorto(c.args) : { ok: true };
         else if (c.name === "descobrir_corpo") resposta = Mundo.ativoNoModo() ? await Mundo.descobrirCorpo(c.args) : { erro: "Indisponível." };
@@ -7305,7 +7312,7 @@ const SAQUE_CB = (() => {
     if (rm && (e.chefe || Math.random() < 0.35)) sai.push({ nome: rm[1], icone: rm[2], qtd: 1, peso: 0.2, vv: rm[3], nota: `Material de encomenda: entregue ao ferreiro ou alquimista para liberar uma receita, ou venda por ${rm[3]} po.` });
     if (e.chefe) { sai.push({ nome: "Moeda de ouro", icone: "moedas", qtd: moedasND(nd) * 2 + 10, peso: 0.01, nota: "" }); sai.push(tesouro(nd)); }
     else if (nd >= 2 && /goblin|orc|humano|vampiro/.test(k) && Math.random() < 0.25) sai.push(tesouro(nd));
-    if (Math.random() < (e.chefe ? 0.3 : Math.min(0.15, 0.02 + nd * 0.01))) { const r = RELIQ.sortear(); sai.push({ nome: r.nome, icone: "reliquia", qtd: 1, peso: 0.1, vv: r.vv, reliq: true, nota: `Relíquia: ${r.desc} Até 3 relíquias na bolsa ficam em sintonia.` }); }
+    if (Math.random() < (e.desvio ? 1 : e.chefe ? 0.3 : Math.min(0.15, 0.02 + nd * 0.01))) { const r = RELIQ.sortear(); sai.push({ nome: r.nome, icone: "reliquia", qtd: 1, peso: 0.1, vv: r.vv, reliq: true, nota: `Relíquia: ${r.desc} Até 3 relíquias na bolsa ficam em sintonia.` }); }
     return { sai, primeiro: tab[0] && { nome: tab[0][0].replace("{N}", base.toLowerCase()), icone: tab[0][1], qtd: quantos(tab[0][3], e), peso: tab[0][4], nota: tab[0][5].replace("{N}", base.toLowerCase()) } };
   }
   function iniciar() {                                     // devolve false se nada caiu (o combate fecha como antes)
@@ -7313,7 +7320,7 @@ const SAQUE_CB = (() => {
     const mortos = cb.ents.slice(1).filter(e => e.hp <= 0 && !e.aliado), saque = new Map();
     let primeiro = null;
     const forte = mortos.reduce((a, b) => (b.max || 0) > (a?.max || 0) ? b : a, null), media = mortos.reduce((t, e) => t + (e.max || 0), 0) / Math.max(1, mortos.length);
-    for (const e of mortos) e.chefe = !!e.retrato || (mortos.length >= 3 && e === forte && (forte.max || 0) >= media * 1.8);
+    for (const e of mortos) e.chefe = !!e.retrato || !!e.desvio || (mortos.length >= 3 && e === forte && (forte.max || 0) >= media * 1.8);
     for (const e of mortos) {
       const r = sortear(e); primeiro ||= r.primeiro;
       if (r.sai.length) saque.set(`${e.x},${e.y}`, [...(saque.get(`${e.x},${e.y}`) || []), ...r.sai]);
@@ -8843,10 +8850,35 @@ function executarCombate(args) {
   }
   return cs ? tocarCutscene(cs).then(() => executarCombateSolo(args || {})) : executarCombateSolo(args || {});
 }
-async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa }) {
+/* ---------- DIFICULDADE: lutas no nível do jogador; ameaça de desvio só depois de um aviso ---------- */
+const DIFIC = (() => {
+  const XP_ND = { 0: 10, 0.125: 25, 0.25: 50, 0.5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900, 11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000 };
+  const MORTAL = [100, 200, 400, 500, 1100, 1400, 1700, 2100, 2400, 2800, 3600, 4500, 5100, 5700, 6400, 7200, 8800, 9500, 10900, 12700];
+  const xpDe = nd => { const ks = Object.keys(XP_ND).map(Number).sort((a, b) => a - b); let v = 10; for (const k of ks) if (nd >= k) v = XP_ND[k]; return v; };
+  const mult = n => n <= 1 ? 1 : n === 2 ? 1.5 : n <= 6 ? 2 : 2.5;
+  let armado = null;                                       // { motivo, ate }
+  function armar(a = {}) { armado = { motivo: String(a.motivo || "o jogador saiu da rota da campanha").slice(0, 200), ate: Date.now() + 25 * 60000 }; return { ok: true, instrucao: "Aviso registrado. Se o jogador insistir, a próxima luta (iniciar_combate com ameaca_desvio: true, ou a criatura narrada) pode ser bem acima do nível dele. Antes disso, deixe claro na cena que o perigo é grande e que recuar é uma opção." }; }
+  const ativo = () => !!armado && armado.ate > Date.now();
+  function ndDeQ(q0) { const c = catMonstro(q0.bestiario) || catMonstro(q0.nome); return c ? ndDe(c) : Math.max(0.125, (Number(q0.vida) || 7) / 16); }
+  // devolve a lista ajustada e a escala de vida do inimigo que sobrar forte demais
+  function ajustar(lista, nAliados, pedeDesvio) {
+    const lim = (MORTAL[(ficha.nivel || 1) - 1] || 12700) * 1.5 * (1 + Math.min(4, nAliados || 0));
+    let l = lista.map(q => ({ q, xp: xpDe(ndDeQ(q)) })), tirados = [];
+    const total = () => l.reduce((t, x) => t + x.xp, 0) * mult(l.length);
+    if (ativo() && (pedeDesvio || total() > lim)) { armado = null; return { lista, desvio: true }; }   // só depois do aviso (ameaca_de_desvio)
+    while (l.length > 1 && total() > lim) { const forte = l.reduce((a, b) => b.xp > a.xp ? b : a); l = l.filter(x => x !== forte); tirados.push(forte.q.nome || forte.q.bestiario); }
+    let escala = 1; if (total() > lim) escala = Math.max(0.35, lim / total());
+    return { lista: l.map(x => x.q), tirados, escala, desvio: false };
+  }
+  return { armar, ativo, ajustar, xpDe };
+})();
+
+async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa, ameaca_desvio }) {
   fecharLoja();
   const lista = (Array.isArray(inimigos) ? inimigos : []).slice(0, 6);
   if (!lista.length) return { erro: "Informe pelo menos um inimigo." };
+  const aj = (() => { try { return DIFIC.ajustar(lista, Array.isArray(aliados) ? aliados.length : 0, ameaca_desvio === true || ameaca_desvio === "true"); } catch (e) { console.warn("dificuldade:", e); return { lista, escala: 1 }; } })();
+  lista.splice(0, lista.length, ...aj.lista);
   const num = (v, a, b, pad) => Math.min(b, Math.max(a, Math.round(Number(v)) || pad));
   REGRAS.auto(); MAGIA.garantir();
   const ents = [{ nome: ficha.nome, rotulo: "Você", letra: (ficha.nome[0] || "V").toUpperCase(), img: ficha.avatar || "", x: 0, y: 0, hp: ficha.vidaAtual, init: 0 }];
@@ -8869,6 +8901,12 @@ async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa
   }
   cb = { fx: new Map(), prev: new Map(), ents, ordem: [...ents], i: -1, rodada: 0, ativo: true, comecou: false, log: [], mov: 0, acao: false };
   try { TRACO.distribuir(ents.filter((e, i) => i && !e.aliado)); } catch (e) { console.warn("traços:", e); }
+  { const ini = ents.filter((e, i) => i && !e.aliado), avisoIA = t => { try { notasParaIA.push(`[APLICATIVO: ${t}]`); } catch (e) {} };
+    if (aj.desvio && ini.length) { const f = ini.reduce((a, b) => b.max > a.max ? b : a); f.desvio = true; cb.desvio = true; addMsg("☠ Ameaça muito acima do seu nível! Fugir desta luta não custa XP, e quem vencer leva um saque raro.", "sistema"); avisoIA("esta luta é a AMEAÇA DE DESVIO: o jogador pode fugir sem perder XP. Se ele fugir, narre a fuga e empurre a história de volta à missão."); }
+    else {
+      if (aj.escala < 1) { for (const e of ini) { e.max = e.hp = Math.max(1, Math.round(e.max * aj.escala)); if (aj.escala < 0.6) e.atq = Math.max(0, e.atq - 2); } addMsg("⚖ O inimigo era forte demais para o seu nível: ele chega já ferido e cansado.", "sistema"); avisoIA(`o encontro estava acima do nível do jogador (${ficha.nivel}); o inimigo entrou ferido e mais fraco. Narre-o já machucado.`); }
+      if (aj.tirados?.length) { addMsg(`⚖ Luta ajustada ao seu nível: ${aj.tirados.join(", ")} ficou de fora.`, "sistema"); avisoIA(`encontro forte demais para o nível ${ficha.nivel}: ${aj.tirados.join(", ")} não entrou na luta (fugiu, ficou para trás ou só observa). Narre de acordo.`); }
+    } }
   if (ents.some(e => e.aliado)) addMsg(`🤝 Lutam ao seu lado: ${ents.filter(e => e.aliado).map(e => e.nome).join(", ")}.`, "sistema");
   Object.defineProperty(ents[0], "hp", { get: () => ficha.vidaAtual, set: () => {}, enumerable: true });
   const mpa = achaMapa(mapa) || achaMapa(Mundo.mapaAtual()), fc = mpa ? CENAS[mpa.id] : null;
@@ -10037,6 +10075,7 @@ const CARTILHA = (() => {
 
 /* ---- fuga: perde 50% do XP acumulado no nível atual ---- */
 function penalidadeFuga() {
+  if (cb?.desvio) { addMsg("🚪 Você escapou da ameaça. Fugir dela não custa XP.", "sistema"); return 0; }
   const base = TABELA_XP[(ficha.nivel || 1) - 1] || 0, extra = Math.max(0, (ficha.xpAtual || 0) - base), perda = Math.floor(extra * 0.5);
   if (perda > 0) { ficha.xpAtual -= perda; mostrarFicha(); addMsg(`🚪 Você fugiu e perdeu ${perda} XP (50% do XP acumulado neste nível).`, "sistema"); }
   else addMsg("🚪 Você fugiu. Não havia XP acumulado neste nível para perder.", "sistema");
