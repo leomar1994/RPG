@@ -7153,8 +7153,21 @@ const CHIBI = (() => {
   const FIG_CLASSE = { mago: "assets/figuras/mago-6d1d1366.webp", ladino: "assets/figuras/ladino-658ddfcb.webp" };   // uma figura por classe (próximos lotes)
   const figs = new Set(FIG_MON.map(x => x[1]));
   const figMonstro = nome => { const n = norm(nome || ""); return (FIG_MON.find(([re]) => re.test(n)) || [])[1] || ""; };
+  // ANIMAÇÃO quadro a quadro (WebP animado): parado, ataque e magia; a cada jogada toca de novo do início
+  const FIG_ANIM = { mago: { idle: "assets/figuras/mago-idle.webp", ataque: [["assets/figuras/mago-ataque.webp"], 720], magia: [["assets/figuras/mago-magia1.webp", "assets/figuras/mago-magia2.webp", "assets/figuras/mago-magia3.webp"], 1080] } };
+  const blobs = new Map(); let estado = null, nMagia = 0;
+  const blob = src => { if (!blobs.has(src)) blobs.set(src, fetch(src).then(r => r.blob()).catch(() => null)); return blobs.get(src); };
+  async function acao(tipo) {                                // chamada quando o jogador ataca ou lança magia
+    const a = FIG_ANIM[norm(ficha?.classe || "")]; if (!a?.[tipo] || !ligado()) return;
+    const lista = a[tipo][0], src = lista[(tipo === "magia" ? nMagia++ : 0) % lista.length], b = await blob(src); if (!b) return;
+    if (estado?.url) URL.revokeObjectURL(estado.url);
+    const url = URL.createObjectURL(b); figs.add(url); estado = { url, ate: Date.now() + a[tipo][1] };
+    redesenhar(1); setTimeout(() => { if (estado?.url === url && Date.now() >= estado.ate) { estado = null; redesenhar(1); } }, a[tipo][1] + 30);
+  }
   function figJogador(f) {
     if (f?.avatarOpts?.meu) return "";
+    const an = FIG_ANIM[norm(f?.classe || "")];
+    if (an && f === ficha) { if (estado && Date.now() < estado.ate) return estado.url; figs.add(an.idle); Object.values(an).forEach(v => Array.isArray(v) && v[0].forEach(blob)); return an.idle; }
     let r = null; try { r = retratoExato(f?.raca, f?.classe, f?.subraca); } catch (e) {}
     const c = FIG_CLASSE[norm(f?.classe || "")]; if (c) { figs.add(c); return c; }   // figura pintada da classe
     if (r?.px) { figs.add(r.img); return r.img; }              // retrato em pixel art já é corpo inteiro
@@ -7163,7 +7176,7 @@ const CHIBI = (() => {
   const monstro = (nome, tipo) => figMonstro(nome) || monstroDesenho(nome, tipo);
   const jogador = f => figJogador(f) || jogadorDesenho(f);
   const jogadorDesenho = f => { const [k, c] = planoJogador(f); return agora("j|" + norm([f?.nome, f?.classe, f?.raca, f?.subraca].join("|")), k, c); };
-  return { ligado, alternar, monstro, jogador, svg, planoJogador, eh: src => urls.has(src) || figs.has(src), cls: src => (urls.has(src) || figs.has(src)) ? " chibi" : "", limpar: () => cache.clear() };
+  return { ligado, alternar, monstro, jogador, svg, planoJogador, acao, eh: src => urls.has(src) || figs.has(src), cls: src => (urls.has(src) || figs.has(src)) ? " chibi" : "", limpar: () => cache.clear() };
 })();
 
 /* =====================================================================
@@ -9215,7 +9228,7 @@ async function resolverAtaqueJogador(P, alvo, at) {     // resolve o ataque do j
     const posJ = bonusPosicao(P, alvo); if (posJ) logCb(posJ === "flanco" ? `⚔ Você flanqueia ${nomeCb(alvo)} com um aliado: vantagem!` : `🔙 Você pega ${nomeCb(alvo)} pelas costas: vantagem!`);
     const modo = modoJogador(alvo, at.desv), extrasH = HABIL.ajustarAtaque(at, alvo, modo); virarPara(P, alvo.x, alvo.y);   // estilo de luta, fúria, ataque furtivo, destruição divina, forma selvagem…
     const mag = efAtivos("armaMag").length ? 1 : 0, extra = [marcaBonus(alvo), ...extrasH, encDanoExtra(at.arma)].filter(Boolean);
-    HABIL.consumirAtaque(); cb.rolando = true; let dano = 0;
+    HABIL.consumirAtaque(); cb.rolando = true; let dano = 0; try { CHIBI.acao("ataque"); } catch (e) {}
     try { if (at.usaMun) REGRAS.gastaMun(at.arma); const nLog = cb.log.length; dano = await ataqueCb(P, alvo, at.bonus + mag, mag ? HABIL.somaMod(at.dano, 1) : at.dano, "Você", nomeCb(alvo), true, { jog: true, modo, danoExtra: extra }); cb.vantProx = false; alvo.caido = false;
       dano += HABIL.aposAtaque(alvo, dano, cb.log.slice(nLog).some(l => /CRÍTICO!/.test(l))) || 0; dano += RELIQ.aposAcerto(dano); dano = TRACO.defesa(alvo, dano, { arma: at.arma, critico: cb.log.slice(nLog).some(l => /CRÍTICO!/.test(l)) });
       try { if (dano && alvo.hp - dano > 0) encAposAcerto(at.arma, alvo, dano, logCb); else if (dano && at.arma?.item?.enc === "vida") encAposAcerto(at.arma, null, dano, logCb); } catch (e) {}
@@ -10218,7 +10231,7 @@ async function lancarMagiaBase(s, circ, alvo) {
     if (s.circ > 0) MAGIA.gastar(circ);
     SKILL.registrar(s);
     const up = Math.max(0, circ - s.circ), cantrip = s.circ === 0;
-    logCb(`✨ Você lança ${s.nome}${s.circ > 0 ? ` (${circ}º círculo)` : ""}.`);
+    logCb(`✨ Você lança ${s.nome}${s.circ > 0 ? ` (${circ}º círculo)` : ""}.`); try { CHIBI.acao("magia"); } catch (e) {}
     try { const fx = planoFx(s, alvo); if (MESTRE_HUMANO || mc?.grupo) cbJogada({ de: "jogador", id: ficha?.id, nome: ficha?.nome, tipo: "cb_magia", fx }); await animarMagia(fx); } catch (e) { console.warn(e); }
     const dano = d => cantrip && ef.esc ? escalaTruque(d) : somaDados(d, ef.up, up);
     if (ef.t === "atq") {
