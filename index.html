@@ -333,6 +333,9 @@
 #cutscene .cs-pular { right: 16px; bottom: 16px; } #cutscene .cs-som { left: 16px; bottom: 16px; } #cutscene .cs-som[hidden] { display: none; }
 @keyframes csEntra { from { opacity: 0; } to { opacity: 1; } }
 .gasto-jogada { display: block; margin-top: 6px; font-size: 11px; opacity: .6; }
+.cartilha .ct-topo { display: flex; gap: 14px; align-items: flex-start; } .cartilha .ct-img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--latao, #b08d57); flex: none; background: #111; }
+.cartilha .ct-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } @media (max-width: 600px) { .cartilha .ct-col { grid-template-columns: 1fr; } .cartilha .ct-topo { flex-direction: column; align-items: center; } }
+.cartilha ul { margin: 4px 0; padding-left: 18px; } .ct-lista { display: flex; flex-wrap: wrap; gap: 6px; }
 .missao-carta { display: grid; gap: 4px; border: 1px solid var(--latao); border-radius: 12px; padding: 10px; background: #c9a24a14; }
 .missao-carta img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; } .missao-carta b { color: var(--latao); font-size: 1.05rem; } .missao-carta small { color: var(--suave); }
 #mm-svg { overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -6977,6 +6980,7 @@ function imgToken(e) {
   if (e.img) return e.img;
   if (e.pj || (typeof cb !== "undefined" && cb && e === cb.ents?.[0])) return "";
   const nome = e.arte || e.real || e.nome || e.rotulo || "";
+  const pintado = typeof TOKENS_ARTE !== "undefined" && (TOKENS_ARTE[norm(e.cat?.nome || "")] || TOKENS_ARTE[norm(e.bestiario || "")] || TOKENS_ARTE[norm(nome)]); if (pintado) return pintado;   // retrato pintado do bestiário
   return ARTE_MON.agora(nome, e.tipo || (typeof inferirTipo === "function" ? inferirTipo(nome) : ""));
 }
 /* =====================================================================
@@ -9642,6 +9646,58 @@ const nomeCb = e => e === cb.ents[0] ? ficha.nome : (e.revelado ? e.nome : e.rot
 const PER_NOMES = { percepcao: "Percepção", arcanismo: "Arcanismo", historia: "História", natureza: "Natureza", religiao: "Religião", investigacao: "Investigação", intuicao: "Intuição", furtividade: "Furtividade", acrobacia: "Acrobacia", atletismo: "Atletismo", intimidacao: "Intimidação", enganacao: "Enganação", persuasao: "Persuasão", medicina: "Medicina" };
 const bonusPericia = k => (ficha.modificadores?.[PERICIA_ATRIBUTO[k]] ?? 0) + ((ficha.proficiencias || []).includes(k) ? ficha.bonusProficiencia : 0);
 const CONHEC_TIPO = { "Besta": "natureza", "Morto-vivo": "religiao", "Corruptor": "religiao", "Elemental/Constructo": "arcanismo", "Dragão": "arcanismo", "Fada": "natureza", "Limo": "natureza", "Humanoide": "historia", "Gigante": "historia", "Aberração": "arcanismo" };
+/* ---------- CARTILHA DAS CRIATURAS: abre só quando o jogador passa no teste de conhecimento; fica salva no Codex ---------- */
+const TOKENS_ARTE = Object.fromEntries(Object.entries({"Orc": "assets/tokens/orc-4e0fab78.webp", "Lobo": "assets/tokens/lobo-87dce01a.webp", "Zumbi": "assets/tokens/zumbi-f5ddb125.webp", "Homem-Lagarto": "assets/tokens/homem-lagarto-2cfe40bb.webp", "Carniçal": "assets/tokens/carnical-07eeca8e.webp", "Urso-coruja": "assets/tokens/urso-coruja-83db7621.webp", "Esqueleto": "assets/tokens/esqueleto-5d4793d6.webp", "Harpia": "assets/tokens/harpia-c468a9fb.webp", "Kobold": "assets/tokens/kobold-8d4b4de1.webp", "Cultista": "assets/tokens/cultista-2c0e0c6c.webp", "Goblin": "assets/tokens/goblin-128ea899.webp", "Troll": "assets/tokens/troll-27ac4ab3.webp", "Bandido": "assets/tokens/bandido-20c23ea3.webp", "Bugbear": "assets/tokens/bugbear-ebcd2844.webp", "Ogro": "assets/tokens/ogro-30d39e3b.webp", "Lobo Atroz": "assets/tokens/lobo-atroz-0c451a32.webp", "Hobgoblin": "assets/tokens/hobgoblin-9fe9892e.webp", "Rato Gigante": "assets/tokens/rato-gigante-4fc60692.webp", "Aranha Gigante": "assets/tokens/aranha-gigante-fb0a0c98.webp", "Gnoll": "assets/tokens/gnoll-2ff148f6.webp"}).map(([n, p]) => [norm(n), p]));   // retratos pintados gerados para o jogo (assets/tokens)
+const CARTILHA = (() => {
+  const chaveTipo = t => { const s = norm(t || "");
+    return /morto/.test(s) ? "Morto-vivo" : /infer|demon|diab|corrupt/.test(s) ? "Corruptor" : /element|constru/.test(s) ? "Elemental/Constructo"
+      : /drac|drag/.test(s) ? "Dragão" : /feer|fada|planta/.test(s) ? "Fada" : /lodo|limo|gosma/.test(s) ? "Limo" : /aberr/.test(s) ? "Aberração"
+      : /gigante/.test(s) ? "Gigante" : /fera|besta/.test(s) ? "Besta" : /monstruos/.test(s) ? "Monstruosidade" : "Humanoide"; };
+  const pericia = c => ({ ...CONHEC_TIPO, Monstruosidade: "natureza" })[chaveTipo(c?.tipo)] || "historia";
+  const cd = c => Math.min(25, 10 + Math.ceil(ndDe(c) || 0));
+  const conhecidos = () => (ficha && Array.isArray(ficha.bestiario)) ? ficha.bestiario : [];
+  const conhece = c => conhecidos().includes(norm(c?.nome));
+  function aprender(c) { if (!ficha || !c) return; const l = (ficha.bestiario ||= []); if (!l.includes(norm(c.nome))) { l.push(norm(c.nome)); if (l.length > 500) l.shift(); try { salvarPersonagem(); } catch (e) {} } }
+  const ATR = [["attr_forca", "Força"], ["attr_destreza", "Destreza"], ["attr_constituicao", "Constituição"], ["attr_inteligencia", "Inteligência"], ["attr_sabedoria", "Sabedoria"], ["attr_carisma", "Carisma"]];
+  const modDe = v => { const m = String(v || "").match(/\(([+\-−]?\d+)\)/); return m ? Number(m[1].replace("−", "-")) : Math.floor(((parseInt(v) || 10) - 10) / 2); };
+  function pontos(c) {
+    const fortes = [], fracos = [], hab = Array.isArray(c.habilidades) ? c.habilidades : [];
+    const frase = /[^.;]*(\bteme\b|\bfoge\b|\bfalha\b|exceto|sens[ií]vel|vulner|odeia|só (o |a )?(fogo|ácido|luz|prata|ferro)|apaga|derrete)[^.;]*/gi;
+    hab.forEach(h => { const t = `${h.nome}: ${h.texto}`; if (/^vulner/i.test(h.nome)) fracos.push(`Vulnerável ${String(h.texto).replace(/^a\s+/i, "a ")}`); else if (!/^ataques? m[uú]ltiplos/i.test(h.nome)) fortes.push(t); });
+    [c.ecologia, ...hab.map(h => h.texto)].forEach(t => (String(t || "").match(frase) || []).forEach(f => { f = f.trim(); if (f.length > 8 && !fracos.some(x => x.includes(f))) fracos.push(f.charAt(0).toUpperCase() + f.slice(1) + "."); }));
+    const mult = c.mult || (/×(\d)/.exec(c.ataques || "") || [])[1]; if (Number(mult) > 1) fortes.push(`Ataca ${mult} vezes por turno.`);
+    if (c.regen && !hab.some(h => /regenera/i.test(h.nome))) fortes.push(`Regenera ${c.regen} PV por turno.`); if (c.matilha) fortes.push("Luta em bando: tem vantagem quando um aliado está colado no alvo.");
+    if (/voo/i.test(c.movimento || "")) fortes.push(`Voa (${c.movimento}).`); if (/nata/i.test(c.movimento || "")) fortes.push(`Nada bem (${c.movimento}).`);
+    const ca = Number(c.ca) || 10; if (ca >= 16) fortes.push(`Defesa muito alta (CA ${ca}).`); else if (ca <= 12) fracos.push(`Defesa baixa (CA ${ca}): fácil de acertar.`);
+    const m = ATR.map(([k, n]) => [n, modDe(c[k])]).sort((a, b) => b[1] - a[1]);
+    if (m[0][1] >= 3) fortes.push(`${m[0][0]} muito alta (${sinal(m[0][1])}).`);
+    const pior = m[m.length - 1]; fracos.push(`${pior[0]} é o atributo mais fraco (${sinal(pior[1])}): magias e efeitos que pedem teste de ${pior[0]} funcionam melhor.`);
+    const geral = FRAQUEZA_TIPO[chaveTipo(c.tipo)]; if (geral) fracos.push(`Típico do tipo ${chaveTipo(c.tipo)}: ${geral}`);
+    return { fortes: [...new Set(fortes)].slice(0, 7), fracos: [...new Set(fracos)].slice(0, 6) };
+  }
+  async function imagem(c) { const t = TOKENS_ARTE[norm(c.nome)]; if (t) return t; try { return await ARTE_MON.gerar(c.nome, c.tipo); } catch (e) { return ""; } }
+  const li = l => l.length ? `<ul>${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="dica">Nada evidente.</p>`;
+  async function abrir(ref) {
+    const c = typeof ref === "string" ? catMonstro(ref) : ref; if (!c) return;
+    const p = pontos(c), img = await imagem(c), pv = (/(\d+)\s*PV/.exec(c.dv || "") || [])[1] || c.dv;
+    abrirRegras(`<div class="caixa-rg cartilha"><div class="ct-topo">${img ? `<img src="${img}" alt="" class="ct-img">` : ""}<div><h2>${esc(c.nome)}</h2>
+      <p class="dica">${esc(c.tipo || "")} · ${esc(String(c.porte || "").split(",")[0])} · ${esc(c.encontros || "")} · CA ${esc(c.ca)} · ${esc(pv)} PV · deslocamento ${esc(c.movimento || "—")}</p>
+      <p>${esc(c.aparencia || c.descricao || "")}</p></div></div>
+      <h3>⚔ Ataques</h3><p>${esc(c.ataques || "—")}</p>
+      <h3>🐾 Comportamento</h3><p>${esc(c.ecologia || "—")}</p>
+      ${c.sinergia ? `<h3>🤝 Sinergia (quem anda junto)</h3><p>${esc(c.sinergia)}</p>` : ""}
+      <div class="ct-col"><div><h3>💪 Pontos fortes</h3>${li(p.fortes)}</div><div><h3>🎯 Pontos fracos</h3>${li(p.fracos)}</div></div>
+      ${c.utilidades && c.utilidades !== "—" ? `<h3>🎒 Aproveitável</h3><p>${esc(c.utilidades)}</p>` : ""}
+      ${c.gancho ? `<h3>📜 Rumores</h3><p>${esc(c.gancho)}</p>` : ""}
+      <p class="dica">Identificada com ${esc(PER_NOMES[pericia(c)] || "conhecimento")} (CD ${cd(c)}). Fica salva no 📖 Codex.</p>
+      <div class="linha-botoes"><button type="button" class="secundario" data-fechar-rg>Fechar</button></div></div>`);
+  }
+  const secaoCodex = () => { const l = conhecidos().map(n => CAT_MONSTROS.find(m => norm(m.nome) === n)).filter(Boolean);
+    return `<h3>🐉 Bestiário conhecido (${l.length})</h3>` + (l.length ? `<div class="ct-lista">${l.map(m => `<button type="button" class="secundario" data-cartilha="${esc(m.nome)}">${esc(m.nome)} <small>${esc(m.encontros || "")}</small></button>`).join("")}</div>`
+      : `<p class="dica">Vazio. No combate, use 📖 Conhecimento num inimigo: se passar no teste, a cartilha dele abre e fica guardada aqui.</p>`); };
+  document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-cartilha]"); if (b) abrir(b.dataset.cartilha); });
+  return { abrir, aprender, conhece, cd, pericia, pontos, secaoCodex, chaveTipo };
+})();
 
 /* ---- fuga: perde 50% do XP acumulado no nível atual ---- */
 function penalidadeFuga() {
@@ -9868,11 +9924,11 @@ async function acaoTaticaBase(tipo, alvo) {
       if (t.ok && t.total >= 12) { alvosVistos().forEach(e => { e.info = e.info || {}; e.info.pv = true; e.info.ca = true; }); logCb("👁 Você estuda o campo de batalha: " + alvosVistos().map(e => `${e.letra}: ${nomeCb(e)} — PV ${Math.max(0, e.hp)}/${e.max}, CA ${e.ca}, alcance ${e.alc} m, desl. ${e.mov * 1.5} m`).join(" | ")); if (t.r === 20) { cb.bonusProx = (cb.bonusProx || 0) + 2; logCb("Você percebe uma abertura: +2 no próximo ataque."); } }
       else logCb("👁 Você não percebe nada de útil no caos da luta.");
     } else if (tipo === "conhecimento") {
-      const k = alvo._k || "arcanismo", tipoC = alvo.tipo || inferirTipo(alvo.nome), certo = CONHEC_TIPO[tipoC] === k || k === "investigacao";
-      t = await testeCb(k, `${PER_NOMES[k]} para identificar a criatura`, dcAlvo + (certo ? 0 : 3));
+      const k = alvo._k || "arcanismo", tipoC = alvo.tipo || inferirTipo(alvo.nome), certo = (alvo.cat ? CARTILHA.pericia(alvo.cat) : CONHEC_TIPO[tipoC]) === k || k === "investigacao";
+      t = await testeCb(k, `${PER_NOMES[k]} para identificar a criatura`, (alvo.cat ? CARTILHA.cd(alvo.cat) : dcAlvo) + (certo ? 0 : 3));
       if (t.ok) { alvo.revelado = true; alvo.info = alvo.info || {}; Object.assign(alvo.info, { pv: true, ca: true, tipo: true, fraq: true }); cb.bonusProx = (cb.bonusProx || 0) + 2;
         logCb(`📖 Você reconhece a criatura: é ${alvo.nome} (${tipoC}). CA ${alvo.ca}, ataque +${alvo.atq}, dano ${alvo.dano}. Ponto fraco: ${alvo.fraqueza || FRAQUEZA_TIPO[tipoC] || "nenhum evidente"} Você ganha +2 no próximo ataque.`);
-        if (alvo.cat) { const c = alvo.cat; logCb(`📚 ${c.nome}: ${c.ecologia} Habilidades: ${c.habilidades.map(h => h.nome).join(", ") || "nenhuma"}. Aproveitável: ${c.utilidades} Costuma andar com: ${c.sinergia}`); } }
+        if (alvo.cat) { const c = alvo.cat; logCb(`📚 A cartilha de ${c.nome} foi aberta e guardada no seu 📖 Codex.`); CARTILHA.aprender(c); CARTILHA.abrir(c); } }
       else logCb(`📖 Você não consegue identificar ${alvo.rotulo}.`);
     } else if (tipo === "intuicao") {
       t = await testeCb("intuicao", "Intuição", dcAlvo);
@@ -9998,7 +10054,7 @@ function abrirPainel(qual) {
     A(`🛡 Esquivar — ataques contra você têm desvantagem`, () => acaoTatica("esquivar"));
     !cb.mesa && A(`🏃 Desengajar — neste turno você se afasta sem sofrer ataque de oportunidade`, () => acaoTatica("desengajar"));
     A(`👁 Percepção (${sinal(bonusPericia("percepcao"))}) — acha quem está escondido e revela PV, CA e alcance`, () => acaoTatica("percepcao"));
-    !cb.mesa && A(`📖 Conhecimento — identifica o inimigo e seu ponto fraco…`, () => painelEscolherAlvo("Quem você quer identificar?", e => { const q = $("cb-painel"); q.innerHTML = ""; q.append(Object.assign(document.createElement("b"), { textContent: "Qual saber você usa?" })); const d = document.createElement("div"); d.className = "cb-pl"; ["arcanismo", "historia", "natureza", "religiao", "investigacao"].forEach(k => d.append(btn(`${PER_NOMES[k]} (${sinal(bonusPericia(k))})${CONHEC_TIPO[e.tipo || inferirTipo(e.nome)] === k ? " · indicado" : ""}`, () => { e._k = k; acaoTatica("conhecimento", e); }))); q.append(d, btn("↩ Voltar", () => abrirPainel("tatica"))); }, "tatica"));
+    !cb.mesa && A(`📖 Conhecimento — identifica o inimigo e seu ponto fraco…`, () => painelEscolherAlvo("Quem você quer identificar?", e => { const q = $("cb-painel"); q.innerHTML = ""; q.append(Object.assign(document.createElement("b"), { textContent: "Qual saber você usa?" })); const d = document.createElement("div"); d.className = "cb-pl"; ["arcanismo", "historia", "natureza", "religiao", "investigacao"].forEach(k => d.append(btn(`${PER_NOMES[k]} (${sinal(bonusPericia(k))})${(e.cat ? CARTILHA.pericia(e.cat) : CONHEC_TIPO[e.tipo || inferirTipo(e.nome)]) === k ? " · indicado" : ""}${e.cat ? ` · CD ${CARTILHA.cd(e.cat) + ((e.cat ? CARTILHA.pericia(e.cat) : "") === k || k === "investigacao" ? 0 : 3)}` : ""}`, () => { e._k = k; acaoTatica("conhecimento", e); }))); q.append(d, btn("↩ Voltar", () => abrirPainel("tatica"))); }, "tatica"));
     A(`🤔 Intuição (${sinal(bonusPericia("intuicao"))}) — antecipa o golpe (+2 CA)…`, () => painelEscolherAlvo("Observar quem?", e => acaoTatica("intuicao", e), "tatica"));
     if (ehLadino()) A(`🥷 Esconder-se (Furtividade ${sinal(bonusPericia("furtividade"))}) — só na área escura do mapa`, () => acaoTatica("furtividade"));
     A(`🤸 Acrobacia (${sinal(bonusPericia("acrobacia"))}) — esquiva ágil`, () => acaoTatica("acrobacia"));
@@ -13501,6 +13557,7 @@ const CODEX = (() => {
     abrirRegras(`<div class="caixa-rg cx-painel"><h2>📖 Codex de ${esc(ficha.nome)}</h2>
       <p class="dica">NPCs e locais conhecidos. A afeição vai de -100 (Hostil) a 100 (Leal) e muda o tom dos NPCs. Tudo (com imagens) fica salvo neste aparelho.</p>
       ${l.length ? sec("🧑 NPCs", e => e.tipo === "npc") + sec("🏞 Locais", e => e.tipo !== "npc") : `<p class="dica">Ainda vazio: os NPCs e locais com nome entram aqui conforme a história anda.</p>`}
+      ${CARTILHA.secaoCodex()}
       <h3>🧩 Roteiro para o Mestre humano</h3><p class="dica">A sessão gravada tem <b>${L?.l.length || 0}</b> registros. Compile para virar um roteiro (cenas, NPCs, opções e CDs) que um Mestre humano usa para narrar esta campanha para outros jogadores. Quem joga continua rolando os próprios testes de CD.</p>
       <div class="linha-botoes"><button type="button" id="cx-compilar">🧩 Compilar a sessão</button><button type="button" class="secundario" data-fechar-rg>Fechar</button></div><p id="cx-status" class="dica"></p></div>`);
     if (foco) setTimeout(() => document.getElementById("cx-" + foco)?.scrollIntoView({ block: "center" }), 60);
