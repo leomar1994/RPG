@@ -6904,7 +6904,7 @@ const ARTE_MON = (() => {
     if (q(/cao infernal|cao do inferno/)) return ["lobo", { pele: "#3a1a14", olho: "#ffb21a" }, "#3a0a04"];
     if (q(/lobo do inverno|lobo invernal/)) return ["lobo", { pele: "#dfe8f0", olho: "#5ae0ff" }, "#1a2a3a"];
     if (q(/lobo atroz/)) return ["lobo", { pele: "#3a3436" }, "#1a1414"];
-    if (q(/lobo|cao|chacal|coiote/)) return ["lobo", { pele: pick(n, ["#7a7a7a", "#8a6a4a", "#6a6460"]) }, "#1e2a1e"];
+    if (q(/lobo|\bcao\b|chacal|coiote/)) return ["lobo", { pele: pick(n, ["#7a7a7a", "#8a6a4a", "#6a6460"]) }, "#1e2a1e"];
     if (q(/urso polar/)) return ["urso", { pele: "#eef0f2" }, "#1a2a3a"];
     if (q(/urso.?negro/)) return ["urso", { pele: "#2a2426" }, "#1a1a14"];
     if (q(/urso/)) return ["urso", { pele: "#6a4a2a" }, "#1e1a10"];
@@ -6943,7 +6943,8 @@ const ARTE_MON = (() => {
     if (q(/demonio|diabo|imp\b|quasit|corruptor|infernal/)) return ["demonio", { asas: /diabo|imp\b/.test(n) }, "#2a0404"];
     if (q(/doppelganger|metamorfo/)) return ["humano", { pele: "#c8c8d0", roupa: "#3a3a4a", iris: "#111" }, "#1a1a22"];
     if (q(/mago|feiticeir|bruxo|bruxa|necromante/)) return ["humano", { pele: pick(n, PELE), roupa: pick(n, ["#2a3a7a", "#5a2a6a", "#2a2a2a"]), chapeu: "mago", barba: /mago/.test(n) ? "#d8d8d8" : "" }, "#14142a"];
-    if (q(/cultista|sacerdote|acolito|monge|clerigo|seguidor/)) return ["humano", { pele: pick(n, PELE), roupa: /cultista/.test(n) ? "#6a0e14" : "#6a5a3a", chapeu: "capuz" }, "#1a0a0a"];
+    if (q(/cultista/)) return ["humano", { pele: "#cfa88a", roupa: "#1e1b1f", chapeu: "capuz", manto: true, emblema: "#c9a24a", adaga: true }, "#120c0c"];   // igual ao retrato: manto e capuz pretos, símbolo dourado no peito, adaga ondulada
+    if (q(/sacerdote|acolito|monge|clerigo|seguidor/)) return ["humano", { pele: pick(n, PELE), roupa: "#6a5a3a", chapeu: "capuz" }, "#1a0a0a"];
     if (q(/guarda|soldado|veterano|cavaleiro|capitao|sentinela|miliciano/)) return ["humano", { pele: pick(n, PELE), roupa: "#3a4a6a", chapeu: "elmo", barba: /veterano|capitao/.test(n) ? "#5a3a20" : "" }, "#14182a"];
     if (q(/bandido|ladrao|capanga|assassino|salteador|pirata|batedor/)) return ["humano", { pele: pick(n, PELE), roupa: "#3a2a1a", chapeu: "capuz", lenco: "#5a1a1a" }, "#1a140e"];
     if (q(/berserker|barbaro|selvagem/)) return ["humano", { pele: pick(n, PELE), roupa: "#6a4a2a", cabelo: "#8a3a1a", barba: "#8a3a1a" }, "#2a140a"];
@@ -7076,7 +7077,9 @@ const CHIBI = (() => {
 
   const FAM = {
     goblin: (k, c) => bipede(k, c, { roupa: "#6a4a2a", s: 0.64, cy: 46, cinto: "#3a2a1a", rasgos: 1 }),
-    humano: (k, c) => bipede(k, c, { manto: c.chapeu === "mago" || c.manto, capa: c.chapeu === "capuz" ? tom(c.roupa || "#3a2a1a", -0.15) : "" }),
+    humano: (k, c) => bipede(k, c, { manto: c.chapeu === "mago" || c.manto, capa: c.chapeu === "capuz" ? tom(c.roupa || "#3a2a1a", -0.15) : "" })
+      + (c.emblema ? `<g stroke="${c.emblema}" stroke-width="1.8" fill="none"><circle cx="64" cy="80" r="5.5"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => { const r = a * Math.PI / 180; return `<path d="M${(64 + 5.5 * Math.cos(r)).toFixed(1)} ${(80 + 5.5 * Math.sin(r)).toFixed(1)} L${(64 + 10 * Math.cos(r)).toFixed(1)} ${(80 + 10 * Math.sin(r)).toFixed(1)}"/>`; }).join("")}<circle cx="64" cy="80" r="1.6" fill="${c.emblema}"/></g>` : "")
+      + (c.adaga ? `<path d="M92 96 Q95 90 91 85 Q95 80 91 75 Q95 70 92 64" stroke="#d6dbe0" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M92 96 Q95 90 91 85 Q95 80 91 75 Q95 70 92 64" stroke="#7a828c" stroke-width="1" fill="none"/><path d="M85 98 Q92 95 99 98" stroke="#b08a3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M92 99 V105" stroke="#5a3a1e" stroke-width="3.4" stroke-linecap="round"/>` : ""),
     vampiro: (k, c) => bipede(k, c, { roupa: "#2a1a24", capa: "#6a0e1a", manga: "#2a1a24" }),
     orc: (k, c) => bipede(k, c, { roupa: "#4a3a2a", manga: c.pele, s: 0.56, calca: "#2e2622", rasgos: 1 }),
     caveira: (k, c) => bipede(k, c, { s: 0.56 }),
@@ -9865,9 +9868,9 @@ const TRACO = (() => {
     { id: "pavor", k: "poder", ic: "😱", nome: "Presença aterradora", quem: /morto|demon|infern|corrupt|drag|espectro|aparic|fantasma|banshee|mumia|wight|lich/, txt: c => `Se você começa o turno a até 9 m dela, faz teste de Sabedoria CD ${c}: falha dá desvantagem nos ataques no turno; quem passa fica imune na luta.` },
     { id: "salto", k: "poder", ic: "🌀", nome: "Passo entre sombras", quem: /fada|feer|demon|diabo|aberr|sombra|doppel|infernal|drow|espectro/, txt: () => "Quando está longe, some e reaparece colada em você antes de atacar." },
     { id: "investida", k: "ataque", ic: "🐗", nome: "Arrancada brutal", quem: /minotauro|javali|touro|urso|gigante|ogro|centauro|rinoc|alce|bode|troll|ettin|mamute/, txt: (c, d) => `Se está a 4,5 m ou mais, corre o dobro e ataca: o acerto causa +${d} e você faz teste de Força CD ${c} ou cai.` },
-    { id: "mordida", k: "ataque", ic: "🐊", nome: "Mandíbula de ferro", quem: /crocod|lobo|cao|cobra|serpent|lagart|drag|tubarao|hiena|rato|wyvern|lobisomem/, txt: c => `O primeiro acerto do turno prende: teste de Força CD ${c} ou você não consegue andar até se soltar (novo teste a cada turno).` },
+    { id: "mordida", k: "ataque", ic: "🐊", nome: "Mandíbula de ferro", quem: /crocod|lobo|\bcao\b|cobra|serpent|lagart|drag|tubarao|hiena|rato|wyvern|lobisomem/, txt: c => `O primeiro acerto do turno prende: teste de Força CD ${c} ou você não consegue andar até se soltar (novo teste a cada turno).` },
     { id: "sopro", k: "ataque", ic: "🔥", nome: "Bafo elemental", quem: /drag|salamandra|elemental|cao infernal|inverno|gelo|fogo|yeti|magma/, txt: (c, d, t) => `A até 9 m, cospe fogo ou gelo: ${DADO2[t]} (Destreza ou Constituição CD ${c}, metade se passar). O gelo deixa você lento. Recarrega com 5–6 no d6.` },
-    { id: "uivo", k: "ataque", ic: "🐺", nome: "Grito que gela a alma", quem: /lobo|lobisomem|banshee|espectro|aparic|harpia|gnoll|hiena|cao|fantasma/, txt: c => `Uma vez por luta, a até 18 m: teste de Sabedoria CD ${c} ou você perde a ação do próximo turno.` },
+    { id: "uivo", k: "ataque", ic: "🐺", nome: "Grito que gela a alma", quem: /lobo|lobisomem|banshee|espectro|aparic|harpia|gnoll|hiena|\bcao\b|fantasma/, txt: c => `Uma vez por luta, a até 18 m: teste de Sabedoria CD ${c} ou você perde a ação do próximo turno.` },
     { id: "teia", k: "ataque", ic: "🕸", nome: "Fios grudentos", quem: /aranha|ettercap|drow|chuul/, txt: c => `A até 12 m: teste de Destreza CD ${c} ou fica preso no lugar (Força CD ${c} a cada turno para sair). Recarrega com 5–6.` },
     { id: "drena", k: "ataque", ic: "🩸", nome: "Toque que bebe a vida", quem: /vampir|espectro|aparic|sombra|sanguess|mumia|lich|carnic|wight/, txt: (c, d) => `Cada acerto causa +${d} necrótico e ela recupera o mesmo tanto.` },
     { id: "garras", k: "ataque", ic: "🐾", nome: "Garras que rasgam", quem: /fera|besta|urso|felino|pantera|leao|tigre|lobisomem|demon|grifo|mantic|harpia|bugbear|coruja/, multi: true, txt: (c, d, t) => `Se acerta duas vezes no mesmo turno, você sangra: perde ${MEIO[t]} no início dos próximos 3 turnos.` },
