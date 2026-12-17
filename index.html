@@ -8437,7 +8437,7 @@ function renderCb() {
     if (e !== P && e.emboscada && escondidoDe(e, P)) return "";
     if (e !== P && escondidoDe(e, P)) return `<div class="cb-card escondido ${e === vez ? "vez" : ""}"><span class="tkn">🌿</span><div><b>${esc(e.letra)} · escondido</b><div class="dica">Some nas áreas escuras. Use 👁 Procurar (Percepção) para achar.</div></div></div>`;
     return `<div class="cb-card ${pv <= 0 ? "morto" : ""} ${e === vez ? "vez" : ""}">${imgToken(e) ? `<img src="${imgToken(e)}" alt="">` : `<span class="tkn">${esc(e.letra)}</span>`}` +
-      `<div><b>${esc(e === P ? ficha.nome : e.aliado ? "🤝 " + e.nome + " (aliado)" : e.letra + " · " + nomeCb(e))}</b><div class="dica">${pv}/${max} PV${e === P ? " · CA " + caBase() : ""}${e !== P && e.info?.ca ? " · CA " + e.ca : ""}${e !== P && e.info?.tipo ? " · " + (e.tipo || inferirTipo(e.nome)) : ""}${e.cond ? " · " + ({ dormir: "😴 dormindo", paralisar: "⛓ preso", debilitar: "😵 debilitado", enfeiticar: "💫 enfeitiçado" }[e.cond.c] || "") : ""}</div><div class="cb-pv"><span style="width:${max ? pv / max * 100 : 0}%"></span></div></div></div>`;
+      `<div><b>${esc(e === P ? ficha.nome : e.aliado ? "🤝 " + e.nome + " (aliado)" : e.letra + " · " + nomeCb(e))}</b><div class="dica">${pv}/${max} PV${e === P ? " · CA " + caBase() : ""}${e !== P && e.info?.ca ? " · CA " + e.ca : ""}${e !== P && e.tr?.length ? esc(TRACO.tagCard(e)) : ""}${e !== P && e.info?.tipo ? " · " + (e.tipo || inferirTipo(e.nome)) : ""}${e.cond ? " · " + ({ dormir: "😴 dormindo", paralisar: "⛓ preso", debilitar: "😵 debilitado", enfeiticar: "💫 enfeitiçado" }[e.cond.c] || "") : ""}</div><div class="cb-pv"><span style="width:${max ? pv / max * 100 : 0}%"></span></div></div></div>`;
   }).join("");
   ["cb-correr", "cb-fim", "cb-fugir"].forEach(id => $(id).disabled = !minhaVez);
   $("cb-procurar").disabled = !minhaVez || !cb.acao;
@@ -8540,6 +8540,7 @@ async function avancarCb() {
     if (e === cb.ents[0]) { cb.mov = Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5); cb.mov = Math.max(0, cb.mov - REGRAS.penForca()); if (efAtivos("veloc").length) cb.mov *= 2; if (e.caido) { cb.mov = Math.floor(cb.mov / 2); e.caido = false; logCb("🧎 Você estava caído: gasta metade do movimento para se levantar."); } cb.base = cb.mov; cb.acao = true; cb.esquiva = false; iniciarTurnoJogador(); renderCb(); setTimeout(() => centrarNoJogador(), 60); return; }
     if (e.cond && e.cond.turnos > 0 && e.cond.c !== "debilitar") { e.cond.turnos--; logCb(`${nomeCb(e)} está ${e.cond.c === "dormir" ? "dormindo" : e.cond.c === "enfeiticar" ? "enfeitiçado" : "imobilizado"} e perde o turno.`); if (!e.cond.turnos) e.cond = null; renderCb(); await esperar(350); continue; }
     if (e.regen && e.hp < e.max && !e.semRegen) { const c = Math.min(e.regen, e.max - e.hp); e.hp += c; logCb(`${nomeCb(e)} regenera ${c} PV.`); }
+    if (!e.aliado && TRACO.inicioMonstro(e) === "pula") { renderCb(); await esperar(450); continue; }
     renderCb(); await esperar(500);
     if (e.aliado) { await turnoAliadoCb(e); const f0 = fimCb(); if (f0) return encerrarCb(f0); await esperar(300); continue; }
     const P0 = cb.ents[0], aDist = e.rng && distCb(e, P0) > 1 && !(e.alc <= 1.5 && distCb(e, P0) <= 2) ? e.rng : null;   // longe: atira (se tiver arco, besta, azagaia…); colado: corpo a corpo
@@ -8555,7 +8556,8 @@ async function avancarCb() {
       else logCb(escondidoDe(e, P) ? `🌿 Algo vasculha as sombras (Percepção ${per} contra CD ${cdP}), mas não te acha.` : `🌿 ${nomeCb(e)} procura você (Percepção ${per} contra CD ${cdP}), mas não te acha.`);
       renderCb(); await esperar(650); continue;
     }
-    const movE = e.lento ? Math.ceil(e.mov / 2) : e.mov; if (e.lento) { e.lento = 0; logCb(`❄ ${nomeCb(e)} está gelado e anda devagar.`); }
+    { const esp = await TRACO.acaoEspecial(e, P); if (esp === "feito") { renderCb(); const fe = fimCb(); if (fe) return encerrarCb(fe); await esperar(650); continue; } }
+    const movE = (e.lento ? Math.ceil(e.mov / 2) : e.mov) * (e.invest ? 2 : 1); if (e.lento) { e.lento = 0; logCb(`❄ ${nomeCb(e)} está gelado e anda devagar.`); }
     await andarAte(e, P, alcQ, movE);                        // cerca o jogador (procura um quadrado livre ao redor, de preferência no flanco ou nas costas)
     if (distCb(e, P) <= alcQ || (aDist && distCb(e, P) <= aDist.l)) {
       let dano = 0; const emboscada = escondidoDe(e, P), posI = bonusPosicao(e, P);
@@ -8563,14 +8565,17 @@ async function avancarCb() {
       else if (posI) logCb(posI === "flanco" ? `⚔ ${nomeCb(e)} te flanqueia com um aliado do outro lado: ataca com vantagem!` : `🔙 ${nomeCb(e)} ataca pelas suas costas: vantagem!`);
       const tiro = aDist && distCb(e, P) > 1 ? aDist : null, longe = tiro && distCb(e, P) > tiro.n;
       if (tiro) logCb(`${/lan[cç]a|azagaia|adaga|machadinha|dardo|pedra|tridente/i.test(tiro.nome) ? "🎯" : "🏹"} ${nomeCb(e)} ${/lan[cç]a|azagaia|adaga|machadinha|dardo|pedra|tridente/i.test(tiro.nome) ? "arremessa" : "usa"} ${tiro.nome} (${tiro.alcN}/${tiro.alcL} m)${longe ? " no alcance longo: desvantagem" : ""}.`);
+      e.acertos = 0;
       for (let n = 0; n < (tiro ? 1 : (e.mult || 1)) && ficha.vidaAtual > 0; n++) {                 // ataque múltiplo do bestiário (o tiro é um só)
         let d1 = await ataqueCb(e, { ca: caBase() }, tiro ? tiro.atq : e.atq, tiro ? tiro.dano : e.dano, nomeCb(e), "você", false, { modo: longe ? juntaModo(juntaModo(modoInimigo(e), (emboscada && n === 0) || !!posI) === "vant" ? null : "desv", false) : juntaModo(modoInimigo(e), (emboscada && n === 0) || !!posI) });
         if (d1) d1 = HABIL.danoRecebido(d1, e);
         if (d1 && efAtivos("resFogo").length && /fogo|chama|dragao|salamandra|infern|demon|diabret|lava|brasa|fenix|ifrit|magma/.test(norm(`${e.nome || ""} ${e.real || ""} ${e.tipo || ""} ${e.dano || ""}`))) { d1 = Math.floor(d1 / 2); logCb("🔥 A poção de resistência ao fogo corta o dano pela metade."); }
         dano += d1 || 0;                      // Fúria, Esquiva Sobrenatural, Forma Selvagem, Defletir Projéteis…
         if (d1) aplicarVida({ variacao: -d1, motivo: `ataque de ${e.rotulo}` });
+        if (d1) TRACO.aoAcertarJog(e, d1);
         if (n < (e.mult || 1) - 1) { cb.fx.set(e, { atq: P }); cb.fx.set(P, { dano: d1 }); renderCb(); await esperar(450); }
       }
+      TRACO.fimAtaque(e);
       if (e.cond?.c === "debilitar") { e.cond.turnos--; if (e.cond.turnos <= 0) e.cond = null; } e.desvProx = false;
       if (emboscada) revelar(e);
       cb.fx.set(e, { atq: P }); cb.fx.set(P, { dano }); renderCb(); await esperar(650);
@@ -8863,6 +8868,7 @@ async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa
       alc: Math.min(36, Math.max(1.5, Number(q.alcance_m) || 1.5)), mov: Math.round(Math.min(18, Math.max(0, Number(q.deslocamento_m ?? 9))) / 1.5), dex: modAttr(cat?.attr_destreza) ?? 1, per: 2, mult: 1 });
   }
   cb = { fx: new Map(), prev: new Map(), ents, ordem: [...ents], i: -1, rodada: 0, ativo: true, comecou: false, log: [], mov: 0, acao: false };
+  try { TRACO.distribuir(ents.filter((e, i) => i && !e.aliado)); } catch (e) { console.warn("traços:", e); }
   if (ents.some(e => e.aliado)) addMsg(`🤝 Lutam ao seu lado: ${ents.filter(e => e.aliado).map(e => e.nome).join(", ")}.`, "sistema");
   Object.defineProperty(ents[0], "hp", { get: () => ficha.vidaAtual, set: () => {}, enumerable: true });
   const mpa = achaMapa(mapa) || achaMapa(Mundo.mapaAtual()), fc = mpa ? CENAS[mpa.id] : null;
@@ -9175,7 +9181,7 @@ async function resolverAtaqueJogador(P, alvo, at) {     // resolve o ataque do j
     const mag = efAtivos("armaMag").length ? 1 : 0, extra = [marcaBonus(alvo), ...extrasH, encDanoExtra(at.arma)].filter(Boolean);
     HABIL.consumirAtaque(); cb.rolando = true; let dano = 0;
     try { if (at.usaMun) REGRAS.gastaMun(at.arma); const nLog = cb.log.length; dano = await ataqueCb(P, alvo, at.bonus + mag, mag ? HABIL.somaMod(at.dano, 1) : at.dano, "Você", nomeCb(alvo), true, { jog: true, modo, danoExtra: extra }); cb.vantProx = false; alvo.caido = false;
-      dano += HABIL.aposAtaque(alvo, dano, cb.log.slice(nLog).some(l => /CRÍTICO!/.test(l))) || 0; dano += RELIQ.aposAcerto(dano);
+      dano += HABIL.aposAtaque(alvo, dano, cb.log.slice(nLog).some(l => /CRÍTICO!/.test(l))) || 0; dano += RELIQ.aposAcerto(dano); dano = TRACO.defesa(alvo, dano, { arma: at.arma, critico: cb.log.slice(nLog).some(l => /CRÍTICO!/.test(l)) });
       try { if (dano && alvo.hp - dano > 0) encAposAcerto(at.arma, alvo, dano, logCb); else if (dano && at.arma?.item?.enc === "vida") encAposAcerto(at.arma, null, dano, logCb); } catch (e) {}
       if (cb.ataquesRest > 0 || cb.golpesBonus > 0) logCb(`⚔ Ainda pode atacar ${cb.ataquesRest + (cb.golpesBonus || 0)} vez(es) neste turno.`); }
     finally { cb.rolando = false; }
@@ -9804,6 +9810,177 @@ const nomeCb = e => e === cb.ents[0] ? ficha.nome : (e.revelado ? e.nome : e.rot
 const PER_NOMES = { percepcao: "Percepção", arcanismo: "Arcanismo", historia: "História", natureza: "Natureza", religiao: "Religião", investigacao: "Investigação", intuicao: "Intuição", furtividade: "Furtividade", acrobacia: "Acrobacia", atletismo: "Atletismo", intimidacao: "Intimidação", enganacao: "Enganação", persuasao: "Persuasão", medicina: "Medicina" };
 const bonusPericia = k => (ficha.modificadores?.[PERICIA_ATRIBUTO[k]] ?? 0) + ((ficha.proficiencias || []).includes(k) ? ficha.bonusProficiencia : 0);
 const CONHEC_TIPO = { "Besta": "natureza", "Morto-vivo": "religiao", "Corruptor": "religiao", "Elemental/Constructo": "arcanismo", "Dragão": "arcanismo", "Fada": "natureza", "Limo": "natureza", "Humanoide": "historia", "Gigante": "historia", "Aberração": "arcanismo" };
+/* =====================================================================
+   TRAÇOS DE MONSTRO: poderes, ataques especiais e fraquezas que o tabuleiro executa sozinho.
+   Comum: traço da espécie (+ a fraqueza da espécie, se houver). Líder: +1 poder. Chefe: +1 poder e sempre uma fraqueza.
+   CD e dano extra seguem o patamar da criatura (ND). Textos e regras próprios do jogo.
+   ===================================================================== */
+const TRACO = (() => {
+  const CD = [12, 13, 15, 16, 18], DADO = ["1d6", "2d6", "3d6", "4d6", "6d6"], DADO2 = ["2d6", "3d6", "5d6", "7d6", "10d6"], MEIO = ["1d4", "1d6", "2d4", "2d6", "3d6"];
+  const pat = e => { const nd = e?.cat ? ndDe(e.cat) : ((e?.max || 7) / 16); return nd < 2 ? 0 : nd < 5 ? 1 : nd < 9 ? 2 : nd < 13 ? 3 : 4; };
+  // id, nome, k (poder | ataque | fraqueza), quem (regex no tipo+nome), texto(cd, dado)
+  const L = [
+    { id: "regen", k: "poder", ic: "🩹", nome: "Carne que se refaz", quem: /troll|hidra|limo|gosma|lodo|planta|aberr|verme/, txt: (c, d, t) => `No começo do turno recupera ${5 * (t + 1)} PV. Fogo ou ácido corta a cura no turno seguinte.` },
+    { id: "pele", k: "poder", ic: "🪨", nome: "Couro de rocha", quem: /constru|golem|gigante|drag|gargula|elemental|pedra|terra|ettin/, txt: () => "Metade do dano de armas comuns. Armas mágicas, encantadas ou de prata e magias ignoram." },
+    { id: "furia", k: "poder", ic: "😤", nome: "Raiva que cresce", quem: /orc|fera|besta|urso|lobo|javali|ogro|troll|gnoll|bugbear|minotauro|berserk|barbar|hobgoblin/, txt: () => "Cada ferida a deixa mais perigosa: +1 no ataque e no dano a cada golpe sofrido (até +4)." },
+    { id: "sangue", k: "poder", ic: "🧪", nome: "Sangue cáustico", quem: /inseto|limo|gosma|demon|infern|aranha|centopeia|ankheg|verme|chuul/, txt: (c, d) => `Quem a acerta corpo a corpo faz teste de Destreza CD ${c} ou sofre ${d} de ácido.` },
+    { id: "pavor", k: "poder", ic: "😱", nome: "Presença aterradora", quem: /morto|demon|infern|corrupt|drag|espectro|aparic|fantasma|banshee|mumia|wight|lich/, txt: c => `Se você começa o turno a até 9 m dela, faz teste de Sabedoria CD ${c}: falha dá desvantagem nos ataques no turno; quem passa fica imune na luta.` },
+    { id: "salto", k: "poder", ic: "🌀", nome: "Passo entre sombras", quem: /fada|feer|demon|diabo|aberr|sombra|doppel|infernal|drow|espectro/, txt: () => "Quando está longe, some e reaparece colada em você antes de atacar." },
+    { id: "investida", k: "ataque", ic: "🐗", nome: "Arrancada brutal", quem: /minotauro|javali|touro|urso|gigante|ogro|centauro|rinoc|alce|bode|troll|ettin|mamute/, txt: (c, d) => `Se está a 4,5 m ou mais, corre o dobro e ataca: o acerto causa +${d} e você faz teste de Força CD ${c} ou cai.` },
+    { id: "mordida", k: "ataque", ic: "🐊", nome: "Mandíbula de ferro", quem: /crocod|lobo|cao|cobra|serpent|lagart|drag|tubarao|hiena|rato|wyvern|lobisomem/, txt: c => `O primeiro acerto do turno prende: teste de Força CD ${c} ou você não consegue andar até se soltar (novo teste a cada turno).` },
+    { id: "sopro", k: "ataque", ic: "🔥", nome: "Bafo elemental", quem: /drag|salamandra|elemental|cao infernal|inverno|gelo|fogo|yeti|magma/, txt: (c, d, t) => `A até 9 m, cospe fogo ou gelo: ${DADO2[t]} (Destreza ou Constituição CD ${c}, metade se passar). O gelo deixa você lento. Recarrega com 5–6 no d6.` },
+    { id: "uivo", k: "ataque", ic: "🐺", nome: "Grito que gela a alma", quem: /lobo|lobisomem|banshee|espectro|aparic|harpia|gnoll|hiena|cao|fantasma/, txt: c => `Uma vez por luta, a até 18 m: teste de Sabedoria CD ${c} ou você perde a ação do próximo turno.` },
+    { id: "teia", k: "ataque", ic: "🕸", nome: "Fios grudentos", quem: /aranha|ettercap|drow|chuul/, txt: c => `A até 12 m: teste de Destreza CD ${c} ou fica preso no lugar (Força CD ${c} a cada turno para sair). Recarrega com 5–6.` },
+    { id: "drena", k: "ataque", ic: "🩸", nome: "Toque que bebe a vida", quem: /vampir|espectro|aparic|sombra|sanguess|mumia|lich|carnic|wight/, txt: (c, d) => `Cada acerto causa +${d} necrótico e ela recupera o mesmo tanto.` },
+    { id: "garras", k: "ataque", ic: "🐾", nome: "Garras que rasgam", quem: /fera|besta|urso|felino|pantera|leao|tigre|lobisomem|demon|grifo|mantic|harpia|bugbear|coruja/, multi: true, txt: (c, d, t) => `Se acerta duas vezes no mesmo turno, você sangra: perde ${MEIO[t]} no início dos próximos 3 turnos.` },
+    { id: "veneno", k: "ataque", ic: "🦂", nome: "Ferroada tóxica", quem: /aranha|escorpi|cobra|serpent|inseto|centopeia|wyvern|vespa|verme/, txt: (c, d) => `O primeiro acerto do turno pede Constituição CD ${c}: falha sofre +${d} de veneno e tem desvantagem nos ataques até o próximo turno.` },
+    { id: "briga", k: "ataque", ic: "🥊", nome: "Briga suja", quem: /humanoide|goblin|orc|bandido|guarda|capanga|kobold|hobgoblin|cultista|gnoll|veterano|berserk|capitao|acolito/, txt: c => `O primeiro acerto do turno tenta te derrubar: teste de Destreza CD ${c} ou você cai.` },
+    { id: "fogo", k: "fraqueza", ic: "🔥", nome: "Pavor do fogo", quem: /fera|besta|planta|arvore|treant|zumbi|esqueleto|aranha|inseto|lobo|troll|rato|morcego/, txt: () => "Fogo causa 50% a mais de dano e a faz hesitar: desvantagem no próximo ataque." },
+    { id: "prata", k: "fraqueza", ic: "🥈", nome: "Alergia à prata", quem: /lobisomem|licantrop|fada|feer|demon|diabo|vampir/, txt: () => "Armas de prata causam o dobro do dano." },
+    { id: "casca", k: "fraqueza", ic: "🦀", nome: "Carapaça com rachaduras", quem: /inseto|crusta|carangue|golem|constru|escorpi|ankheg|tartaruga|gargula|chuul/, txt: () => "Um acerto crítico racha a casca: CA −3 até o fim da luta." },
+    { id: "luz", k: "fraqueza", ic: "☀", nome: "Filha da escuridão", quem: /morto|sombra|drow|espectro|vampir|aparic|fantasma|kobold|mumia|carnic|zumbi|esqueleto/, txt: () => "Dano radiante é dobrado." },
+    { id: "moral", k: "fraqueza", ic: "🏳", nome: "Moral frágil", quem: /goblin|kobold|bandido|cultista|gnoll|hobgoblin|capanga|guarda|lobo|rato|acolito/, txt: () => "Se o líder do grupo cair, ela fica sem reação e perde o próximo turno." },
+    { id: "cicatriz", k: "fraqueza", ic: "🩼", nome: "Ferida antiga", quem: /^$/, txt: () => "Uma cicatriz mal fechada: abaixo da metade da vida, seus acertos causam 50% a mais." },
+    { id: "nucleo", k: "fraqueza", ic: "💠", nome: "Núcleo exposto", quem: /constru|golem|elemental/, txt: () => "Abaixo da metade da vida, uma fenda se abre: seus acertos causam 50% a mais." }];
+  const P_ = id => L.find(t => t.id === id);
+  const hash = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const texto = x => norm(`${x?.tipo || ""} ${x?.nome || ""} ${x?.cat?.nome || ""} ${x?.cat?.tipo || ""} ${x?.real || ""}`);
+  function pools(x) {
+    const s = texto(x), multi = (x?.mult || x?.cat?.mult || 1) >= 2;
+    const pa = L.filter(t => t.k !== "fraqueza" && t.quem.test(s) && (!t.multi || multi)), fr = L.filter(t => t.k === "fraqueza" && t.quem.test(s));
+    return { pa: pa.length ? pa : [P_(/humano|goblin|orc|bandido|guarda|cultista|kobold/.test(s) ? "briga" : "furia")], fr };
+  }
+  // assinatura das criaturas mais comuns: [poder/ataque, fraqueza]
+  const SIG = { goblin: ["briga", "moral"], orc: ["furia"], esqueleto: ["briga", "luz"], zumbi: ["mordida", "fogo"], lobo: ["mordida", "fogo"], "lobo atroz": ["mordida", "fogo"], "aranha gigante": ["teia", "fogo"],
+    "cobra venenosa gigante": ["veneno", "fogo"], "rato gigante": ["mordida", "fogo"], kobold: ["briga", "luz"], gnoll: ["uivo", "moral"], hobgoblin: ["briga", "moral"], bugbear: ["briga"], carnical: ["drena", "luz"],
+    sombra: ["drena", "luz"], troll: ["regen", "fogo"], ogro: ["investida"], aparicao: ["drena", "luz"], wyvern: ["veneno"], "jovem dragao vermelho": ["sopro"], harpia: ["uivo"], mimico: ["mordida"], "urso-coruja": ["garras"],
+    minotauro: ["investida"], lobisomem: ["mordida", "prata"], espectro: ["drena", "luz"], fantasma: ["pavor", "luz"], mumia: ["pavor", "fogo"], "cao infernal": ["sopro"], gargula: ["pele", "casca"], crocodilo: ["mordida"],
+    javali: ["investida", "fogo"], basilisco: ["mordida"], "golem de carne": ["pele", "nucleo"], "gigante das colinas": ["investida"], "vampiro cria": ["drena", "luz"], hidra: ["regen", "fogo"], treant: ["pele", "fogo"], "urso-pardo": ["garras", "fogo"], "urso-negro": ["furia", "fogo"] };
+  function especie(x) {                                    // traços fixos da espécie (os mesmos em toda luta: a cartilha ensina)
+    const { pa, fr } = pools(x), nm = norm(x?.cat?.nome || x?.nome || ""), h = hash(nm), sg = SIG[nm], multi = (x?.mult || x?.cat?.mult || 1) >= 2;
+    let base = sg && P_(sg[0]) && (!P_(sg[0]).multi || multi) ? P_(sg[0]) : pa[h % pa.length], fraq = sg ? (sg[1] ? P_(sg[1]) : null) : (fr.length ? fr[(h >> 3) % fr.length] : null);
+    return { base, fraq, pa: pa.some(t => t.id === base.id) ? pa : [base, ...pa], fr };
+  }
+  function distribuir(ini) {
+    if (!ini.length) return;
+    const forte = ini.reduce((a, b) => (b.max || 0) > (a?.max || 0) ? b : a, null), media = ini.reduce((t, e) => t + (e.max || 0), 0) / ini.length;
+    const chefe = ini.find(e => e.retrato) || (ini.length >= 3 && forte.max >= media * 1.8 ? forte : null), lider = chefe || (ini.length >= 2 ? forte : null);
+    for (const e of ini) {
+      const sp = especie(e), tr = [sp.base.id]; if (sp.fraq) tr.push(sp.fraq.id);
+      if (e === lider) { const outro = sp.pa.filter(t => t.id !== sp.base.id); if (outro.length) tr.push(outro[Math.floor(Math.random() * outro.length)].id); else if (sp.base.id !== "furia") tr.push("furia"); }
+      if (e === chefe && !tr.some(id => P_(id).k === "fraqueza")) tr.push(/constru|golem|elemental/.test(texto(e)) ? "nucleo" : "cicatriz");
+      e.tr = [...new Set(tr)]; e.pat = pat(e); if (e.tr.includes("regen")) e.regen = 0;   // o traço cuida da regeneração (e o fogo/ácido corta) e.papel = e === chefe ? "chefe" : e === lider ? "líder" : "";
+      if (lider && e !== lider) e.lider = lider;
+    }
+    if (chefe) logCb(`👑 ${nomeCb(chefe)} lidera o grupo: é mais perigoso que os outros.`); else if (lider && ini.length >= 2) logCb(`⚑ ${nomeCb(lider)} parece comandar os outros.`);
+  }
+  const tem = (e, id) => !!e?.tr?.includes(id) && e.hp > 0;
+  const cdDe = e => CD[e.pat ?? pat(e)], dDe = e => DADO[e.pat ?? pat(e)];
+  const NOMES = { forca: "Força", destreza: "Destreza", constituicao: "Constituição", sabedoria: "Sabedoria", inteligencia: "Inteligência", carisma: "Carisma" };
+  function salva(atr, cd, motivo) {
+    const mod = ficha.modificadores?.[atr] ?? 0, prof = (ficha.salvaguardas || []).includes(atr) ? (ficha.bonusProficiencia || 2) : 0;
+    let hb = 0; try { hb = HABIL.bonusTeste(atr, true)?.bonus || 0; } catch (e) {}
+    const b = mod + prof + hb, r = dadoCb(20), tot = r + b, ok = r === 20 || (r !== 1 && tot >= cd);
+    logCb(`🛡 Resistência de ${NOMES[atr]} (${motivo}): d20(${r}) ${sinal(b)} = ${tot} contra CD ${cd} — ${ok ? "passou" : "falhou"}.`);
+    return ok;
+  }
+  const rola = d => rolarDano(d, false).total;
+  // ---------- quando o jogador causa dano ----------
+  function defesa(e, dano, info = {}) {
+    if (!e?.tr || !(dano > 0)) return dano;
+    const arma = info.arma, it = arma?.item || {}, prata = /prata/i.test(`${arma?.nome || ""} ${it.nome || ""}`), magico = !!info.magia || (arma?.bonus || 0) > 0 || !!it.enc || (typeof efAtivos === "function" && efAtivos("armaMag").length > 0);
+    const tipo = norm(info.tipo || (it.enc === "fogo" ? "fogo" : "")), fogo = /fogo/.test(tipo), radiante = /radiante/.test(tipo), acido = /acido/.test(tipo);
+    let d = dano;
+    if (tem(e, "pele") && !magico && !prata) { d = Math.floor(d / 2); logCb(`🪨 O couro de rocha de ${nomeCb(e)} absorve metade do golpe.`); }
+    if (prata && e.tr.includes("prata")) { d *= 2; logCb(`🥈 A prata queima ${nomeCb(e)}: dano dobrado!`); }
+    if (fogo && e.tr.includes("fogo")) { d = Math.round(d * 1.5); e.desvProx = true; logCb(`🔥 ${nomeCb(e)} recua diante do fogo: +50% de dano e desvantagem no próximo ataque.`); }
+    if (radiante && e.tr.includes("luz")) { d *= 2; logCb(`☀ A luz rasga ${nomeCb(e)}: dano dobrado!`); }
+    if (e.tr.includes("nucleo") && e.hp <= e.max / 2) { d = Math.round(d * 1.5); logCb(`💠 Você acerta o núcleo exposto de ${nomeCb(e)}: +50% de dano.`); }
+    if (e.tr.includes("cicatriz") && e.hp <= e.max / 2) { d = Math.round(d * 1.5); logCb(`🩼 Você reabre a ferida antiga de ${nomeCb(e)}: +50% de dano.`); }
+    if (info.critico && e.tr.includes("casca") && !e.cascaRachada) { e.cascaRachada = true; e.ca = Math.max(5, e.ca - 3); logCb(`🦀 O crítico racha a carapaça de ${nomeCb(e)}: CA −3 (agora ${e.ca}).`); }
+    if ((fogo || acido) && e.tr.includes("regen")) { e.regenCorte = true; logCb(`🩹 ${fogo ? "O fogo" : "O ácido"} cauteriza as feridas de ${nomeCb(e)}: ela não regenera no próximo turno.`); }
+    if (tem(e, "furia") && (e.furiaN || 0) < 4) { e.furiaN = (e.furiaN || 0) + 1; e.atq++; logCb(`😤 A ferida enfurece ${nomeCb(e)} (+${e.furiaN} no ataque e no dano).`); }
+    if (tem(e, "sangue") && !info.magia && distCb(cb.ents[0], e) <= 1 && !salva("destreza", cdDe(e), "sangue cáustico")) { const q = rola(dDe(e)); aplicarVida({ variacao: -q, motivo: `sangue cáustico de ${e.rotulo}` }); logCb(`🧪 O sangue de ${nomeCb(e)} espirra e queima você: ${q} de ácido.`); }
+    return d;
+  }
+  // ---------- turno do monstro ----------
+  function inicioMonstro(e) {
+    if (!e?.tr) return null;
+    if (e.recUsada && dadoCb(6) >= 5) e.recUsada = false;
+    if (tem(e, "regen") && e.hp < e.max) {
+      if (e.regenCorte) { e.regenCorte = false; logCb(`🩹 As feridas cauterizadas de ${nomeCb(e)} não se fecham neste turno.`); }
+      else { const c = Math.min(5 * ((e.pat ?? 0) + 1), e.max - e.hp); e.hp += c; logCb(`🩹 A carne de ${nomeCb(e)} se refaz: +${c} PV.`); }
+    }
+    if (e.tr.includes("moral") && e.lider && e.lider.hp <= 0 && !e.moralQuebrou) { e.moralQuebrou = true; logCb(`🏳 Com o líder caído, ${nomeCb(e)} hesita e perde o turno.`); return "pula"; }
+    return null;
+  }
+  function livreJunto(P) {
+    const occ = new Set(vivosCb().map(q => `${q.x},${q.y}`)), l = [];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = P.x + dx, y = P.y + dy, k = `${x},${y}`; if (x >= 0 && y >= 0 && x < COLS && y < LINS && !cb.bloq?.has(k) && !cb.lava?.has(k) && !occ.has(k)) l.push([x, y]); }
+    return l.length ? l[Math.floor(Math.random() * l.length)] : null;
+  }
+  async function acaoEspecial(e, P) {
+    if (!e?.tr || escondidoDe(P, e) || !(ficha.vidaAtual > 0)) return null;
+    const d = distCb(e, P), cd = cdDe(e), t = e.pat ?? 0, alcQ = Math.max(1, Math.round(e.alc / 1.5));
+    if (tem(e, "sopro") && !e.recUsada && d <= 6 && Math.random() < 0.7) {
+      e.recUsada = true; const gelo = /gelo|frio|inverno|branco|yeti|neve/.test(texto(e));
+      logCb(`${gelo ? "❄" : "🔥"} ${nomeCb(e)} solta um bafo de ${gelo ? "gelo" : "fogo"}!`);
+      const ok = salva(gelo ? "constituicao" : "destreza", cd, `bafo de ${gelo ? "gelo" : "fogo"}`); let q = rola(DADO2[t]); if (ok) q = Math.floor(q / 2);
+      if (!gelo && efAtivos("resFogo").length) { q = Math.floor(q / 2); logCb("🔥 A poção de resistência ao fogo corta o dano pela metade."); }
+      if (q) aplicarVida({ variacao: -q, motivo: `bafo de ${e.rotulo}` }); if (gelo && !ok) { cb.jLento = true; logCb("❄ O frio deixa você lento no próximo turno."); }
+      cb.fx.set(e, { atq: P }); cb.fx.set(P, { dano: q }); return "feito";
+    }
+    if (tem(e, "uivo") && !e.uivou && d <= 12 && d > 1) {
+      e.uivou = true; logCb(`🐺 ${nomeCb(e)} solta um grito que gela a alma!`);
+      if (!salva("sabedoria", cd, "grito")) { cb.jSemAcao = true; logCb("😨 Você fica paralisado de medo: perde a ação do próximo turno."); }
+      cb.fx.set(e, { atq: P }); return "feito";
+    }
+    if (tem(e, "teia") && !e.recUsada && d > 1 && d <= 8 && !cb.jPreso && Math.random() < 0.6) {
+      e.recUsada = true; logCb(`🕸 ${nomeCb(e)} lança fios grudentos em você!`);
+      if (!salva("destreza", cd, "fios grudentos")) { cb.jPreso = cd; logCb("🕸 Você fica grudado no lugar."); }
+      cb.fx.set(e, { atq: P }); return "feito";
+    }
+    if (tem(e, "salto") && !e.rng && d > alcQ && d <= 10) { const c = livreJunto(P); if (c) { [e.x, e.y] = c; logCb(`🌀 ${nomeCb(e)} some nas sombras e reaparece colado em você!`); renderCb(); await esperar(350); } return null; }
+    if (tem(e, "investida") && !e.rng && d >= 3 && d <= e.mov * 2) { e.invest = true; logCb(`🐗 ${nomeCb(e)} parte em disparada na sua direção!`); }
+    return null;
+  }
+  function aoAcertarJog(e, d1) {                             // depois de cada acerto do monstro no jogador
+    if (!e?.tr || !d1) return; e.acertos = (e.acertos || 0) + 1; const cd = cdDe(e), dd = dDe(e); let extra = 0;
+    if ((e.furiaN || 0) > 0) extra += e.furiaN;
+    if (tem(e, "drena")) { const q = rola(dd); extra += q; const c = Math.min(q, e.max - e.hp); e.hp += c; logCb(`🩸 ${nomeCb(e)} bebe sua vida: +${q} necrótico${c ? ` e recupera ${c} PV` : ""}.`); }
+    if (e.acertos === 1) {
+      if (e.invest) { const q = rola(dd); extra += q; logCb(`🐗 A arrancada acerta em cheio: +${q} de dano.`); if (!salva("forca", cd, "arrancada")) { cb.ents[0].caido = true; logCb("🧎 Você é derrubado!"); } }
+      if (tem(e, "mordida") && !cb.jPreso && ficha.vidaAtual > 0) { if (!salva("forca", cd, "mandíbula")) { cb.jPreso = cd; logCb(`🐊 ${nomeCb(e)} trava a mandíbula em você: não consegue andar até se soltar.`); } }
+      if (tem(e, "veneno") && ficha.vidaAtual > 0) { if (!salva("constituicao", cd, "veneno")) { const q = rola(dd); extra += q; (cb.ef ||= []).push({ k: "desvJog", ate: cb.rodada + 1, nome: "Veneno" }); logCb(`🦂 O veneno entra: +${q} de dano e desvantagem nos ataques até o próximo turno.`); } }
+      if (tem(e, "briga") && !cb.ents[0].caido && ficha.vidaAtual > 0) { if (!salva("destreza", cd, "briga suja")) { cb.ents[0].caido = true; logCb(`🥊 ${nomeCb(e)} dá uma rasteira: você cai!`); } }
+    }
+    if (extra && ficha.vidaAtual > 0) aplicarVida({ variacao: -extra, motivo: `traço de ${e.rotulo}` });
+  }
+  function fimAtaque(e) {
+    if (!e?.tr) return;
+    if (tem(e, "garras") && (e.acertos || 0) >= 2 && ficha.vidaAtual > 0) { cb.jSangra = { d: MEIO[e.pat ?? 0], n: 3 }; logCb(`🐾 As garras de ${nomeCb(e)} abrem um corte fundo: você vai sangrar por 3 turnos.`); }
+    e.acertos = 0; e.invest = false;
+  }
+  function inicioJogador() {
+    if (!cb || cb.mesa) return; const P = cb.ents[0];
+    if (cb.jSemAcao) { cb.jSemAcao = false; cb.acao = false; logCb("😨 Ainda abalado, você perde a ação neste turno (ainda pode se mover)."); }
+    if (cb.jLento) { cb.jLento = false; cb.mov = Math.ceil(cb.mov / 2); cb.base = cb.mov; logCb("❄ Você está lento: metade do movimento."); }
+    if (cb.jPreso) { if (salva("forca", cb.jPreso, "soltar-se")) { cb.jPreso = 0; logCb("💪 Você se solta!"); } else { cb.mov = 0; cb.base = 0; logCb("⛓ Você continua preso: não pode andar neste turno."); } }
+    if (cb.jSangra) { const q = rola(cb.jSangra.d); aplicarVida({ variacao: -q, motivo: "sangramento" }); logCb(`🩸 O corte sangra: −${q} PV.`); if (--cb.jSangra.n <= 0) cb.jSangra = null; }
+    const m = alvosVivos().filter(e => tem(e, "pavor") && distCb(e, P) <= 6 && !escondidoDe(e, P))[0];
+    if (m && !cb.jImunePavor && ficha.vidaAtual > 0) { if (salva("sabedoria", cdDe(m), `presença de ${m.rotulo}`)) { cb.jImunePavor = true; logCb("😤 Você vence o medo: fica imune a ele nesta luta."); } else { (cb.ef ||= []).push({ k: "desvJog", ate: cb.rodada, nome: "Pavor" }); logCb(`😱 O pavor de ${nomeCb(m)} faz suas mãos tremerem: desvantagem nos ataques neste turno.`); } }
+  }
+  // ---------- textos ----------
+  const linha = (id, e) => { const t = P_(id), p = e?.pat ?? 0; return `${t.ic} <b>${esc(t.nome)}</b> <small>(${t.k})</small>: ${esc(t.txt(CD[p], DADO[p], p))}`; };
+  const resumo = e => (e.tr || []).map(id => { const t = P_(id); return `${t.ic} ${t.nome}${t.k === "fraqueza" ? " (fraqueza)" : ""}`; }).join(", ");
+  const tagCard = e => e.revelado ? ` · ${resumo(e)}` : ` · ❓ ${e.tr.length} traço(s)${e.papel ? " · " + e.papel : ""}`;
+  function cartilhaHtml(c) {
+    const sp = especie({ cat: c, nome: c.nome, tipo: c.tipo, mult: c.mult }), x = { pat: pat({ cat: c }) };
+    return `<h3>🧩 Traços em combate</h3><ul>${[sp.base.id, sp.fraq?.id].filter(Boolean).map(id => `<li>${linha(id, x)}</li>`).join("")}</ul><p class="dica">Líderes de grupo ganham mais um poder; chefes, um poder e uma fraqueza garantida.</p>`;
+  }
+  return { L, especie, distribuir, defesa, inicioMonstro, acaoEspecial, aoAcertarJog, fimAtaque, inicioJogador, resumo, tagCard, cartilhaHtml, tem, pat };
+})();
+
 /* ---------- CARTILHA DAS CRIATURAS: abre só quando o jogador passa no teste de conhecimento; fica salva no Codex ---------- */
 const TOKENS_ARTE = Object.fromEntries(Object.entries({"Orc": "assets/tokens/orc-4e0fab78.webp", "Lobo": "assets/tokens/lobo-87dce01a.webp", "Zumbi": "assets/tokens/zumbi-f5ddb125.webp", "Homem-Lagarto": "assets/tokens/homem-lagarto-2cfe40bb.webp", "Carniçal": "assets/tokens/carnical-07eeca8e.webp", "Urso-coruja": "assets/tokens/urso-coruja-83db7621.webp", "Esqueleto": "assets/tokens/esqueleto-5d4793d6.webp", "Harpia": "assets/tokens/harpia-c468a9fb.webp", "Kobold": "assets/tokens/kobold-8d4b4de1.webp", "Cultista": "assets/tokens/cultista-2c0e0c6c.webp", "Goblin": "assets/tokens/goblin-128ea899.webp", "Troll": "assets/tokens/troll-27ac4ab3.webp", "Bandido": "assets/tokens/bandido-20c23ea3.webp", "Bugbear": "assets/tokens/bugbear-ebcd2844.webp", "Ogro": "assets/tokens/ogro-30d39e3b.webp", "Lobo Atroz": "assets/tokens/lobo-atroz-0c451a32.webp", "Hobgoblin": "assets/tokens/hobgoblin-9fe9892e.webp", "Rato Gigante": "assets/tokens/rato-gigante-4fc60692.webp", "Aranha Gigante": "assets/tokens/aranha-gigante-fb0a0c98.webp", "Gnoll": "assets/tokens/gnoll-2ff148f6.webp"}).map(([n, p]) => [norm(n), p]));   // retratos pintados gerados para o jogo (assets/tokens)
 const CARTILHA = (() => {
@@ -9845,6 +10022,7 @@ const CARTILHA = (() => {
       <h3>🐾 Comportamento</h3><p>${esc(c.ecologia || "—")}</p>
       ${c.sinergia ? `<h3>🤝 Sinergia (quem anda junto)</h3><p>${esc(c.sinergia)}</p>` : ""}
       <div class="ct-col"><div><h3>💪 Pontos fortes</h3>${li(p.fortes)}</div><div><h3>🎯 Pontos fracos</h3>${li(p.fracos)}</div></div>
+      ${TRACO.cartilhaHtml(c)}
       ${c.utilidades && c.utilidades !== "—" ? `<h3>🎒 Aproveitável</h3><p>${esc(c.utilidades)}</p>` : ""}
       ${c.gancho ? `<h3>📜 Rumores</h3><p>${esc(c.gancho)}</p>` : ""}
       <p class="dica">Identificada com ${esc(PER_NOMES[pericia(c)] || "conhecimento")} (CD ${cd(c)}). Fica salva no 📖 Codex.</p>
@@ -9889,7 +10067,7 @@ const POCAO_EF = (() => {
 })();
 const efSoma = k => efAtivos(k).reduce((t, e) => t + (Number(e.v) || 0), 0);
 const invisivel = e => !!e && typeof cb !== "undefined" && !!cb?.ents && e === cb.ents[0] && efAtivos("invis").length > 0;
-function iniciarTurnoJogador() { cb.desengajou = false; cb.bonus = true; cb.troca = false; cb.ef = (cb.ef || []).filter(e => e.ate >= cb.rodada); cb.golpesBonus = 0; try { HABIL.inicioTurno(); } catch (e) { console.warn("habilidades:", e); } if (efAtivos("veloc").length) { cb.golpesBonus += 1; logCb("⚡ Velocidade: 1 ataque extra neste turno."); } }
+function iniciarTurnoJogador() { cb.desengajou = false; cb.bonus = true; cb.troca = false; cb.ef = (cb.ef || []).filter(e => e.ate >= cb.rodada); cb.golpesBonus = 0; try { HABIL.inicioTurno(); } catch (e) { console.warn("habilidades:", e); } try { TRACO.inicioJogador(); } catch (e) { console.warn("traços:", e); } if (efAtivos("veloc").length) { cb.golpesBonus += 1; logCb("⚡ Velocidade: 1 ataque extra neste turno."); } }
 function modoJogador(alvo, desv) {                       // vantagem / desvantagem do ataque do jogador
   let v = 0, d = desv ? 1 : 0;
   if (cb.vantProx) v++; if (efAtivos("vant").length) v++; v += HABIL.modoJogadorExtra(); if (alvo && bonusPosicao(cb.ents[0], alvo)) v++; if (alvo && escondidoDe(cb.ents[0], alvo)) v++; if (alvo?.cond && ["dormir", "paralisar"].includes(alvo.cond.c)) v++; if (alvo?.caido) v++;
@@ -9913,7 +10091,7 @@ function atingidos(s, alvo) {                            // criaturas atingidas 
 const bonusSalva = e => Math.max(0, Math.round((e.atq ?? 3) * 0.7));
 const nomeAtr = { for: "Força", des: "Destreza", con: "Constituição", int: "Inteligência", sab: "Sabedoria", car: "Carisma" };
 
-function matar(e, dano) { if (dano > 0 && (naCob(e) || e.furtivo)) revelar(e); e.hp -= dano; if (e.cond?.c === "dormir" && dano > 0) e.cond = null; if (e.hp <= 0) logCb(`${nomeCb(e)} foi derrotado!`); }
+function matar(e, dano) { dano = TRACO.defesa(e, dano, { magia: true, tipo: cb?.magiaTipo || "" }); if (dano > 0 && (naCob(e) || e.furtivo)) revelar(e); e.hp -= dano; if (e.cond?.c === "dormir" && dano > 0) e.cond = null; if (e.hp <= 0) logCb(`${nomeCb(e)} foi derrotado!`); }
 function marcaBonus(alvo) { return cb.marca && cb.marca.alvo === alvo ? cb.marca.d : null; }
 
 
@@ -9997,7 +10175,7 @@ async function animarMagia(fx) {
 
 async function lancarMagia(s, circ, alvo) { return cb?.mesa ? mesaExecutar(lancarMagiaBase, s, circ, alvo) : lancarMagiaBase(s, circ, alvo); }
 async function lancarMagiaBase(s, circ, alvo) {
-  const P = cb.ents[0], ef = s.ef, g = MAGIA.garantir();
+  const P = cb.ents[0], ef = s.ef, g = MAGIA.garantir(); cb.magiaTipo = ef?.dt || "";
   if (cb.rolando) return; cb.rolando = true; fecharPainel();
   try {
     if (s.tempo === "A") cb.acao = false; else cb.bonus = false;
@@ -10085,6 +10263,7 @@ async function acaoTaticaBase(tipo, alvo) {
       const k = alvo._k || "arcanismo", tipoC = alvo.tipo || inferirTipo(alvo.nome), certo = (alvo.cat ? CARTILHA.pericia(alvo.cat) : CONHEC_TIPO[tipoC]) === k || k === "investigacao";
       t = await testeCb(k, `${PER_NOMES[k]} para identificar a criatura`, Math.max(5, (alvo.cat ? CARTILHA.cd(alvo.cat) : dcAlvo) + (certo ? 0 : 3) + TALENTO.cdConhec()));
       if (t.ok) { alvo.revelado = true; alvo.info = alvo.info || {}; Object.assign(alvo.info, { pv: true, ca: true, tipo: true, fraq: true }); cb.bonusProx = (cb.bonusProx || 0) + 2;
+        if (alvo.tr?.length) logCb(`🧩 Traços de ${nomeCb(alvo)}${alvo.papel ? ` (${alvo.papel})` : ""}: ${TRACO.resumo(alvo)}. Veja na cartilha como vencer.`);
         logCb(`📖 Você reconhece a criatura: é ${alvo.nome} (${tipoC}). CA ${alvo.ca}, ataque +${alvo.atq}, dano ${alvo.dano}. Ponto fraco: ${alvo.fraqueza || FRAQUEZA_TIPO[tipoC] || "nenhum evidente"} Você ganha +2 no próximo ataque.`);
         if (alvo.cat) { const c = alvo.cat; logCb(`📚 A cartilha de ${c.nome} foi aberta e guardada no seu 📖 Codex.`); CARTILHA.aprender(c); CARTILHA.abrir(c); } }
       else logCb(`📖 Você não consegue identificar ${alvo.rotulo}.`);
