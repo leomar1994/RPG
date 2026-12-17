@@ -1684,7 +1684,7 @@ const FERRAMENTAS = [{
           bestiario: { type: "STRING", description: "Opcional: criatura da lista BESTIÁRIO com a ficha dele (ex.: 'Guarda', 'Veterano')." },
           ca: { type: "INTEGER" }, vida: { type: "INTEGER" }, ataque_bonus: { type: "INTEGER" }, dano: { type: "STRING" }
         }, required: ["nome"] } },
-        mapa: { type: "STRING", description: "Id de um mapa da lista MAPAS DE COMBATE que combine com o cenário da luta." },
+        mapa: { type: "STRING", description: "Id de um mapa da lista MAPAS DE COMBATE que combine com o cenário da luta, ou covil_caverna/covil_cripta/covil_ruina/covil_pantano/covil_vulcao/covil_costa/covil_floresta para gerar o mapa do covil do monstro." },
         ambiente: { type: "STRING", description: "Narração de 2 a 4 frases do ambiente e de como as criaturas aparecem (só aparência, sons e cheiros; nunca o nome nem o tipo delas)." }
       },
       required: ["ambiente", "inimigos"]
@@ -1914,7 +1914,7 @@ function contextoCatalogo() {
     `\nBESTIÁRIO (nome e ND; use o nome exato no campo bestiario de iniciar_combate): ${comuns.map(m => `${m.nome} ${String(m.encontros).replace(/^ND\s*/i, "")}`).join(", ")}. ` +
     `ANTES DE MONTAR UM ENCONTRO, chame consultar_bestiario com o tipo de lugar (e/ou nomes) para receber habitat e SINERGIA (quem anda junto) e montar um grupo coerente. A consulta também traz criaturas do bestiário original do jogo (fora desta lista), com comportamento, habilidade e gancho de aventura: use o gancho para dar história ao encontro e o comportamento para decidir quando elas fogem ou negociam. Prefira ND até o nível do personagem +1; chefes podem ter ND maior com capangas.` +
     (viloes.length ? ` VILÕES E CHEFES (têm retrato próprio; apareça com eles na história bem antes da luta final, com capangas da sinergia, e só os enfrente quando o grupo tiver nível perto do ND): ${viloes.map(m => `${m.nome} (${m.encontros})`).join(", ")}.` : "") +
-    (todosMapas().length ? `\nMAPAS DE COMBATE (id no campo mapa de iniciar_combate, conforme o cenário): ${todosMapas().map(m => `${m.id}=${String(m.desc || m.nome).slice(0, 20)}`).join("; ")}. RETRATOS (campo retrato, opcional): ${retratos.map(r => r.id).join(", ")}.` : "");
+    (todosMapas().length ? `\nMAPAS DE COMBATE (id no campo mapa de iniciar_combate, conforme o cenário): ${todosMapas().map(m => `${m.id}=${String(m.desc || m.nome).slice(0, 20)}`).join("; ")}. COVIS GERADOS (use quando a luta for na toca, ninho ou covil do monstro; o jogo cria um mapa novo com paredes, água, lama, lava e cobertura, entrada no ponto 1 e o covil no ponto 5): ${COVIL.tipos.map(t => "covil_" + t).join(", ")}. RETRATOS (campo retrato, opcional): ${retratos.map(r => r.id).join(", ")}.` : "");
 }
 function consultarBestiario(a) {                         // bestiário sob demanda: só vai para a IA quando ela monta uma luta
   const nv = (() => { try { return nivelDoGrupo(); } catch (e) { return Number(ficha?.nivel) || 1; } })(), dela = viloesDaAventura();
@@ -7913,18 +7913,133 @@ const MAPAS_CHAVE = "rpg-mapas";
 const lerMapasUsuario = () => { try { return (JSON.parse(localStorage.getItem(MAPAS_CHAVE)) || []).filter(m => m?.nome && /^data:image\//.test(m.img || "")); } catch { return []; } };
 const slugMapa = t => norm(t).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 const todosMapas = () => [...MAPAS, ...lerMapasUsuario().map(m => ({ ...m, id: "u_" + slugMapa(m.nome), usuario: true }))];
-const achaMapa = ref => { const r = norm(ref || ""); return r ? todosMapas().find(m => norm(m.id) === r || norm(m.nome) === r) : null; };
+const achaMapa = ref => { const r = norm(ref || ""); if (/^covil_/.test(r)) return COVIL.mapa(r); return r ? todosMapas().find(m => norm(m.id) === r || norm(m.nome) === r) : null; };
 const CENAS = (() => { try { return JSON.parse(document.getElementById("cenas-mapas").textContent); } catch { return {}; } })();
+/* ---------- COVIS GERADOS: mapa do covil criado na hora (paredes, água, lama, lava, cobertura), entrada (1) até o covil (5) ---------- */
+const COVIL = (() => {
+  const W = 20, H = 15, PX = 60;                            // grade fixa 20×15 (cada quadrado = 1,5 m); imagem 1200×900
+  const TIPOS = {
+    caverna: { nome: "Covil gerado: caverna", parede: "#2a2622", chao: ["#8a7a62", "#7c6d57"], cob: "rocha", abertura: "A passagem se alarga numa caverna úmida de teto baixo. Poças brilham no chão e pedras soltas oferecem abrigo; o cheiro do covil vem do fundo." },
+    cripta: { nome: "Covil gerado: cripta", parede: "#1e1d22", chao: ["#7d7a76", "#6f6c69"], cob: "pilar", abertura: "Degraus gastos descem até salas de pedra ligadas por corredores estreitos. Pilares e sarcófagos fazem sombras; no fundo, algo se mexe." },
+    ruina: { nome: "Covil gerado: ruína", parede: "#3a3530", chao: ["#a39272", "#958562"], cob: "escombro", abertura: "Muros quebrados formam salas sem teto. Escombros e colunas caídas servem de cobertura entre o portão e o pátio interno." },
+    pantano: { nome: "Covil gerado: pântano", parede: "#1f2a1c", chao: ["#5f6b3e", "#56613a"], cob: "arbusto", abertura: "O chão firme some em ilhas de lama entre canais de água parada. Juncos altos escondem quem se abaixa." },
+    vulcao: { nome: "Covil gerado: vulcão", parede: "#1b1716", chao: ["#4c403b", "#433834"], cob: "basalto", abertura: "Rachaduras de lava cortam a caverna de basalto. O calor sobe do chão e só as colunas de pedra negra dão abrigo." },
+    costa: { nome: "Covil gerado: costa", parede: "#3b3a36", chao: ["#cdb889", "#c2ad7e"], cob: "rocha", abertura: "Uma faixa de areia entre rochedos e o mar. As ondas cobrem e descobrem as pedras; poças de maré deixam o chão traiçoeiro." },
+    floresta: { nome: "Covil gerado: floresta", parede: "#1c2a1a", chao: ["#6a7a45", "#5f6f3e"], cob: "arbusto", abertura: "A trilha entra numa clareira cercada por mata fechada. Um riacho corta o chão e arbustos densos escondem a toca." },
+  };
+  const cache = new Map(); let ultimo = null;               // "covil_caverna" sem semente vira o mesmo covil por 2 minutos
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const viz8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]], viz4 = [[1,0],[-1,0],[0,1],[0,-1]];
+  const dentro = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+  // célula: 0 parede · 1 chão · 2 água rasa · 3 água funda · 4 lama · 5 lava · 6 cobertura
+  function gerar(tipo, semente) {
+    const R = rng(semente), g = Array.from({ length: H }, () => Array(W).fill(0)), ri = n => Math.floor(R() * n);
+    if (tipo === "cripta" || tipo === "ruina") {             // salas ligadas por corredores
+      const salas = [];
+      for (let t = 0; t < 60 && salas.length < 7; t++) {
+        const w = 3 + ri(4), h = 3 + ri(3), x = 1 + ri(W - w - 2), y = 1 + ri(H - h - 2);
+        if (salas.some(s => x < s.x + s.w + 1 && x + w + 1 > s.x && y < s.y + s.h + 1 && y + h + 1 > s.y)) continue;
+        salas.push({ x, y, w, h }); for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) g[j][i] = 1;
+      }
+      salas.sort((a, b) => (b.y + b.h / 2) - (a.y + a.h / 2));
+      const centro = s => [Math.floor(s.x + s.w / 2), Math.floor(s.y + s.h / 2)];
+      for (let k = 1; k < salas.length; k++) { let [x, y] = centro(salas[k - 1]); const [x2, y2] = centro(salas[k]);
+        while (x !== x2) { g[y][x] = 1; if (tipo === "ruina" && dentro(x, y + 1) && y + 1 < H - 1) g[y + 1][x] = 1; x += Math.sign(x2 - x); }
+        while (y !== y2) { g[y][x] = 1; y += Math.sign(y2 - y); } }
+      if (tipo === "ruina") for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) if (!g[j][i] && R() < 0.12) g[j][i] = 1;   // muros desabados
+    } else {                                                 // cavernas e terrenos abertos: autômato celular
+      const aberto = { floresta: 0.38, costa: 0.36, pantano: 0.40 }[tipo] || 0.42;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) g[j][i] = (i === 0 || j === 0 || i === W - 1 || j === H - 1 || R() < aberto) ? 0 : 1;
+      for (let it = 0; it < 4; it++) { const n = g.map(l => l.slice());
+        for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const p = viz8.filter(([dx, dy]) => !g[j + dy][i + dx]).length; n[j][i] = p >= 5 ? 0 : p <= 2 ? 1 : g[j][i]; }
+        g.splice(0, H, ...n); }
+    }
+    // fica só a maior região de chão; a entrada é cavada da borda de baixo até ela
+    { const comp = Array.from({ length: H }, () => Array(W).fill(-1)); let maior = -1, tam = 0, n = 0;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (g[j][i] && comp[j][i] < 0) { let c = 0; const f = [[i, j]]; comp[j][i] = n;
+        while (f.length) { const [x, y] = f.pop(); c++; for (const [dx, dy] of viz4) { const nx = x + dx, ny = y + dy; if (dentro(nx, ny) && g[ny][nx] && comp[ny][nx] < 0) { comp[ny][nx] = n; f.push([nx, ny]); } } }
+        if (c > tam) { tam = c; maior = n; } n++; }
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (g[j][i] && comp[j][i] !== maior) g[j][i] = 0;
+      if (tam < 12) for (let j = 3; j < H - 2; j++) for (let i = 3; i < W - 3; i++) g[j][i] = 1; }       // segurança: mapa pequeno demais vira salão aberto
+    const colunas = [...Array(W - 4).keys()].map(k => k + 2).filter(i => g.some(l => l[i])).sort((a, b) => Math.abs(a - W / 2) - Math.abs(b - W / 2));
+    const ex = colunas[Math.min(colunas.length - 1, ri(3))] ?? Math.floor(W / 2);
+    for (let y = H - 1; y > 0; y--) { if (y < H - 2 && (g[y][ex] || g[y][ex + 1])) break; g[y][ex] = 1; g[y][ex + 1] = 1; }   // corredor de entrada com 2 quadrados
+    for (let y = H - 3; y < H; y++) for (let x = ex - 1; x <= ex + 2; x++) if (dentro(x, y)) g[y][x] = 1;                  // pátio de chegada para o grupo
+    const dist = Array.from({ length: H }, () => Array(W).fill(-1)), fila = [[ex, H - 1]]; dist[H - 1][ex] = 0;
+    while (fila.length) { const [x, y] = fila.shift(); for (const [dx, dy] of viz4) { const nx = x + dx, ny = y + dy; if (dentro(nx, ny) && g[ny][nx] && dist[ny][nx] < 0) { dist[ny][nx] = dist[y][x] + 1; fila.push([nx, ny]); } } }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (g[j][i] && dist[j][i] < 0) g[j][i] = 0;
+    let lx = ex, ly = H - 1, md = 0; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (dist[j][i] > md) { md = dist[j][i]; lx = i; ly = j; }
+    // caminho principal (entrada -> covil): nada que bloqueie é colocado nele
+    const caminho = new Set(); { let x = lx, y = ly; caminho.add(`${x},${y}`); while (dist[y][x] > 0) { const p = viz4.map(([dx, dy]) => [x + dx, y + dy]).find(([nx, ny]) => dentro(nx, ny) && dist[ny][nx] === dist[y][x] - 1); [x, y] = p; caminho.add(`${x},${y}`); } }
+    const chaos = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (g[j][i] === 1) chaos.push([i, j]);
+    const longe = (x, y, r) => Math.abs(x - ex) + Math.abs(y - (H - 1)) > r && Math.abs(x - lx) + Math.abs(y - ly) > 1;
+    const mancha = (val, n, tam) => { for (let k = 0; k < n; k++) { let [x, y] = chaos[ri(chaos.length)] || [0, 0]; for (let s = 0; s < tam; s++) { if (g[y][x] === 1 && longe(x, y, 2)) g[y][x] = val; const [dx, dy] = viz4[ri(4)]; if (dentro(x + dx, y + dy) && g[y + dy][x + dx]) { x += dx; y += dy; } } } };
+    const cobrir = (p) => chaos.forEach(([x, y]) => { if (g[y][x] === 1 && !caminho.has(`${x},${y}`) && longe(x, y, 3) && R() < p) g[y][x] = 6; });
+    if (tipo === "caverna") { mancha(2, 2, 6); cobrir(0.07); }
+    if (tipo === "cripta") cobrir(0.08);
+    if (tipo === "ruina") { cobrir(0.12); mancha(4, 1, 4); }
+    if (tipo === "pantano") { mancha(4, 5, 8); mancha(2, 3, 7); mancha(3, 2, 5); cobrir(0.08); }
+    if (tipo === "floresta") { mancha(2, 1, 10); cobrir(0.12); }
+    if (tipo === "vulcao") { let x = ri(W), y = 1; for (let s = 0; s < 40 && y < H - 2; s++) { if (g[y][x] && longe(x, y, 2)) g[y][x] = 5; const r = R(); if (r < 0.45) y++; else x = Math.max(1, Math.min(W - 2, x + (r < 0.72 ? -1 : 1))); } mancha(5, 2, 3); cobrir(0.07); }
+    if (tipo === "costa") { const lado = R() < 0.5; for (let j = 0; j < H; j++) { const m = 3 + ri(3); for (let k = 0; k < m; k++) { const i = lado ? k : W - 1 - k; if (g[j][i] !== 0 || k < 2) g[j][i] = k < m - 1 ? 3 : 2; } } mancha(2, 3, 3); cobrir(0.08); }
+    // pontos 1 a 5: entrada, três pelo caminho e o covil
+    const lista = [...caminho].map(k => k.split(",").map(Number)).sort((a, b) => dist[a[1]][a[0]] - dist[b[1]][b[0]]);
+    const pontos = [[ex, H - 1], lista[Math.floor(lista.length * 0.3)], lista[Math.floor(lista.length * 0.55)], lista[Math.floor(lista.length * 0.8)], [lx, ly]];
+    return { g, ex, lx, ly, dist, pontos };
+  }
+  function cena(tipo, m) {
+    const r = ([x, y]) => [x / W, y / H, (x + 1) / W, (y + 1) / H], todas = v => { const l = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (v.includes(m.g[j][i])) l.push(r([i, j])); return l; };
+    const jog = [], ini = [];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { if (!m.g[j][i] || m.g[j][i] === 5) continue; const d = m.dist[j][i];
+      if (d >= 0 && d <= 3) jog.push(r([i, j])); if (Math.abs(i - m.lx) + Math.abs(j - m.ly) <= 3 && m.g[j][i] !== 3) ini.push(r([i, j])); }
+    return { abertura: TIPOS[tipo].abertura, enc: `covil gerado (${tipo}): entrada no ponto 1, covil do habitante no ponto 5`,
+      notas: ["Paredes bloqueiam passagem e visão.", "Água, lama e lava são terreno difícil.", "Lava causa 2d6 de dano de fogo a quem começa o turno nela.", "Rochas, pilares e arbustos dão cobertura."],
+      p: todas([1, 2, 3, 4, 5, 6]), d: todas([2, 3, 4, 5]), b: todas([6]), l: todas([5]), jog: jog.slice(0, 12), ini: ini.slice(0, 14) };
+  }
+  function desenhar(tipo, m) {
+    const T = TIPOS[tipo], c = document.createElement("canvas"); c.width = W * PX; c.height = H * PX; const x2 = c.getContext("2d"), R = rng(m.ex * 977 + m.lx * 131 + m.ly);
+    const corT = { 2: "#4f86a8", 3: "#24506e", 4: "#5a4632", 5: "#d2521c" };
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const v = m.g[j][i], X = i * PX, Y = j * PX;
+      x2.fillStyle = v === 0 ? T.parede : corT[v] || T.chao[(i + j) % 2]; x2.fillRect(X, Y, PX, PX);
+      for (let k = 0; k < 6; k++) { x2.fillStyle = `rgba(${v === 5 ? "255,200,60" : v === 0 ? "0,0,0" : "255,255,255"},${v === 5 ? 0.25 : 0.06})`; x2.beginPath(); x2.arc(X + R() * PX, Y + R() * PX, 2 + R() * (v === 5 ? 9 : 5), 0, 7); x2.fill(); }
+      if (v === 2 || v === 3) { x2.strokeStyle = "rgba(220,240,255,.35)"; x2.lineWidth = 2; for (let k = 0; k < 2; k++) { const yy = Y + 18 + k * 22; x2.beginPath(); x2.moveTo(X + 10, yy); x2.quadraticCurveTo(X + 22, yy - 7, X + 32, yy); x2.quadraticCurveTo(X + 42, yy + 7, X + 52, yy); x2.stroke(); } }
+      if (v === 6) { const cx = X + PX / 2, cy = Y + PX / 2;
+        if (T.cob === "arbusto") { x2.fillStyle = "#2f4a22"; for (let k = 0; k < 5; k++) { x2.beginPath(); x2.arc(cx + (R() - 0.5) * 28, cy + (R() - 0.5) * 28, 12 + R() * 6, 0, 7); x2.fill(); } }
+        else if (T.cob === "pilar" || T.cob === "basalto") { x2.fillStyle = T.cob === "pilar" ? "#a9a49c" : "#25201f"; x2.beginPath(); x2.arc(cx, cy, 20, 0, 7); x2.fill(); x2.strokeStyle = "rgba(0,0,0,.5)"; x2.lineWidth = 3; x2.stroke(); }
+        else { x2.fillStyle = T.cob === "escombro" ? "#7a6a55" : "#5d554b"; for (let k = 0; k < 3; k++) { x2.beginPath(); const rx = cx + (R() - 0.5) * 26, ry = cy + (R() - 0.5) * 26; x2.moveTo(rx - 12, ry + 8); x2.lineTo(rx - 4, ry - 12); x2.lineTo(rx + 12, ry - 6); x2.lineTo(rx + 10, ry + 10); x2.closePath(); x2.fill(); } } }
+    }
+    x2.strokeStyle = "rgba(0,0,0,.55)"; x2.lineWidth = 4;              // contorno das paredes
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (!m.g[j][i]) for (const [dx, dy] of viz4) { const nx = i + dx, ny = j + dy; if (dentro(nx, ny) && m.g[ny][nx]) { x2.beginPath(); const X = i * PX, Y = j * PX;
+      if (dx === 1) { x2.moveTo(X + PX, Y); x2.lineTo(X + PX, Y + PX); } if (dx === -1) { x2.moveTo(X, Y); x2.lineTo(X, Y + PX); } if (dy === 1) { x2.moveTo(X, Y + PX); x2.lineTo(X + PX, Y + PX); } if (dy === -1) { x2.moveTo(X, Y); x2.lineTo(X + PX, Y); } x2.stroke(); } }
+    m.pontos.forEach((p, k) => { if (!p) return; const cx = p[0] * PX + PX / 2, cy = p[1] * PX + PX / 2;   // marcadores numerados
+      x2.fillStyle = k === 4 ? "#7a1c1c" : "#f1e4c3"; x2.strokeStyle = "#3a2a14"; x2.lineWidth = 3; x2.beginPath(); x2.arc(cx, cy, 15, 0, 7); x2.fill(); x2.stroke();
+      x2.fillStyle = k === 4 ? "#fff" : "#3a2a14"; x2.font = "bold 18px serif"; x2.textAlign = "center"; x2.textBaseline = "middle"; x2.fillText(String(k + 1), cx, cy + 1); });
+    try { return c.toDataURL("image/webp", 0.82); } catch (e) { return c.toDataURL(); }
+  }
+  function mapa(ref) {
+    const r = String(ref || "").toLowerCase(), m0 = r.match(/^covil_([a-z]+)(?:_(\d+))?$/); if (!m0 || !TIPOS[m0[1]]) return null;
+    let [, tipo, sem] = m0;
+    if (!sem) { if (ultimo && ultimo.tipo === tipo && Date.now() - ultimo.t < 120000) sem = ultimo.sem; else { sem = String(1 + Math.floor(Math.random() * 999999)); ultimo = { tipo, sem, t: Date.now() }; } }
+    const id = `covil_${tipo}_${sem}`; if (cache.has(id)) return cache.get(id);
+    let g = null; for (let k = 0; k < 8; k++) { g = gerar(tipo, Number(sem) + k * 7919 + [...tipo].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)); if (g.g.flat().filter(Boolean).length >= 80) break; }   // refaz (de forma fixa) se a caverna sair pequena
+    CENAS[id] = cena(tipo, g);
+    const out = { id, nome: `${TIPOS[tipo].nome} #${sem}`, desc: `covil gerado (${tipo})`, w: W * PX, h: H * PX, covil: tipo, img: desenhar(tipo, g) };
+    cache.set(id, out); if (cache.size > 12) cache.delete(cache.keys().next().value); return out;
+  }
+  const modelos = () => Object.entries(TIPOS).map(([k, t]) => ({ id: `covil_${k}`, nome: t.nome }));
+  return { mapa, modelos, W, H, tipos: Object.keys(TIPOS) };
+})();
 const cenaDe = ref => { const m = achaMapa(ref); return m ? CENAS[m.id] || null : null; };
 function terrenoCb(id, T = cb) {                   // T: combate solo (cb) ou mesa (mc)                                  // converte os retângulos da ficha da cena (frações da imagem) em quadrados do tabuleiro
-  if (!T) return; T.bloq = new Set(); T.dific = new Set(); T.cob = new Set();
+  if (!T) return; T.bloq = new Set(); T.dific = new Set(); T.cob = new Set(); T.lava = new Set();
   const c = id ? CENAS[id] : null; if (!c) return;
   const marca = (rs, set, fino) => (rs || []).forEach(([a, b, c2, d]) => {         // arredonda para o quadrado mais próximo (pontes estreitas não somem); fino = garante ao menos 1 quadrado
     let x0 = Math.round(a * COLS), x1 = Math.round(c2 * COLS), y0 = Math.round(b * LINS), y1 = Math.round(d * LINS);
     if (fino) { if (x1 <= x0) x1 = x0 + 1; if (y1 <= y0) y1 = y0 + 1; }
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) set.add(`${x},${y}`); });
   if (c.p) { const ok = new Set(); marca(c.p, ok); for (let y = 0; y < LINS; y++) for (let x = 0; x < COLS; x++) if (!ok.has(`${x},${y}`)) T.bloq.add(`${x},${y}`); }   // p = áreas caminháveis; o resto é intransponível
-  marca(c.d, T.dific, 1); marca(c.b, T.cob, 1); marca(c.a, T.bloq);          // áreas escuras (mata, móveis, balcões…) viram COBERTURA: dá para entrar e se esconder
+  marca(c.d, T.dific, 1); marca(c.b, T.cob, 1); marca(c.a, T.bloq); marca(c.l, T.lava, 1);          // áreas escuras (mata, móveis, balcões…) viram COBERTURA: dá para entrar e se esconder
   T.cob.forEach(k => { if (T.bloq.has(k)) T.cob.delete(k); T.dific.delete(k); });
   marca(c.jog, T.livres = new Set(), 1); marca(c.ini, T.livres, 1); T.bloq.forEach(k => T.dific.delete(k));
   T.livres.forEach(k => T.bloq.delete(k));
@@ -8255,6 +8370,12 @@ async function avancarCb() {
   while (cb.ativo) {
     cb.i = (cb.i + 1) % cb.ordem.length; if (cb.i === 0) cb.rodada++;
     const e = cb.ordem[cb.i]; if (e.hp <= 0) continue;
+    if (cb.lava?.has(`${e.x},${e.y}`)) {                 // covil vulcânico: quem começa o turno na lava queima
+      const d = dadoCb(6) + dadoCb(6);
+      if (e === cb.ents[0]) { aplicarVida({ variacao: -d, motivo: "lava" }); logCb(`🔥 Você começa o turno sobre a lava e sofre ${d} de dano de fogo.`); }
+      else { e.hp = Math.max(0, e.hp - d); logCb(`🔥 ${nomeCb(e)} queima na lava e sofre ${d} de dano.`); }
+      renderCb(); const fl = fimCb(); if (fl) return encerrarCb(fl); if (e.hp <= 0) continue;
+    }
     if (e === cb.ents[0]) { cb.mov = Math.round(Math.max(0, (RACAS[ficha.raca]?.desl ?? 9) - cargaEstado().pen) / 1.5); cb.mov = Math.max(0, cb.mov - REGRAS.penForca()); if (efAtivos("veloc").length) cb.mov *= 2; if (e.caido) { cb.mov = Math.floor(cb.mov / 2); e.caido = false; logCb("🧎 Você estava caído: gasta metade do movimento para se levantar."); } cb.base = cb.mov; cb.acao = true; cb.esquiva = false; iniciarTurnoJogador(); renderCb(); setTimeout(() => centrarNoJogador(), 60); return; }
     if (e.cond && e.cond.turnos > 0 && e.cond.c !== "debilitar") { e.cond.turnos--; logCb(`${nomeCb(e)} está ${e.cond.c === "dormir" ? "dormindo" : e.cond.c === "enfeiticar" ? "enfeitiçado" : "imobilizado"} e perde o turno.`); if (!e.cond.turnos) e.cond = null; renderCb(); await esperar(350); continue; }
     if (e.regen && e.hp < e.max && !e.semRegen) { const c = Math.min(e.regen, e.max - e.hp); e.hp += c; logCb(`${nomeCb(e)} regenera ${c} PV.`); }
@@ -8307,7 +8428,7 @@ function aplicarMapa(id) {
   $("cb-mapa").value = m ? m.id : "";
   $("cb-excluir-mapa").hidden = !m?.usuario || !!cb?.comecou;
   const pronto = (w, h) => {
-    [COLS, LINS] = w ? (w >= h ? [TAM_TAB, Math.max(6, Math.round(TAM_TAB * h / w))] : [Math.max(6, Math.round(TAM_TAB * w / h)), TAM_TAB]) : [TAM_TAB, Math.round(TAM_TAB * 0.7)];
+    [COLS, LINS] = m?.covil ? [COVIL.W, COVIL.H] : w ? (w >= h ? [TAM_TAB, Math.max(6, Math.round(TAM_TAB * h / w))] : [Math.max(6, Math.round(TAM_TAB * w / h)), TAM_TAB]) : [TAM_TAB, Math.round(TAM_TAB * 0.7)];
     grade.style.backgroundImage = m ? `url("${m.img}")` : ""; grade.classList.toggle("cb-mapa", !!m);
     if (cb) { cb.mapaId = m?.id || ""; terrenoCb(cb.mapaId); posicionarCb(); }
     if (mc?.mestre && !mc.comecou) { mc.mapaId = m?.id || ""; terrenoCb(mc.mapaId, mc); }
@@ -8321,7 +8442,8 @@ function aplicarMapa(id) {
 }
 function listarMapas(sel) {
   const s = $("cb-mapa"), grupo = (rot, lista) => { const g = Object.assign(document.createElement("optgroup"), { label: rot }); lista.forEach(m => g.append(new Option(m.nome, m.id))); return g; };
-  s.replaceChildren(new Option("Sem mapa", ""), grupo("Biblioteca", MAPAS));
+  s.replaceChildren(new Option("Sem mapa", ""), grupo("Biblioteca", MAPAS), grupo("Covis gerados na hora", COVIL.modelos()));
+  if (/^covil_[a-z]+_\d+$/.test(sel || "")) { const m = achaMapa(sel); if (m) s.append(grupo("Covil desta luta", [m])); }
   const meus = todosMapas().filter(m => m.usuario); if (meus.length) s.append(grupo("Meus mapas", meus));
   s.value = sel || "";
 }
