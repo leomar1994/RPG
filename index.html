@@ -7158,28 +7158,31 @@ const CHIBI = (() => {
   const redesenhar = d => { if (d) try { if (typeof cb !== "undefined" && cb && !cb.mesa) renderCb(); else if (typeof mc !== "undefined" && mc) renderMc(); } catch {} };
   function agora(chave, k, c) { if (cache.has(chave)) return cache.get(chave); if (!pend.has(chave)) gerar(chave, k, c).then(redesenhar); return ""; }
   const monstroDesenho = (nome, tipo) => { const [k, c] = ARTE_MON.plano(nome, tipo); return agora("m|" + norm(nome) + "|" + norm(tipo), k, c); };
-  // FIGURAS: corpo inteiro pintado (fundo transparente). Valem no lugar do boneco desenhado.
-  const FIG_MON = [[/cultista/, "assets/figuras/cultista-426a5885.webp"]];
-  const FIG_CLASSE = { mago: "assets/figuras/mago-6d1d1366.webp", ladino: "assets/figuras/ladino-658ddfcb.webp" };   // uma figura por classe (próximos lotes)
-  const figs = new Set(FIG_MON.map(x => x[1]));
-  const figMonstro = nome => { const n = norm(nome || ""); return (FIG_MON.find(([re]) => re.test(n)) || [])[1] || ""; };
-  // ANIMAÇÃO quadro a quadro (WebP animado): parado, ataque e magia; a cada jogada toca de novo do início
-  const FIG_ANIM = { mago: { idle: "assets/figuras/mago-idle.webp", ataque: [["assets/figuras/mago-ataque.webp"], 720], magia: [["assets/figuras/mago-magia1.webp", "assets/figuras/mago-magia2.webp", "assets/figuras/mago-magia3.webp"], 1080] } };
+  // FIGURAS: corpo inteiro pintado (fundo transparente) por raça-classe e por monstro, com animações (WebP animado).
+  // A lista é montada pelo script de figuras: rc[raça-classe] = { f, idle, ataque: [..], magia: [..] }; mon: [[regex, f, idle, ataque]].
+  const FIG = /*FIG_INICIO*/{"rc":{"humano-barbaro":{"f":"assets/figuras/rc/humano-barbaro.webp","ataque":["assets/figuras/anim/humano-barbaro-ataque.webp"],"idle":"assets/figuras/anim/humano-barbaro-idle.webp"},"humano-bardo":{"f":"assets/figuras/rc/humano-bardo.webp","ataque":["assets/figuras/anim/humano-bardo-ataque.webp"],"idle":"assets/figuras/anim/humano-bardo-idle.webp","magia":["assets/figuras/anim/humano-bardo-magia.webp"]},"humano-bruxo":{"f":"assets/figuras/rc/humano-bruxo.webp","ataque":["assets/figuras/anim/humano-bruxo-ataque.webp"],"idle":"assets/figuras/anim/humano-bruxo-idle.webp","magia":["assets/figuras/anim/humano-bruxo-magia.webp"]},"humano-clerigo":{"f":"assets/figuras/rc/humano-clerigo.webp","ataque":["assets/figuras/anim/humano-clerigo-ataque.webp"],"idle":"assets/figuras/anim/humano-clerigo-idle.webp","magia":["assets/figuras/anim/humano-clerigo-magia.webp"]},"humano-druida":{"f":"assets/figuras/rc/humano-druida.webp","ataque":["assets/figuras/anim/humano-druida-ataque.webp"],"idle":"assets/figuras/anim/humano-druida-idle.webp","magia":["assets/figuras/anim/humano-druida-magia.webp"]},"humano-feiticeiro":{"f":"assets/figuras/rc/humano-feiticeiro.webp","ataque":["assets/figuras/anim/humano-feiticeiro-ataque.webp"],"idle":"assets/figuras/anim/humano-feiticeiro-idle.webp","magia":["assets/figuras/anim/humano-feiticeiro-magia.webp"]},"humano-guerreiro":{"f":"assets/figuras/rc/humano-guerreiro.webp","ataque":["assets/figuras/anim/humano-guerreiro-ataque.webp"],"idle":"assets/figuras/anim/humano-guerreiro-idle.webp"},"humano-ladino":{"f":"assets/figuras/rc/humano-ladino.webp","ataque":["assets/figuras/anim/humano-ladino-ataque.webp"],"idle":"assets/figuras/anim/humano-ladino-idle.webp"},"humano-mago":{"f":"assets/figuras/rc/humano-mago.webp","ataque":["assets/figuras/anim/humano-mago-ataque.webp"],"idle":"assets/figuras/anim/humano-mago-idle.webp","magia":["assets/figuras/anim/humano-mago-magia1.webp","assets/figuras/anim/humano-mago-magia2.webp","assets/figuras/anim/humano-mago-magia3.webp"]},"humano-monge":{"f":"assets/figuras/rc/humano-monge.webp","ataque":["assets/figuras/anim/humano-monge-ataque.webp"],"idle":"assets/figuras/anim/humano-monge-idle.webp"},"humano-paladino":{"f":"assets/figuras/rc/humano-paladino.webp","ataque":["assets/figuras/anim/humano-paladino-ataque.webp"],"idle":"assets/figuras/anim/humano-paladino-idle.webp","magia":["assets/figuras/anim/humano-paladino-magia.webp"]},"humano-patrulheiro":{"f":"assets/figuras/rc/humano-patrulheiro.webp","ataque":["assets/figuras/anim/humano-patrulheiro-ataque.webp"],"idle":"assets/figuras/anim/humano-patrulheiro-idle.webp","magia":["assets/figuras/anim/humano-patrulheiro-magia.webp"]}},"mon":[["cultista","assets/figuras/rc/mon-cultista.webp","assets/figuras/anim/mon-cultista-idle.webp"]]}/*FIG_FIM*/;
+  const figs = new Set(), MS = { ataque: 720, magia: 1080 };
+  const chaveRC = f => norm(String(f?.raca || "")).replace(/\s+/g, "-") + "-" + norm(f?.classe || "");
+  const figRC = f => FIG.rc[chaveRC(f)] || FIG.rc["humano-" + norm(f?.classe || "")] || null;   // sem a raça: a figura humana da classe
+  const MON = FIG.mon.map(([re, ...r]) => [new RegExp(re), ...r]);
+  const figMonstro = nome => { const n = norm(nome || ""), m = MON.find(([re]) => re.test(n)); if (!m) return ""; const src = m[2] || m[1]; figs.add(src); return src; };
   const blobs = new Map(); let estado = null, nMagia = 0;
   const blob = src => { if (!blobs.has(src)) blobs.set(src, fetch(src).then(r => r.blob()).catch(() => null)); return blobs.get(src); };
-  async function acao(tipo) {                                // chamada quando o jogador ataca ou lança magia
-    const a = FIG_ANIM[norm(ficha?.classe || "")]; if (!a?.[tipo] || !ligado()) return;
-    const lista = a[tipo][0], src = lista[(tipo === "magia" ? nMagia++ : 0) % lista.length], b = await blob(src); if (!b) return;
+  async function acao(tipo) {                                // o jogador atacou ou lançou magia: toca a animação do início
+    const a = figRC(ficha), lista = a?.[tipo]; if (!lista?.length || !ligado() || ficha?.avatarOpts?.meu) return;
+    const src = lista[(tipo === "magia" ? nMagia++ : 0) % lista.length], b = await blob(src); if (!b) return;
     if (estado?.url) URL.revokeObjectURL(estado.url);
-    const url = URL.createObjectURL(b); figs.add(url); estado = { url, ate: Date.now() + a[tipo][1] };
-    redesenhar(1); setTimeout(() => { if (estado?.url === url && Date.now() >= estado.ate) { estado = null; redesenhar(1); } }, a[tipo][1] + 30);
+    const url = URL.createObjectURL(b); figs.add(url); estado = { url, ate: Date.now() + MS[tipo] };
+    redesenhar(1); setTimeout(() => { if (estado?.url === url && Date.now() >= estado.ate) { estado = null; redesenhar(1); } }, MS[tipo] + 30);
   }
   function figJogador(f) {
     if (f?.avatarOpts?.meu) return "";
-    const an = FIG_ANIM[norm(f?.classe || "")];
-    if (an && f === ficha) { if (estado && Date.now() < estado.ate) return estado.url; figs.add(an.idle); Object.values(an).forEach(v => Array.isArray(v) && v[0].forEach(blob)); return an.idle; }
+    const a = figRC(f);
+    if (a) {
+      if (f === ficha && a.idle) { if (estado && Date.now() < estado.ate) return estado.url; figs.add(a.idle); [...(a.ataque || []), ...(a.magia || [])].forEach(blob); return a.idle; }
+      const src = a.idle || a.f; figs.add(src); return src;
+    }
     let r = null; try { r = retratoExato(f?.raca, f?.classe, f?.subraca); } catch (e) {}
-    const c = FIG_CLASSE[norm(f?.classe || "")]; if (c) { figs.add(c); return c; }   // figura pintada da classe
     if (r?.px) { figs.add(r.img); return r.img; }              // retrato em pixel art já é corpo inteiro
     return "";
   }
