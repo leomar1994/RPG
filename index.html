@@ -295,6 +295,16 @@
   .camp-card { text-align: left; display: block; width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--painel); color: var(--texto); border: 2px solid transparent; font: inherit; }
   .camp-card small { display: block; opacity: .8; margin-top: 3px; font-weight: 400; }
   .camp-card.sel { border-color: var(--latao); }
+  .camp-card.especial { background: linear-gradient(90deg, #3a1e1e, var(--painel)); }
+  #modo-jogo { position: fixed; inset: 0; z-index: 1000; background: #0009; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+  #modo-jogo { background: #000c; }
+  #modo-jogo .caixa-sala { background: var(--fundo); border: 1px solid var(--latao); border-radius: 12px; padding: 18px; max-width: 560px; width: 100%; box-shadow: 0 12px 40px #000c; }
+  #modo-jogo .mj-op { background: var(--painel) !important; color: var(--texto) !important; }
+  .mj-ops { display: grid; gap: 8px; margin-top: 8px; }
+  .mj-op { text-align: left; display: block; width: 100%; padding: 12px 14px; border-radius: 10px; background: var(--painel); color: var(--texto); border: 2px solid var(--borda); font: inherit; cursor: pointer; }
+  .mj-op:hover, .mj-op:focus-visible { border-color: var(--latao); }
+  .mj-op small { display: block; opacity: .85; margin-top: 4px; font-weight: 400; }
+  .mj-op:disabled { opacity: .5; cursor: not-allowed; }
   #av-cards .camp-card { background: rgba(255,255,255,.06); color: var(--texto); border: 2px solid rgba(255,255,255,.12); }
   #av-cards .camp-card.sel { background: rgba(212,175,55,.2); border-color: var(--latao); }
   .caixa-sala .sw button.txt.sel { background: var(--latao); color: #2a2010; }
@@ -767,8 +777,7 @@
     <label class="ch-linha"><b>Mundo</b><select id="av-mundo"></select></label>
     <p id="av-previa" class="dica" style="white-space:pre-wrap"></p>
     <div id="av-cards" style="display:grid;gap:6px"></div>
-    <div class="linha-botoes"><button type="button" id="av-ok">▶ Começar esta aventura</button><button type="button" id="av-sorte" class="secundario">🎲 A IA escolhe a missão e o vilão</button></div>
-    <div class="linha-botoes"><button type="button" id="av-portoes" class="secundario">👹 Campanha: Os Portões do Abismo (nível 1 ao chefe final)</button></div>
+    <div class="linha-botoes"><button type="button" id="av-ok">Continuar ▶</button><button type="button" id="av-sorte" hidden></button><button type="button" id="av-portoes" hidden></button></div>
     <div class="linha-botoes"><button type="button" id="av-pular" class="secundario" hidden>⏭ Escolher depois (ir para os personagens)</button></div>
 <details id="av-meu-box"><summary><b>✍ Criar minha própria campanha</b> — escrever, colar, importar ou pedir à IA</summary><div style="display:grid;gap:8px;margin-top:8px">
       <div class="linha-botoes"><button type="button" id="av-ia" class="secundario">🤖 A IA cria um mundo e uma campanha novos</button></div>
@@ -784,6 +793,17 @@
       <p id="av-m-status" class="dica"></p>
       <button id="av-m-ok" type="button">▶ Começar com a minha campanha</button>
     </div></details>
+  </div>
+</div>
+<div id="modo-jogo" role="dialog" aria-modal="true" aria-label="Como você quer jogar" hidden>
+  <div class="caixa-sala"><button type="button" class="voltar-btn" id="mj-voltar">↩ Voltar às campanhas</button><h2>⚔ Como você quer jogar?</h2>
+    <p id="mj-camp" class="dica"></p>
+    <div class="mj-ops">
+      <button type="button" id="mj-solo" class="mj-op"><b>🎲 Jogar sozinho</b><small>A IA é o Mestre: narra a história, conduz as lutas no tabuleiro e reage a cada escolha sua.</small></button>
+      <button type="button" id="mj-amigos" class="mj-op"><b>🌐 Jogar com amigos</b><small>Cria uma sala com esta campanha e a IA mestra o grupo (2 a 5 jogadores). Passe o código para os amigos entrarem.</small></button>
+      <button type="button" id="mj-mestre" class="mj-op"><b>📖 Mestrar esta campanha</b><small>Você é o Mestre: abre a mesa com esta campanha já carregada para narrar aos amigos.</small></button>
+    </div>
+    <p id="mj-status" class="dica"></p>
   </div>
 </div>
 <div id="chave-guia" role="dialog" aria-modal="true" aria-label="Criar chave de IA grátis" hidden>
@@ -970,7 +990,8 @@
       </div>
     </div>
   </div>
-  <button id="papel-jogador" data-desc="Você joga sozinho e a IA é o Mestre: cria a história, conduz as lutas no tabuleiro e reage a cada escolha sua. Continue um personagem salvo ou crie um novo.">🎲 Campanha solo</button>
+  <button id="papel-continuar" hidden data-desc="Volta direto para a última aventura salva, do ponto onde você parou."></button>
+  <button id="papel-jogador" data-desc="Escolha uma campanha e depois como quer jogar: sozinho com a IA como Mestre, com amigos ou mestrando você mesmo.">🗺 Nova aventura</button>
   <button id="papel-mestre" data-desc="Você é o Mestre: abre uma mesa, narra para os amigos, controla monstros, testes, itens e XP. A IA pode ajudar como assistente.">📖 Quero mestrar</button>
   <details id="online-box">
     <summary data-desc="Jogue em grupo pela internet: entre numa partida em equipe com a IA mestrando (2 a 5 jogadores) ou use o código de uma sala privada.">🌐 Jogar com amigos</summary>
@@ -5998,15 +6019,27 @@ function escolherAventura(jog = [], pre = false) {
   }
   const sel = $("av-mundo"), cartas = $("av-cards");     // um seletor só: mundos agrupados por edição
   if (!sel.options.length) { sel.replaceChildren(...ERAS.map((e, ei) => { const g = document.createElement("optgroup"); g.label = e.n.split(" · ")[0]; g.append(...e.mundos.map((m, mi) => new Option(m.n, ei + ":" + mi))); return g; })); sel.value = (ERAS.length - 1) + ":0"; }
-  let ce = 0, cm = 0, cc = 0;
+  let ce = 0, cm = 0, cc = 0, esp = "";
   const mostrar = () => { [ce, cm] = sel.value.split(":").map(Number); const e = ERAS[ce], m = e.mundos[cm]; if (cc >= m.c.length) cc = 0;
     $("av-previa").textContent = `${m.d}\n🎭 ${e.n.split(" · ")[0]}: ${e.estilo}`;
-    cartas.replaceChildren(...m.c.map((c, i) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "camp-card" + (i === cc ? " sel" : "") }); b.append(Object.assign(document.createElement("b"), { textContent: "📖 " + c.t }), Object.assign(document.createElement("small"), { textContent: c.r })); b.onclick = () => { cc = i; mostrar(); }; return b; })); };
+    cartas.replaceChildren(...m.c.map((c, i) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "camp-card" + (i === cc ? " sel" : "") }); b.append(Object.assign(document.createElement("b"), { textContent: "📖 " + c.t }), Object.assign(document.createElement("small"), { textContent: c.r })); b.onclick = () => { cc = i; esp = ""; mostrar(); }; return b; }),
+      ...[["portoes", "👹 Os Portões do Abismo", "Campanha completa: do nível 1 ao confronto final com o Rei Demônio."], ["sorte", "🎲 Aventura surpresa", "A IA escolhe uma missão e o vilão da campanha para você."]].map(([id, t, d]) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "camp-card especial" + (esp === id ? " sel" : "") }); b.append(Object.assign(document.createElement("b"), { textContent: t }), Object.assign(document.createElement("small"), { textContent: d })); b.onclick = () => { esp = id; mostrar(); }; return b; }));
+    if (esp) [...cartas.children].forEach((b, i) => { if (i < m.c.length) b.classList.remove("sel"); }); };
   sel.onchange = () => { cc = 0; mostrar(); }; mostrar();
   avAntes = pre; $("av-pular").hidden = true; $("av-pular").onclick = () => { $("aventura-solo").hidden = true; mostrarLista(); };
   const iniciar = a => { if (pre) { aventuraPendente = a; $("aventura-solo").hidden = true; const pr = $("av-pendente"); if (pr) { pr.hidden = false; pr.textContent = "🌍 Campanha escolhida: " + (a.fixa ? "👹 " + (campanhaFixa(a)?.t || "") : a.missao ? "📜 " + (MISSOES.find(x => x.n === a.missao)?.t || "missão") : a.custom ? (a.mundo || "a sua") + " (texto seu)" : a.auto ? "criada pela IA" : (ERAS.find(e => e.id === a.era)?.mundos[a.mundo]?.n || "") + " — " + (ERAS.find(e => e.id === a.era)?.mundos[a.mundo]?.c[a.camp]?.t || "")) + ". Só aparecem os personagens desta campanha."; const tr = Object.assign(document.createElement("button"), { type: "button", className: "secundario", textContent: "🔁 Trocar campanha", style: "margin-left:8px" }); tr.onclick = () => { $("criacao").hidden = true; $("personagens").hidden = true; escolherAventura([], true); }; pr.append(tr); } $("criacao").hidden = false; mostrarLista(); window.scrollTo(0, 0); return; }
     aventuraSolo = a; Mundo.sincronizar(a); if (a && Mundo.ativoNoModo()) Mundo.setMeta({ aventura: a }); $("aventura-solo").hidden = true; salvarPersonagem(); abrirMundo(jog); };
-  $("av-ok").onclick = () => iniciar({ era: ERAS[ce].id, mundo: cm, camp: cc });
+  // depois da campanha: escolher o modo (sozinho, com amigos ou mestrar) quando veio do menu "Nova aventura"
+  const seguir = a => { if (pre && !Rede.estado.online) escolherModo(a, ERAS[ce].mundos[cm], esp ? null : ERAS[ce].mundos[cm].c[cc], iniciar); else iniciar(a); };
+  $("av-ok").onclick = async () => {
+    if (esp === "portoes") return seguir({ fixa: "portoes" });
+    if (esp === "sorte") { const bt = $("av-ok"); if (bt.disabled) return; bt.disabled = true; bt.textContent = "🎲 A IA está escolhendo…"; $("av-previa").textContent = "🎲 A IA está escolhendo a missão e o vilão da campanha…";
+      try { const r = MISSOES.length ? await iaEscolheMissao(jog) : null;
+        if (r) seguir({ missao: r.missao, vilao: r.vilao, liga: r.liga, nv: r.nv });
+        else { const e = Math.floor(Math.random() * ERAS.length), m = Math.floor(Math.random() * ERAS[e].mundos.length), c = Math.floor(Math.random() * ERAS[e].mundos[m].c.length); seguir({ era: ERAS[e].id, mundo: m, camp: c }); }
+      } finally { bt.disabled = false; bt.textContent = "Continuar ▶"; } return; }
+    seguir({ era: ERAS[ce].id, mundo: cm, camp: cc });
+  };
   $("av-sorte").onclick = async () => {                      // a IA escolhe uma das +75 missões e o vilão da campanha
     const bt = $("av-sorte"); if (bt.disabled) return; bt.disabled = true; const rot = bt.textContent; bt.textContent = "🎲 A IA está escolhendo…";
     $("av-previa").textContent = "🎲 A IA está escolhendo a missão e o vilão da campanha…";
@@ -6048,8 +6081,38 @@ function escolherAventura(jog = [], pre = false) {
   M("melhorar").onclick = () => { if (!M("texto").value.trim()) { M("status").textContent = "Escreva, cole ou importe a campanha primeiro."; return; }
     ia(M("melhorar"), "✨ A IA melhora o meu texto", `Você ajuda um jogador de D&D 5e a melhorar a campanha solo que ele escreveu. Mantenha a ideia, os nomes e os segredos dele. Corrija incoerências, acrescente ganchos, NPCs com motivação, locais marcantes, estrutura em atos e encontros sugeridos (SRD 5e). Mantenha uma seção "SEGREDOS (só o Mestre IA)". Português do Brasil, até 5500 caracteres. Responda só com a campanha melhorada.`, `MUNDO: ${mw().n}. TIPO: ${mt().t}\nCAMPANHA DO JOGADOR:\n${M("texto").value.trim()}`); };
   M("ok").onclick = () => { const t = M("texto").value.trim(); if (t.length < 20) { M("status").textContent = "Escreva ou cole a sua campanha (ou use “Usar como base”) antes de começar."; return; }
-    iniciar({ era: ERAS[ce].id, custom: t.slice(0, 6000), mundo: `${mw().n}` }); };
+    seguir({ era: ERAS[ce].id, custom: t.slice(0, 6000), mundo: `${mw().n}` }); };
   $("aventura-solo").hidden = false; $("aventura-solo").scrollTop = 0;
+}
+// ----- depois de escolher a campanha: sozinho, com amigos ou mestrar -----
+function escolherModo(a, mundoSel, campSel, iniciar) {
+  const nome = a.fixa ? "👹 Os Portões do Abismo" : a.missao ? "🎲 Aventura surpresa" : a.custom ? "✍ Minha campanha" : "📖 " + (campSel?.t || "");
+  $("mj-camp").textContent = "Campanha escolhida: " + nome; $("mj-status").textContent = "";
+  const podeMestrar = !!(campSel || a.custom); $("mj-mestre").disabled = !podeMestrar;
+  $("mj-mestre").querySelector("small").textContent = podeMestrar ? "Você é o Mestre: abre a mesa com esta campanha já carregada para narrar aos amigos." : "Disponível para as campanhas do mundo e as escritas por você.";
+  const fechar = () => { $("modo-jogo").hidden = true; };
+  $("mj-voltar").onclick = fechar;
+  $("mj-solo").onclick = () => { fechar(); iniciar(a); };
+  $("mj-amigos").onclick = async () => {
+    const b = $("mj-amigos"); if (b.disabled) return; b.disabled = true; $("mj-status").textContent = "Criando a sala…";
+    try { await Rede.criar(); fechar(); iniciar(a); addMsg?.("🌐 Sala criada: passe o código (no selo do canto) para os amigos entrarem.", "sistema"); }
+    catch (e) { $("mj-status").textContent = "Erro ao criar a sala: " + (e.message || e.type || e); } finally { b.disabled = false; }
+  };
+  $("mj-mestre").onclick = () => {
+    if (!podeMestrar) return; fechar(); aventuraPendente = null; $("aventura-solo").hidden = true;
+    $("papel-mestre").click();
+    const t = a.custom || `MUNDO: ${mundoSel?.n || ""}. ${mundoSel?.d || ""}\nCAMPANHA: ${campSel?.t || ""}\n${campSel?.r || ""}`;
+    setTimeout(() => { const c = $("m-camp"); if (c && !c.value.trim()) { c.value = t.slice(0, 6000); c.dispatchEvent(new Event("input")); } }, 300);
+  };
+  $("modo-jogo").hidden = false; $("mj-solo").focus();
+}
+// menu: "Continuar" leva direto à última aventura solo salva
+function menuContinuar() {
+  const b = $("papel-continuar"); if (!b) return;
+  let r = null; try { if (!Rede.estado.online) r = lerSaves().filter(x => x?.ficha && !x.ficha.morto && (x.grupo?.modo || "solo") === "solo" && !x.mestreHumano).sort((x, y) => (y.atualizadoEm || 0) - (x.atualizadoEm || 0))[0]; } catch (e) {}
+  b.hidden = !r; if (!r) return;
+  b.textContent = `▶ Continuar: ${r.ficha.nome}`; b.dataset.desc = `Volta para a aventura de ${r.ficha.nome} (${r.ficha.classe} nível ${r.ficha.nivel}) do ponto onde você parou.`;
+  b.onclick = () => { $("papel").hidden = true; continuarPersonagem(r); };
 }
 async function abrirMundo(jog = []) {
   travarChat(true);
@@ -6561,7 +6624,8 @@ const canal = Rede.canal("rpg-mesa");
   addEventListener("pagehide", () => Rede.sair());
   // menu inicial: a caixa "Jogar com amigos" abre sozinha quando há sala ou aviso; erro velho some ao voltar ao menu
   const box = $("online-box"), stOn = $("on-status");
-  const rotular = () => { const b = $("papel-jogador"); if (st.online) { b.textContent = "🎲 Entrar na sala com meu personagem"; b.dataset.desc = "Você está numa sala online: escolha ou crie o personagem para entrar na aventura do grupo."; } else { b.textContent = "🎲 Campanha solo"; b.dataset.desc = "Você joga sozinho e a IA é o Mestre: cria a história, conduz as lutas no tabuleiro e reage a cada escolha sua. Continue um personagem salvo ou crie um novo."; } };
+  const rotular = () => { const b = $("papel-jogador"); if (st.online) { b.textContent = "🎲 Entrar na sala com meu personagem"; b.dataset.desc = "Você está numa sala online: escolha ou crie o personagem para entrar na aventura do grupo."; } else { b.textContent = "🗺 Nova aventura"; b.dataset.desc = "Escolha uma campanha e depois como quer jogar: sozinho com a IA como Mestre, com amigos ou mestrando você mesmo."; } try { menuContinuar(); } catch (e) {} };
+  setTimeout(() => { try { menuContinuar(); } catch (e) {} }, 0); new MutationObserver(() => { if (!$("papel").hidden) try { menuContinuar(); } catch (e) {} }).observe($("papel"), { attributes: true, attributeFilter: ["hidden"] });
   rotular(); new MutationObserver(rotular).observe(selo, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true });
   new MutationObserver(() => { if (stOn.textContent.trim()) box.open = true; }).observe(stOn, { childList: true, characterData: true, subtree: true });
   new MutationObserver(() => { if (!$("papel").hidden && !st.online && stOn.style.color) { msg(""); } }).observe($("papel"), { attributes: true, attributeFilter: ["hidden"] });
