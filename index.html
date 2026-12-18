@@ -474,9 +474,17 @@
   #papel #cfg-menu button { min-width: 220px; text-align: left; background: transparent; color: var(--texto); padding: 8px 12px; font-size: .95rem; }
   #papel #cfg-menu button:hover, #papel #cfg-menu button:focus-visible { background: #fff1; }
   #online-box { max-width: 420px; }
-  #online-box > summary { cursor: pointer; color: #f1e8d4; text-shadow: 0 2px 8px #000; font-weight: 700; list-style: none; padding: 6px 12px; }
+  #online-box > summary { cursor: pointer; list-style: none; display: block; width: max-content; min-width: 230px; margin: 0 auto; box-sizing: border-box; padding: 12px 20px; border-radius: 8px; background: var(--latao); color: #2a2010; font: 700 1.05rem "Alegreya Sans", sans-serif; }   /* igual aos outros botões */
   #online-box > summary::-webkit-details-marker { display: none; }
   #online-box > summary::after { content: " ▾"; } #online-box[open] > summary::after { content: " ▴"; }
+  #online-box[open] > summary { margin-bottom: 10px; }
+  #papel button:hover, #online-box > summary:hover { filter: brightness(1.08); }
+  /* descrição curta ao passar o mouse (ou ao focar pelo teclado) */
+  #papel [data-desc] { position: relative; }
+  #papel [data-desc]::before { content: attr(data-desc); position: absolute; left: 50%; top: calc(100% + 8px); width: 290px; transform: translate(-50%, -4px); padding: 9px 12px; background: #120d1cf0; color: #f1e8d4; border: 1px solid var(--latao); border-radius: 8px; font: 400 .9rem/1.35 "Alegreya Sans", sans-serif; text-align: left; text-shadow: none; box-shadow: 0 8px 20px #000a; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 6; }
+  #papel [data-desc]:hover::before, #papel [data-desc]:focus-visible::before { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  #papel [data-desc]:hover, #papel [data-desc]:focus-visible, #online-box:hover { z-index: 7; } #online-box { position: relative; }
+  #online-box[open] > summary::before { display: none; }
   #online .dica { font-size: .85rem; }
   #papel { padding-top: 64px; }
   #papel #online button { min-width: 0; }
@@ -962,15 +970,15 @@
       </div>
     </div>
   </div>
-  <button id="papel-jogador">🎲 Quero jogar</button>
-  <button id="papel-mestre">📖 Quero mestrar</button>
+  <button id="papel-jogador" data-desc="Você joga sozinho e a IA é o Mestre: cria a história, conduz as lutas no tabuleiro e reage a cada escolha sua. Continue um personagem salvo ou crie um novo.">🎲 Campanha solo</button>
+  <button id="papel-mestre" data-desc="Você é o Mestre: abre uma mesa, narra para os amigos, controla monstros, testes, itens e XP. A IA pode ajudar como assistente.">📖 Quero mestrar</button>
   <details id="online-box">
-    <summary>🌐 Jogar com amigos</summary>
+    <summary data-desc="Jogue em grupo pela internet: entre numa partida em equipe com a IA mestrando (2 a 5 jogadores) ou use o código de uma sala privada.">🌐 Jogar com amigos</summary>
     <div id="online">
       <span class="dica">⚔ <b>Partida em equipe</b>: a IA mestra para todos, sem código e sem senha. A aventura começa quando houver pelo menos 2 jogadores (máximo 5), e quem chegar depois entra no meio da história.</span>
       <button id="on-equipe">⚔ Entrar numa partida em equipe</button>
       <details id="on-privada"><summary class="dica">Sala privada com código (amigos ou Mestre humano)</summary>
-      <span class="dica">Tem o código de uma sala? Digite e entre antes de escolher “Quero jogar”.</span>
+      <span class="dica">Tem o código de uma sala? Digite e entre.</span>
       <div class="on-linha"><input id="on-codigo" maxlength="6" placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="on-entrar" class="secundario">Entrar</button></div>
       <span class="dica">Sem Mestre humano? Crie uma sala e a IA mestra o grupo.</span>
       <button id="on-criar" class="secundario">Criar sala com a IA mestrando</button>
@@ -6553,6 +6561,8 @@ const canal = Rede.canal("rpg-mesa");
   addEventListener("pagehide", () => Rede.sair());
   // menu inicial: a caixa "Jogar com amigos" abre sozinha quando há sala ou aviso; erro velho some ao voltar ao menu
   const box = $("online-box"), stOn = $("on-status");
+  const rotular = () => { const b = $("papel-jogador"); if (st.online) { b.textContent = "🎲 Entrar na sala com meu personagem"; b.dataset.desc = "Você está numa sala online: escolha ou crie o personagem para entrar na aventura do grupo."; } else { b.textContent = "🎲 Campanha solo"; b.dataset.desc = "Você joga sozinho e a IA é o Mestre: cria a história, conduz as lutas no tabuleiro e reage a cada escolha sua. Continue um personagem salvo ou crie um novo."; } };
+  rotular(); new MutationObserver(rotular).observe(selo, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true });
   new MutationObserver(() => { if (stOn.textContent.trim()) box.open = true; }).observe(stOn, { childList: true, characterData: true, subtree: true });
   new MutationObserver(() => { if (!$("papel").hidden && !st.online && stOn.style.color) { msg(""); } }).observe($("papel"), { attributes: true, attributeFilter: ["hidden"] });
 }
