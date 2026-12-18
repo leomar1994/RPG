@@ -295,6 +295,20 @@
   .camp-card { text-align: left; display: block; width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--painel); color: var(--texto); border: 2px solid transparent; font: inherit; }
   .camp-card small { display: block; opacity: .8; margin-top: 3px; font-weight: 400; }
   .camp-card.sel { border-color: var(--latao); }
+  .btn-ajuda { min-width: 0 !important; width: 30px; height: 30px; padding: 0 !important; border-radius: 50% !important; font: 800 1rem "Alegreya Sans", sans-serif !important; background: var(--latao) !important; color: #2a2010 !important; border: 0; cursor: pointer; vertical-align: middle; }
+  #papel #ajuda-chave-menu { width: 34px; height: 34px; background: #000a !important; color: var(--latao) !important; border: 1px solid var(--latao); margin-right: 6px; }
+  .pt-cfg { display: flex; align-items: flex-start; }
+  #ajuda-chave { position: fixed; inset: 0; z-index: 1100; background: #000c; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+  #ajuda-chave .caixa-sala { background: var(--fundo); border: 1px solid var(--latao); border-radius: 12px; padding: 18px; max-width: 600px; width: 100%; }
+  .aj-abas { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .aj-abas button { background: var(--painel); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  .aj-abas button.sel { border-color: var(--latao); color: var(--latao); font-weight: 700; }
+  #aj-passo { min-height: 180px; padding: 14px; border-radius: 10px; background: var(--painel); line-height: 1.45; }
+  #aj-passo .aj-n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--latao); color: #2a2010; font-weight: 800; margin-right: 8px; }
+  #aj-passo h3 { margin: 0 0 8px; display: flex; align-items: center; }
+  #aj-passo .aj-tela { margin-top: 10px; padding: 10px; border: 1px dashed var(--borda); border-radius: 8px; font-size: .9rem; opacity: .95; }
+  #aj-passo code { background: #0006; padding: 1px 5px; border-radius: 4px; }
+  .aj-nav { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
   .camp-card.especial { background: linear-gradient(90deg, #3a1e1e, var(--painel)); }
   #modo-jogo { position: fixed; inset: 0; z-index: 1000; background: #0009; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
   #modo-jogo { background: #000c; }
@@ -806,8 +820,17 @@
     <p id="mj-status" class="dica"></p>
   </div>
 </div>
+<div id="ajuda-chave" role="dialog" aria-modal="true" aria-label="Como criar a sua chave de IA" hidden>
+  <div class="caixa-sala">
+    <h2>❓ Como criar a sua chave de IA</h2>
+    <div class="aj-abas" role="tablist"><button type="button" data-aj="or" class="sel">OpenRouter (recomendado)</button><button type="button" data-aj="gm">Gemini (Google)</button><button type="button" data-aj="pq">Por que preciso disso?</button></div>
+    <div id="aj-passo"></div>
+    <div class="aj-nav"><button type="button" id="aj-ant" class="secundario">◀ Anterior</button><span id="aj-cont" class="dica"></span><button type="button" id="aj-prox">Próximo ▶</button></div>
+    <div class="linha-botoes"><button type="button" id="aj-guia">🔑 Ir colar a minha chave</button><button type="button" id="aj-fechar" class="secundario">Fechar</button></div>
+  </div>
+</div>
 <div id="chave-guia" role="dialog" aria-modal="true" aria-label="Criar chave de IA grátis" hidden>
-  <div class="caixa-sala"><h2>🔑 Criar minha chave grátis</h2>
+  <div class="caixa-sala"><h2>🔑 Criar minha chave grátis <button type="button" class="btn-ajuda" data-ajuda-chave title="Passo a passo com explicação">?</button></h2>
     <p class="dica">Para a IA responder, o jogo precisa de uma chave sua (é grátis e leva ~1 minuto). Por segurança, nenhum site pode criá-la por você sem você entrar na conta: o login com Google é feito no site oficial do OpenRouter, numa aba nova — o jogo continua aberto aqui. Se você entrou na conta (☁), a chave fica salva nela e vale em qualquer aparelho.</p>
     <div id="cg-auto" hidden><button type="button" id="cg-oauth">⚡ Conectar com o OpenRouter (automático, sem copiar)</button><p class="dica">Você entra com o Google, aprova, e volta para o jogo já com a chave salva.</p><hr></div>
     <ol class="cg-passos"><li>Toque em <b>Abrir o OpenRouter</b> e entre com a sua conta Google.</li><li>Clique em <b>Create Key</b> (qualquer nome; não precisa pôr dinheiro).</li><li>Copie a chave (começa com <code>sk-or-v1-</code>), volte aqui e cole abaixo.</li></ol>
@@ -821,7 +844,7 @@
   </div>
 </div>
 <div id="chaves-ia" role="dialog" aria-modal="true" aria-label="Chaves de IA" hidden>
-  <div class="caixa-sala"><h2>🔑 Chaves de IA</h2>
+  <div class="caixa-sala"><h2>🔑 Chaves de IA <button type="button" class="btn-ajuda" data-ajuda-chave title="Como criar uma chave (passo a passo)">?</button></h2>
     <p class="dica">Cada chave extra dá mais limite grátis: quando uma IA chega no limite, o jogo passa sozinho para a próxima. Entrando na sua conta (☁ no menu inicial), as chaves ficam salvas nela e valem em qualquer aparelho em que você entrar com o mesmo e-mail. Use 👁 para ver a chave, 📋 para copiar e 📥 para colar.</p>
     <p id="ch-conta" class="dica ch-conta"></p>
     <div class="linha-botoes"><button type="button" id="ch-guia">🧭 Assistente: criar chave grátis</button><button type="button" id="ch-diag" class="secundario">🩺 Diagnóstico das IAs</button></div>
@@ -982,6 +1005,7 @@
   <div id="papel-topo">
     <div class="pt-conta"><button id="nuvem-btn" type="button" hidden>☁ Entrar</button><p id="nuvem-status" class="dica" role="status"></p></div>
     <div class="pt-cfg">
+      <button id="ajuda-chave-menu" type="button" class="btn-ajuda" data-ajuda-chave title="Como criar a sua chave de IA (passo a passo)">?</button>
       <button id="cfg-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Configurações">⚙</button>
       <div id="cfg-menu" role="menu" hidden>
         <button id="abrir-chaves" type="button" role="menuitem">🔑 Chaves de IA</button>
@@ -3755,6 +3779,39 @@ function montarGuiasExtras() {
     return d;
   }));
 }
+// ----- "?" passo a passo para criar a chave de IA -----
+const AJUDA_CHAVE = {
+  or: [
+    ["Abra o OpenRouter", "Toque em <b>🌐 Abrir o site</b> aqui embaixo. Ele abre numa aba nova e o jogo continua aberto nesta aba.", "Site: <code>openrouter.ai</code> · é grátis e não pede cartão.", "https://openrouter.ai/settings/keys"],
+    ["Entre com o Google", "Clique em <b>Sign in</b> (canto de cima) e escolha <b>Continue with Google</b>. Use a sua conta Google normal.", "Na tela aparece: “Sign in to OpenRouter” com o botão do Google."],
+    ["Crie a chave", "Já logado, vá em <b>Keys</b> (ou use o botão Abrir o site, que cai direto lá) e clique em <b>Create Key</b>. Dê qualquer nome, por exemplo <i>RPG</i>, e deixe o limite em branco.", "Não precisa colocar dinheiro: os modelos grátis funcionam sem créditos."],
+    ["Copie a chave", "A chave aparece <b>uma vez só</b>. Clique em <b>Copy</b>. Ela começa com <code>sk-or-v1-</code>.", "Se fechar sem copiar, é só criar outra."],
+    ["Cole no jogo", "Volte para esta aba, toque em <b>🔑 Ir colar a minha chave</b> e cole no campo. O jogo testa e salva sozinho.", "Pronto! Entrando na sua conta (☁), a chave fica salva e vale em qualquer aparelho."]],
+  gm: [
+    ["Abra o Google AI Studio", "Toque em <b>🌐 Abrir o site</b>. Ele abre a página de chaves do Gemini numa aba nova.", "Site: <code>aistudio.google.com/apikey</code> · grátis, sem cartão.", "https://aistudio.google.com/apikey"],
+    ["Entre com a conta Google", "Se pedir, entre com a sua conta Google e aceite os termos na primeira vez.", "Contas de menores de idade ou de escola podem não ter acesso."],
+    ["Crie a chave", "Clique em <b>Create API key</b> (Criar chave de API). Se perguntar o projeto, escolha o que aparecer ou crie um novo.", "A chave aparece numa janela."],
+    ["Copie a chave", "Clique em <b>Copy</b>. Ela começa com <code>AIza</code>.", "Guarde só para você: quem tiver a chave usa a sua cota."],
+    ["Cole no jogo", "Volte aqui, toque em <b>🔑 Ir colar a minha chave</b>, abra <b>Gemini (Google)</b> em “Adicione outras chaves grátis” e cole.", "Ter as duas (OpenRouter e Gemini) dá mais limite: quando uma acaba, o jogo passa para a outra."]],
+  pq: [
+    ["Por que o jogo pede uma chave?", "A IA que narra a história roda nos servidores de empresas como Google e OpenRouter. A chave é o seu “passe” grátis para usar essa IA: cada jogador usa a própria cota, e o jogo continua grátis para todo mundo.", "Leva cerca de 1 minuto e é feito uma vez só."],
+    ["É seguro?", "A chave fica salva no seu aparelho e, se você entrar na conta (☁), na sua conta do jogo. Ninguém vê a chave e o jogo só usa para narrar. Você pode apagar quando quiser.", "Nunca envie a sua chave para outras pessoas."],
+    ["E se a cota acabar?", "Cada chave tem um limite por dia. Coloque mais de uma (OpenRouter, Gemini, Groq…): quando uma acaba, o jogo passa sozinho para a próxima. No dia seguinte a cota volta.", "Também dá para rodar uma IA no seu computador em ⚙ → IA no meu computador."]]
+};
+const ajudaChave = (() => { let aba = "or", i = 0;
+  const desenhar = () => { const L = AJUDA_CHAVE[aba], [t, txt, tela, link] = L[i];
+    $("aj-passo").innerHTML = `<h3><span class="aj-n">${aba === "pq" ? "?" : i + 1}</span>${t}</h3><p>${txt}</p>${tela ? `<div class="aj-tela">💡 ${tela}</div>` : ""}${link ? `<div class="linha-botoes" style="margin-top:10px"><button type="button" id="aj-link">🌐 Abrir o site (nova aba)</button></div>` : ""}`;
+    if (link) $("aj-link").onclick = () => window.open(link, "_blank", "noopener");
+    $("aj-cont").textContent = `${i + 1} de ${L.length}`; $("aj-ant").disabled = i === 0; $("aj-prox").textContent = i === L.length - 1 ? (aba === "pq" ? "Ver o passo a passo ▶" : "Concluir ✓") : "Próximo ▶";
+    document.querySelectorAll(".aj-abas button").forEach(b => b.classList.toggle("sel", b.dataset.aj === aba)); };
+  document.querySelectorAll(".aj-abas button").forEach(b => b.onclick = () => { aba = b.dataset.aj; i = 0; desenhar(); });
+  $("aj-ant").onclick = () => { if (i > 0) { i--; desenhar(); } };
+  $("aj-prox").onclick = () => { const L = AJUDA_CHAVE[aba]; if (i < L.length - 1) { i++; desenhar(); } else if (aba === "pq") { aba = "or"; i = 0; desenhar(); } else { $("ajuda-chave").hidden = true; abrirGuiaChave(); } };
+  $("aj-guia").onclick = () => { $("ajuda-chave").hidden = true; abrirGuiaChave(); };
+  $("aj-fechar").onclick = () => { $("ajuda-chave").hidden = true; };
+  document.addEventListener("click", e => { if (e.target.closest("[data-ajuda-chave]")) { e.preventDefault(); e.stopPropagation(); aba = "or"; i = 0; desenhar(); $("ajuda-chave").hidden = false; } }, true);
+  return { abrir: (a = "or") => { aba = a; i = 0; desenhar(); $("ajuda-chave").hidden = false; } };
+})();
 function abrirGuiaChave() { campoChave($("cg-chave")); $("cg-status").textContent = ""; montarGuiasExtras(); $("cg-chave").value = ""; $("cg-auto").hidden = !/^https?:$/.test(location.protocol); $("chave-guia").hidden = false; $("chave-guia").scrollTop = 0; }
 async function testarChave(tipo, chave) {                // confirma com o próprio provedor antes de salvar
   try {
