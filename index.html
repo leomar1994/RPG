@@ -739,7 +739,6 @@
       <select id="cb-mapa" aria-label="Mapa do cenário"></select>
       <select id="cb-tam" aria-label="Tamanho do tabuleiro"><option value="14">Pequeno</option><option value="20" selected>Médio</option><option value="28">Grande</option></select>
       <label class="dica" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="cb-quad" checked> Quadrados</label>
-      <button type="button" id="cb-estilo" class="secundario" title="Personagens em desenho de corpo inteiro ou em retrato redondo">🎨 Estilo</button>
       <button type="button" id="cb-3d" class="secundario" hidden>🧊 Ver em 3D</button>
       <button type="button" id="cb-mapa-novo" class="secundario">🗺 Adicionar mapa</button>
       <button type="button" id="cb-excluir-mapa" class="secundario" hidden>🗑 Excluir este mapa</button>
@@ -1660,7 +1659,11 @@ function aplicarAvatarFicha(r) {
 const fotoBase = (o, avatar) => (o.base && RETRATOS_PJ.find(r => retratoChave(r) === o.base)?.img) || o.orig || avatar;
 const RETRATOS_PJ = (() => { try { return JSON.parse(document.getElementById("retratos-base").textContent) || []; } catch (e) { return []; } })();
 const retratosPara = (raca, classe, sub) => RETRATOS_PJ.filter(r => r.raca === raca).sort((a, b) => ((!!b.px && b.classe === classe) - (!!a.px && a.classe === classe)) || ((b.sub === (sub || "")) - (a.sub === (sub || ""))) || ((b.classe === classe) - (a.classe === classe)));
-const retratoExato = (raca, classe, sub) => RETRATOS_PJ.find(r => r.px && r.raca === raca && r.classe === classe) || RETRATOS_PJ.find(r => !r.px && r.raca === raca && r.classe === classe && (r.sub || "") === (sub || ""));   // px: retratos em pixel art valem para qualquer sub-raça
+const ROSTOS = new Set(/*ROSTO_INICIO*/["anao-barbaro", "anao-bardo", "anao-bruxo", "anao-clerigo", "anao-druida", "anao-feiticeiro", "anao-guerreiro", "anao-ladino", "anao-mago", "anao-monge", "anao-paladino", "anao-patrulheiro", "draconato-barbaro", "draconato-bardo", "draconato-bruxo", "draconato-clerigo", "draconato-druida", "draconato-feiticeiro", "draconato-guerreiro", "draconato-ladino", "draconato-mago", "draconato-monge", "draconato-paladino", "draconato-patrulheiro", "elfo-barbaro", "elfo-bardo", "elfo-bruxo", "elfo-clerigo", "elfo-druida", "elfo-feiticeiro", "elfo-guerreiro", "elfo-ladino", "elfo-mago", "elfo-monge", "elfo-paladino", "elfo-patrulheiro", "gnomo-barbaro", "gnomo-bardo", "gnomo-bruxo", "gnomo-clerigo", "gnomo-druida", "gnomo-feiticeiro", "gnomo-guerreiro", "gnomo-ladino", "gnomo-mago", "gnomo-monge", "gnomo-paladino", "gnomo-patrulheiro", "halfling-barbaro", "halfling-bardo", "halfling-bruxo", "halfling-clerigo", "halfling-druida", "halfling-feiticeiro", "halfling-guerreiro", "halfling-ladino", "halfling-mago", "halfling-monge", "halfling-paladino", "halfling-patrulheiro", "humano-barbaro", "humano-bardo", "humano-bruxo", "humano-clerigo", "humano-druida", "humano-feiticeiro", "humano-guerreiro", "humano-ladino", "humano-mago", "humano-monge", "humano-paladino", "humano-patrulheiro", "meio-elfo-barbaro", "meio-elfo-bardo", "meio-elfo-bruxo", "meio-elfo-clerigo", "meio-elfo-druida", "meio-elfo-feiticeiro", "meio-elfo-guerreiro", "meio-elfo-ladino", "meio-elfo-mago", "meio-elfo-monge", "meio-elfo-paladino", "meio-elfo-patrulheiro", "meio-orc-barbaro", "meio-orc-bardo", "meio-orc-bruxo", "meio-orc-clerigo", "meio-orc-druida", "meio-orc-feiticeiro", "meio-orc-guerreiro", "meio-orc-ladino", "meio-orc-mago", "meio-orc-monge", "meio-orc-paladino", "meio-orc-patrulheiro", "tiefling-barbaro", "tiefling-bardo", "tiefling-bruxo", "tiefling-clerigo", "tiefling-druida", "tiefling-feiticeiro", "tiefling-guerreiro", "tiefling-ladino", "tiefling-mago", "tiefling-monge", "tiefling-paladino", "tiefling-patrulheiro"]/*ROSTO_FIM*/);   // busto recortado de cada figura pintada (raça-classe)
+const retratoExato = (raca, classe, sub) => {                // retrato do personagem: o busto da figura pintada da raça e classe
+  const c = norm(classe || ""), k = norm(String(raca || "")).replace(/\s+/g, "-") + "-" + c, kk = ROSTOS.has(k) ? k : ROSTOS.has("humano-" + c) ? "humano-" + c : "";
+  return kk ? { raca, classe, sub: "", img: `assets/figuras/rosto/${kk}.webp`, rosto: true } : null;
+};
 const AV_OK = /^(data:image\/(jpeg|png|webp|svg\+xml)[;,]|assets\/[\w\/.-]+\.(jpe?g|png|webp)$)/;
 function completarFicha(f) {   // preenche campos que personagens antigos não tinham
   f.atributos = f.atributos || Object.fromEntries(ATR.map(k => [k, 10 + 2 * (f.modificadores?.[k] || 0)]));
@@ -1668,6 +1671,7 @@ function completarFicha(f) {   // preenche campos que personagens antigos não t
   f.avatarOpts = limparOpts(f.avatarOpts);
   if (!(typeof f.avatar === "string" && AV_OK.test(f.avatar) && f.avatar.length <= 90000)) { f.avatar = ""; f.avatarOpts.foto = false; }
   if (!f.avatar) f.avatar = avatarSvg(f.avatarOpts, f.classe);
+  f.avatarOpts.meu = false;                               // o editor de avatar saiu: todos usam o retrato da figura pintada
   if (!f.avatarOpts.meu) {                                // foto escolhida pelo jogador fica; senão, automático por raça, subraça, classe, antecedente e alinhamento
     const au = avatarAuto(f.raca, f.classe, f.subraca, f.antecedente, f.alinhamento, f.avatarOpts);
     f.avatar = avatarFinal(au, f.classe); f.avatarOpts = optsSalvar(au);
@@ -6371,7 +6375,7 @@ function renderFicha() {
   const salv = ATR.map(k => { const p = ficha.salvaguardas.includes(k); return `<div class="${p ? "prof" : ""}"><span>${p ? "● " : "○ "}${NOMES_ATRIBUTOS[k]}</span><span>${sinal(mod(k) + (p ? prof : 0))}</span></div>`; }).join("");
   const peri = Object.entries(ROTULOS_PERICIAS).map(([k, r]) => { const p = ficha.proficiencias.includes(k); return `<div class="${p ? "prof" : ""}"><span>${p ? "● " : "○ "}${r} <small>(${ABREV_ATRIBUTO[PERICIA_ATRIBUTO[k]]})</small></span><span>${sinal(per(k))}</span></div>`; }).join("");
   const aviso = edicao?.modo === "tal" ? TALENTO.topo(edicao) + TALENTO.lista(edicao) : edicao ? TALENTO.topo(edicao) + `<div class="fx-aviso"><b>Aumento de Atributo!</b> (ou troque por um talento) Distribua ${edicao.pontos} pontos (+2 em um atributo ou +1 em dois; máximo 20). Restam <b>${restantesEd()}</b>.${modDe(valorEd("constituicao")) > modDe(ficha.atributos.constituicao) ? ` Sua Vida Máxima sobe ${(modDe(valorEd("constituicao")) - modDe(ficha.atributos.constituicao)) * ficha.nivel}.` : ""}</div>` : "";
-  $("ficha-conteudo").innerHTML = `<div class="fx-topo"><button type="button" class="fx-av-bt" data-av="1" title="Editar foto do personagem"><img id="fx-av" class="av-med" src="${ficha.avatar}" alt="Avatar"><span>✏️ Editar</span></button><h2>${esc(ficha.nome)}</h2></div><div class="linha-botoes"><button type="button" class="secundario" data-fundo="abrir" title="O Gemini pinta uma cena da história do personagem para o fundo do chat">🎨 Fundo da história</button></div>
+  $("ficha-conteudo").innerHTML = `<div class="fx-topo"><img id="fx-av" class="av-med" src="${ficha.avatar}" alt="Avatar"><h2>${esc(ficha.nome)}</h2></div><div class="linha-botoes"><button type="button" class="secundario" data-fundo="abrir" title="O Gemini pinta uma cena da história do personagem para o fundo do chat">🎨 Fundo da história</button></div>
     <div class="fx-sub">${[ficha.raca && ficha.raca + (ficha.subraca ? " " + ficha.subraca : ""), `${ficha.classe} ${ficha.nivel}`, ficha.antecedente, ficha.alinhamento].filter(Boolean).map(esc).join(" · ")}</div>${aviso}
     <div class="fx-caixas">${caixa("CA", ca)}${caixa("Iniciativa", sinal(mod("destreza")))}${caixa("Deslocamento", R ? kgTxt(Math.max(0, R.desl + (TALENTO.mov() + RELIQ.mov()) * 1.5 - cargaEstado().pen)) + " m" + (cargaEstado().pen ? " ⚠" : "") : "—")}${caixa("Vida", ficha.vidaAtual + "/" + ficha.vidaMaxima)}${caixa("Dado de Vida", ficha.nivel + "d" + ficha.dadoVida)}${caixa("Proficiência", "+" + prof)}${caixa("Percepção passiva", 10 + per("percepcao"))}</div>
     <div><h3>Atributos</h3><div class="fx-attrs">${attrs}</div></div>
@@ -7169,7 +7173,7 @@ function imgToken(e) {
    ===================================================================== */
 const CHIBI = (() => {
   const cache = new Map(), pend = new Map(), urls = new Set(), LS = "rpg-estilo-luta";
-  const ligado = () => { try { return localStorage.getItem(LS) !== "retrato"; } catch { return true; } };
+  const ligado = () => true;                                 // sempre as figuras pintadas (o botão de estilo saiu)
   const alternar = () => { try { localStorage.setItem(LS, ligado() ? "retrato" : "desenho"); } catch {} };
   const tom = ARTE_MON.tom, CT = "#23160e";
   const S = (w = 3) => `stroke="${CT}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -7300,14 +7304,13 @@ const CHIBI = (() => {
   const blobs = new Map(); let estado = null, nMagia = 0;
   const blob = src => { if (!blobs.has(src)) blobs.set(src, fetch(src).then(r => r.blob()).catch(() => null)); return blobs.get(src); };
   async function acao(tipo) {                                // o jogador atacou ou lançou magia: toca a animação do início
-    const a = figRC(ficha), lista = a?.[tipo]; if (!lista?.length || !ligado() || ficha?.avatarOpts?.meu) return;
+    const a = figRC(ficha), lista = a?.[tipo]; if (!lista?.length) return;
     const src = lista[(tipo === "magia" ? nMagia++ : 0) % lista.length], b = await blob(src); if (!b) return;
     if (estado?.url) URL.revokeObjectURL(estado.url);
     const url = URL.createObjectURL(b); figs.add(url); estado = { url, ate: Date.now() + MS[tipo] };
     redesenhar(1); setTimeout(() => { if (estado?.url === url && Date.now() >= estado.ate) { estado = null; redesenhar(1); } }, MS[tipo] + 30);
   }
   function figJogador(f) {
-    if (f?.avatarOpts?.meu) return "";
     const a = figRC(f);
     if (a) {
       if (f === ficha && a.idle) { if (estado && Date.now() < estado.ate) return estado.url; figs.add(a.idle); [...(a.ataque || []), ...(a.magia || [])].forEach(blob); return a.idle; }
@@ -7318,7 +7321,7 @@ const CHIBI = (() => {
     return "";
   }
   const monstro = (nome, tipo) => figMonstro(nome) || monstroDesenho(nome, tipo);
-  const jogador = f => figJogador(f) || jogadorDesenho(f);
+  const jogador = f => figJogador(f);                        // toda raça-classe tem figura pintada
   const jogadorDesenho = f => { const [k, c] = planoJogador(f); return agora("j|" + norm([f?.nome, f?.classe, f?.raca, f?.subraca].join("|")), k, c); };
   return { ligado, alternar, monstro, jogador, svg, planoJogador, acao, eh: src => urls.has(src) || figs.has(src), cls: src => (urls.has(src) || figs.has(src)) ? " chibi" : "", limpar: () => cache.clear() };
 })();
@@ -8909,7 +8912,6 @@ function inimigosNaTela() {
 function listaImgCb() {
   const s = $("cb-img-quem"); if (!s) return;
   const vals = new Map(), eu = ficha && ((typeof cb !== "undefined" && cb && !cb.mesa && cb.ents) || (typeof mc !== "undefined" && mc && mcEu()));
-  if (eu) vals.set("__eu__", `🧍 ${ficha.nome || "Você"} (você)`);
   inimigosNaTela().filter(e => !e.img).forEach(e => { const v = e.arte || e.real || e.nome; if (v && !vals.has(v)) vals.set(v, mc && mcJog() && !cb ? e.rotulo || v : v); }); const nomes = [...vals.keys()], k = nomes.join("|");
   $("cb-img-bar").hidden = !nomes.length; if (s.dataset.k === k) return; s.dataset.k = k;
   s.replaceChildren(...nomes.map(n => new Option(vals.get(n), n)));
@@ -9435,7 +9437,6 @@ const COMBATE_AUTO = (() => {
   }
   return { verificar, achar, presentes, comAtacar, aliadosAgora, ehAliado, lerAliados, armar, aposTeste, jogada, DESATENTO, set cenaAntes(v) { cenaAntes = v || ""; }, set textoJog(v) { textoJog = v || ""; }, get furtivo() { return furtivo; }, get jogadorAtacou() { return jogadorAtacou; }, set jogadorAtacou(v) { jogadorAtacou = v; }, fim: () => { fim = Date.now(); } };
 })();
-$("cb-estilo").addEventListener("click", () => { CHIBI.alternar(); $("cb-estilo").textContent = CHIBI.ligado() ? "🎨 Estilo: desenho" : "🎨 Estilo: retrato"; try { if (cb?.mesa) renderMc(); else if (cb) renderCb(); } catch (e) {} });
 $("cb-comecar").addEventListener("click", async () => {
   if (!cb?.ativo || cb.comecou) return;
   cb.comecou = true; $("cb-comecar").hidden = true;
@@ -13578,7 +13579,7 @@ function cartaoPersonagem(reg) {
     if (i >= 0) { const g = saves[i].ficha; if (r.auto) { g.avatarOpts = { ...limparOpts(g.avatarOpts), meu: false }; completarFicha(g); } else { g.avatar = r.avatar; g.avatarOpts = { ...limparOpts(r.opts), meu: true }; } gravarSaves(saves); }
     mostrarLista();
   };
-  acoes.append(continuar, avBtn, excluir);
+  acoes.append(continuar, excluir);
   det.append(acoes);
   div.append(topo, det);
   return div;
