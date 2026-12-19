@@ -1981,7 +1981,9 @@ const LIMITE_XP_POR_NIVEL = [100, 200, 400, 500, 1100, 1400, 1700, 2100, 2400, 3
 
 // Teto de XP TOTAL do grupo por concessão = limite do nível x jogadores.
 // Saída narrativa no modo grupo cai para 10%. O XP é dividido entre os jogadores em executarConcessaoXp.
-const tetoXp = (tipo) => Math.round(LIMITE_XP_POR_NIVEL[ficha.nivel - 1] * GRUPO.jogadores
+// Ritmo: 60% do limite do D&D, para a evolução pedir mais combates (ajuste aqui para acelerar ou frear)
+const RITMO_XP = 0.6, RITMO_XP_SEM_LUTA = 0.5;            // XP de narrativa/enigma vale metade: o combate é a fonte principal
+const tetoXp = (tipo) => Math.round(LIMITE_XP_POR_NIVEL[ficha.nivel - 1] * RITMO_XP * GRUPO.jogadores
                                     * (tipo === "narrativa" && multiplicadorDificuldade() > 1 ? GRUPO.fracaoXpNarrativa : 1));
 
 const rotuloGrupo = () => GRUPO.modo === "solo" ? "Solo · dificuldade normal" : `Grupo de ${GRUPO.jogadores} · dificuldade ${multiplicadorDificuldade()}×`;
@@ -5685,6 +5687,7 @@ async function executarConcessaoXp({ quantidade, motivo, tipo_resolucao, app }) 
   const tipo = tipo_resolucao || "combate";
   if (tipo === "combate" && !app && Date.now() - XP_COMBATE_APP < 120000) return { tipo_resolucao: tipo, xp_concedido: 0, aviso: "O XP deste combate já foi concedido pelo aplicativo. Não conceda de novo." };
   if (tipo === "combate" && app) XP_COMBATE_APP = Date.now();
+  if (tipo === "narrativa" || tipo === "enigma") pedido = Math.round(pedido * RITMO_XP_SEM_LUTA);
   const mis = tipo === "missao" && ficha.missao ? ficha.missao : null;   // missão da taverna: vale a recompensa combinada
   if (mis) { try { ITEM_MISSAO.entregar(mis); } catch (e) {} pedido = mis.xp * GRUPO.jogadores; ficha.missao = null; try { ECO.darOuro(mis.ouro); } catch (e) {} addMsg(`📜 Missão concluída: ${mis.titulo}! Recompensa: ${mis.xp} XP${mis.oficina ? "" : " e " + po(mis.ouro)}.`, "sistema"); motivo = motivo || "concluir a missão"; try { MISSAO_GRUPO.aoConcluir(mis); } catch (e) {} try { if (mis.oficina) OFICINA.desbloquear(mis.oficina); } catch (e) {} }
   const teto = tetoXp(tipo);                                             // teto calculado ANTES de subir de nível
