@@ -14,6 +14,60 @@
   "Sábio": "Nos arquivos da academia, você achou um manuscrito queimado sobre um \"culto do trono de chamas\" que tentou abrir portões para outro mundo há trezentos anos — e falhou numa vila chamada Cinzarrão. Agora, os mesmos símbolos voltaram a aparecer lá. Um estudioso não perderia isso por nada.",
   "Soldado": "O capitão Dorvan, de Cinzarrão, serviu com você na guerra de fronteira. Ele não é homem de pedir ajuda. Por isso a carta dele, com a letra tremida e uma mancha de sangue, te fez pegar a estrada no mesmo dia: \"Perdi dois homens para gente de capuz. Preciso de alguém que saiba lutar.\""
  },
+ "sorteios": {
+  "patrulha_c2": [
+   {
+    "id": "p_carnical",
+    "min": 4,
+    "max": 6
+   },
+   {
+    "id": "p_sombras",
+    "min": 4,
+    "max": 6
+   },
+   {
+    "id": "p_caes",
+    "min": 4,
+    "max": 7
+   },
+   {
+    "id": "p_gargulas",
+    "min": 5,
+    "max": 8
+   },
+   {
+    "id": "p_mercenarios",
+    "min": 5,
+    "max": 8
+   },
+   {
+    "id": "p_mumia",
+    "min": 6,
+    "max": 9
+   },
+   {
+    "id": "p_lobisomem",
+    "min": 6,
+    "max": 9
+   },
+   {
+    "id": "p_assassino",
+    "min": 7,
+    "max": 9
+   },
+   {
+    "id": "p_aparicao",
+    "min": 8,
+    "max": 9
+   },
+   {
+    "id": "p_vampiro",
+    "min": 8,
+    "max": 9
+   }
+  ]
+ },
  "id": "portoes",
  "titulo": "Os Portões do Abismo",
  "capitulos": [
@@ -22,6 +76,13 @@
    "nv": [
     1,
     4
+   ]
+  },
+  {
+   "t": "Capítulo 2 — A Lua Sangrenta",
+   "nv": [
+    4,
+    9
    ]
   }
  ],
@@ -918,7 +979,8 @@
     "inimigos": [
      {
       "b": "Cultista do Caos",
-      "n": 1
+      "n": 1,
+      "nome": "Mestre Varek"
      },
      {
       "b": "Acólito",
@@ -936,7 +998,8 @@
     "inimigos": [
      {
       "b": "Cultista do Caos",
-      "n": 1
+      "n": 1,
+      "nome": "Mestre Varek"
      },
      {
       "b": "Acólito",
@@ -955,7 +1018,8 @@
     "inimigos": [
      {
       "b": "Cultista do Caos",
-      "n": 1
+      "n": 1,
+      "nome": "Mestre Varek"
      },
      {
       "b": "Acólito",
@@ -1874,7 +1938,8 @@
     "inimigos": [
      {
       "b": "Cultista do Caos",
-      "n": 1
+      "n": 1,
+      "nome": "Mestre Varek"
      },
      {
       "b": "Cão-de-brasa-do-pacto",
@@ -1900,7 +1965,8 @@
     "inimigos": [
      {
       "b": "Cultista do Caos",
-      "n": 1
+      "n": 1,
+      "nome": "Mestre Varek"
      },
      {
       "b": "Cão-de-brasa-do-pacto",
@@ -1972,7 +2038,1248 @@
    }
   },
   "fim1": {
-   "t": "O culto perdeu uma célula, mas não a guerra. A Alta Sacerdotisa Moravia prepara o Ritual da Lua Sangrenta, e o Rei Demônio, do seu trono de lava, sente cada porta que se fecha — e cada uma que ainda falta abrir.\n\n📜 Fim da parte gravada da campanha (o Capítulo 2, A Lua Sangrenta, está sendo escrito). Se você tiver uma chave de IA, o Mestre IA continua a história daqui, com tudo o que aconteceu até agora.",
+   "t": "O culto perdeu uma célula, mas não a guerra. A Alta Sacerdotisa Moravia prepara o Ritual da Lua Sangrenta numa cidade a leste, e o Rei Demônio, do seu trono de lava, sente cada porta que se fecha — e cada uma que ainda falta abrir.\n\nVocê junta as suas coisas, se despede de Cinzarrão e toma a estrada do leste.",
+   "o": [
+    {
+     "t": "Seguir para a cidade de Valrubra",
+     "ir": "c2_inicio"
+    }
+   ]
+  },
+  "c2_inicio": {
+   "t": "Valrubra é uma cidade de pedra vermelha, apertada entre um rio lento e as encostas onde se cultiva uva de sangue. Do alto da estrada você vê a catedral, a Torre do Relógio e, no centro da praça, um templo antigo de cúpula negra que ninguém usa há um século — o Templo da Lua.\n\nFaltam trinta noites para a Lua Sangrenta. Os cartazes nas paredes anunciam a festa. Mas o selo de bronze na sua bolsa, com a lua vermelha de Moravia, esquenta a cada passo que você dá para dentro dos muros.",
+   "o": [
+    {
+     "t": "Procurar a Irmã Tessaly, a quem o selo foi tirado",
+     "ir": "c2_tessaly"
+    },
+    {
+     "t": "Entrar na cidade e procurar uma estalagem",
+     "ir": "c2_hub"
+    }
+   ],
+   "local": {
+    "nome": "Valrubra",
+    "cat": "vila",
+    "desc": "Cidade de pedra vermelha onde a Lua Sangrenta vai subir."
+   }
+  },
+  "c2_tessaly": {
+   "t": "A Irmã Tessaly cuida de um hospital de pobres no Bairro Baixo. É uma mulher de cabelo raspado e mãos cheias de calos, que examina o selo de Moravia em silêncio.\n\n— Moravia foi noviça aqui, comigo — diz por fim. — Ela ouviu uma voz no fundo do poço da catedral, e a voz prometeu que nunca mais haveria fome. Desde então, o Bispo Albin anda estranho, os mortos do ossuário somem, e um pássaro enorme pousa na Torre do Relógio toda noite.\n\n— Se você veio deter o ritual, comece pela catedral. Mas não sozinho de cara: a cidade à noite está cheia de coisas que não deviam andar.",
+   "o": [
+    {
+     "t": "Agradecer e procurar uma estalagem",
+     "ir": "c2_hub"
+    }
+   ],
+   "xp": {
+    "q": 100,
+    "m": "ganhar a confiança da Irmã Tessaly",
+    "tipo": "narrativa"
+   },
+   "marca": "c2_tessaly"
+  },
+  "c2_hub": {
+   "t": "A estalagem do Cálice Rachado fica perto da praça. Daqui você vê a catedral, o rio e a Torre do Relógio. Pip, um menino de rua de olhos espertos, trabalha para você por duas moedas ao dia e traz os boatos: onde os mortos andaram ontem, quem sumiu, que portas o culto usa.\n\nA Lua Sangrenta se aproxima. Cada noite que passa, a cúpula negra do Templo da Lua fica um pouco mais vermelha.",
+   "o": [
+    {
+     "t": "Patrulhar os becos de Valrubra à noite",
+     "ir": "@patrulha_c2"
+    },
+    {
+     "t": "Investigar a Catedral de São Albin",
+     "nivel": 4,
+     "nao": "c2_bispo",
+     "ir": "b_inicio"
+    },
+    {
+     "t": "Ajudar a Irmã Tessaly com os doentes do Bairro Baixo",
+     "nivel": 5,
+     "se": "c2_bispo",
+     "nao": "c2_lobo",
+     "ir": "lo_inicio"
+    },
+    {
+     "t": "Descer ao Ossuário do Rio atrás da Necromante",
+     "nivel": 6,
+     "se": "c2_bispo",
+     "nao": "c2_necro",
+     "ir": "n_inicio"
+    },
+    {
+     "t": "Ir ao Baile de Máscaras do palácio",
+     "nivel": 6,
+     "se": "c2_necro",
+     "nao": "c2_mascaras",
+     "ir": "ma_inicio"
+    },
+    {
+     "t": "Subir a Torre do Relógio, onde o pássaro recolhe as almas",
+     "nivel": 7,
+     "se": "c2_necro",
+     "nao": "c2_abutre",
+     "ir": "a_inicio"
+    },
+    {
+     "t": "Invadir o Templo da Lua na noite do ritual",
+     "nivel": 8,
+     "se": "c2_abutre",
+     "ir": "t_inicio"
+    }
+   ],
+   "local": {
+    "nome": "Valrubra",
+    "cat": "vila"
+   }
+  },
+  "c2_volta": {
+   "t": "Você volta ao Cálice Rachado. Pip já espera na porta com os boatos da noite, e a dona da estalagem põe um prato quente na sua frente sem perguntar nada. Pela janela, a cúpula do Templo da Lua parece um pouco mais vermelha que ontem.",
+   "o": [
+    {
+     "t": "Ver o que fazer em seguida",
+     "ir": "c2_hub"
+    }
+   ],
+   "vida": 8,
+   "vidaMotivo": "noite de sono no Cálice Rachado"
+  },
+  "c2_fuga": {
+   "t": "Você escapa pelos telhados e volta ao Cálice Rachado, ferido e ofegante. Pip limpa o sangue do seu braço. — Amanhã a gente tenta de novo — diz ele, sério demais para a idade.",
+   "o": [
+    {
+     "t": "Ver o que fazer em seguida",
+     "ir": "c2_hub"
+    }
+   ]
+  },
+  "p_carnical": {
+   "t": "Pip te leva ao cemitério dos pobres, onde algo tem cavado as covas novas toda noite. Entre as cruzes tortas, três vultos curvados comem de joelhos.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Carniçal",
+      "n": 3
+     }
+    ],
+    "ambiente": "Três carniçais de pele cinzenta erguem a cabeça das covas abertas, com terra e sangue nos dentes.",
+    "vitoria": "p_carnical_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_carnical_fim": {
+   "t": "Os carniçais caem entre as cruzes. Um deles usava um anel com o selo da lua vermelha: até os comedores de mortos trabalham para Moravia.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 15
+  },
+  "p_sombras": {
+   "t": "No Beco dos Tintureiros as lanternas apagam sozinhas, uma por uma. Quando a última se apaga, as sombras na parede não acompanham mais os seus movimentos.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Sombra",
+      "n": 3
+     },
+     {
+      "b": "Espectro",
+      "n": 1
+     }
+    ],
+    "ambiente": "No beco escuro, três sombras se descolam das paredes e um vulto translúcido de olhos frios flutua sobre elas.",
+    "vitoria": "p_sombras_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_sombras_fim": {
+   "t": "A luz volta às lanternas. No chão, onde o espectro sumiu, há um nome riscado na pedra: o de um tintureiro que sumiu na semana passada.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 10
+  },
+  "p_caes": {
+   "t": "Perto do mercado de carne, os cães de rua fugiram todos. No lugar deles, uivos que estalam como lenha no fogo.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cão Infernal",
+      "n": 1
+     },
+     {
+      "b": "Cão-de-brasa-do-pacto",
+      "n": 2
+     }
+    ],
+    "ambiente": "Entre as barracas do mercado, um cão enorme de pelo em chamas lidera dois cães de brasa menores, soltando fumaça pelas narinas.",
+    "vitoria": "p_caes_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_caes_fim": {
+   "t": "Os cães do inferno viram cinza. Os açougueiros saem das casas, desconfiados, e um deles te dá uma bolsa de moedas pela ajuda.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 20
+  },
+  "p_gargulas": {
+   "t": "Pip jura que as estátuas do telhado do Banco dos Mercadores mudam de lugar toda noite. Hoje, uma delas está olhando para você.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Gárgula",
+      "n": 2
+     }
+    ],
+    "ambiente": "No telhado do banco, duas estátuas de pedra abrem as asas e saltam sobre você com garras de rocha.",
+    "vitoria": "p_gargulas_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_gargulas_fim": {
+   "t": "As gárgulas se partem nas telhas. Dentro de uma delas, oca, há uma bolsa de moedas e uma carta do culto marcando a data da Lua Sangrenta.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 25
+  },
+  "p_mercenarios": {
+   "t": "Homens armados com fitas vermelhas no braço estão cobrando 'proteção' dos padeiros do Bairro Baixo. Quem não paga, some.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Mercenário Cruel",
+      "n": 1
+     },
+     {
+      "b": "Acólito",
+      "n": 3
+     }
+    ],
+    "ambiente": "Na rua dos padeiros, um mercenário de armadura negra e três rapazes de fita vermelha no braço cercam você.",
+    "vitoria": "p_mercenarios_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_mercenarios_fim": {
+   "t": "O mercenário cai e os acólitos fogem. Os padeiros te enchem de pão quente e algumas moedas: a primeira noite em semanas sem medo.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 25
+  },
+  "p_mumia": {
+   "t": "Um comerciante trouxe um sarcófago do sul para vender no leilão. Desde ontem, ninguém que entrou no armazém saiu.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Múmia",
+      "n": 1
+     },
+     {
+      "b": "Esqueleto-acorrentado",
+      "n": 2
+     }
+    ],
+    "ambiente": "No armazém escuro, entre caixas de especiarias, uma figura enfaixada sai do sarcófago, seguida por dois esqueletos ainda presos às correntes.",
+    "vitoria": "p_mumia_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_mumia_fim": {
+   "t": "A múmia desaba em pó e faixas. O comerciante, escondido num barril, te paga o que tem para não contar a ninguém de onde veio o sarcófago.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 35
+  },
+  "p_lobisomem": {
+   "t": "Na beira do rio, pescadores encontraram três corpos rasgados. As pegadas começam humanas e terminam em garras.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Lobisomem",
+      "n": 1
+     },
+     {
+      "b": "Lobo",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na margem do rio, sob a lua quase vermelha, um homem se dobra e cresce até virar uma fera, enquanto dois lobos saem do mato atrás dele.",
+    "vitoria": "p_lobisomem_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_lobisomem_fim": {
+   "t": "O lobisomem volta a ser homem ao morrer: um barqueiro conhecido da cidade, com a marca do trono no peito. O culto está dando a maldição de presente.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 30
+  },
+  "p_assassino": {
+   "t": "Alguém deixou uma rosa negra na porta do seu quarto no Cálice Rachado. Pip diz que é o aviso dos Mascarados: hoje à noite, eles vêm.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Assassino Mascarado",
+      "n": 1
+     },
+     {
+      "b": "Mercenário Cruel",
+      "n": 1
+     }
+    ],
+    "ambiente": "No corredor da estalagem, um assassino de máscara negra sai das sombras com duas adagas curvas, e um mercenário bloqueia a escada.",
+    "vitoria": "p_assassino_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_assassino_fim": {
+   "t": "O assassino tinha um contrato no bolso, com o seu nome e o valor: alto. Moravia sabe quem você é, e te teme.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 40
+  },
+  "p_aparicao": {
+   "t": "O sino da capela do Bairro Alto tocou sozinho à meia-noite. Quem foi ver não voltou.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Aparição",
+      "n": 1
+     },
+     {
+      "b": "Sombra",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na capela gelada, uma aparição de olhos acesos flutua sobre o altar, e duas sombras escorrem pelas paredes como tinta.",
+    "vitoria": "p_aparicao_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_aparicao_fim": {
+   "t": "A aparição se desfaz num grito. O sino para. Os moradores do Bairro Alto deixam moedas e velas na porta da capela em sua honra.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 45
+  },
+  "p_vampiro": {
+   "t": "Moças do Bairro Alto aparecem pálidas pela manhã, com duas marcas no pescoço. Pip seguiu um nobre até uma casa fechada perto da praça.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Vampiro Cria",
+      "n": 1
+     },
+     {
+      "b": "Carniçal",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na casa fechada, um jovem nobre pálido de caninos longos sorri do alto da escada, e dois carniçais saem do porão.",
+    "vitoria": "p_vampiro_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_vampiro_fim": {
+   "t": "O vampiro vira pó ao primeiro raio de sol que entra pela janela quebrada. Na mesa, cartas de Moravia prometendo a ele 'a vida eterna depois da Lua'.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 45
+  },
+  "b_inicio": {
+   "t": "A Catedral de São Albin é a maior construção de Valrubra. Durante o dia, está fechada \"para reformas\". À noite, de dentro dela vem um canto de missa — mas as palavras estão ao contrário.\n\nUm sacristão velho, Teobaldo, varre a escadaria e não te olha nos olhos. — O bispo não recebe ninguém — diz. — Faz três semanas que ele não sai da nave.",
+   "o": [
+    {
+     "t": "Convencer Teobaldo a te deixar entrar (Persuasão CD 14)",
+     "ok": "b_teobaldo",
+     "falha": "b_porta"
+    },
+    {
+     "t": "Entrar pela janela do campanário à noite (Atletismo CD 14)",
+     "ok": "b_nave_escondido",
+     "falha": "b_porta"
+    },
+    {
+     "t": "Forçar a porta lateral",
+     "ir": "b_porta"
+    }
+   ],
+   "local": {
+    "nome": "Catedral de São Albin",
+    "cat": "masmorra",
+    "desc": "Catedral fechada onde a missa é rezada ao contrário."
+   }
+  },
+  "b_teobaldo": {
+   "t": "Teobaldo chora quando você fala da Irmã Tessaly. — O bispo morreu — sussurra. — Eu vi. A moça da coroa de osso abriu a garganta dele no altar, e na noite seguinte ele levantou e continuou a missa. Os que vêm rezar descem para as criptas e não sobem mais.\n\nEle te dá a chave da cripta.",
+   "o": [
+    {
+     "t": "Descer às criptas pela escada da sacristia",
+     "ir": "b_cripta"
+    }
+   ],
+   "marca": "b_chave",
+   "xp": {
+    "q": 150,
+    "m": "descobrir o segredo da catedral",
+    "tipo": "narrativa"
+   },
+   "item": {
+    "nome": "Chave da cripta de São Albin",
+    "q": 1,
+    "desc": "Abre as criptas da catedral.",
+    "peso": 0.1
+   }
+  },
+  "b_porta": {
+   "t": "A porta lateral cede com um estalo alto demais. Na nave escura, os bancos estão vazios, e no altar uma figura de mitra reza de costas. Ela não se vira. Mas, do teto, escorre uma sombra que vem direto para você, e da escada das criptas sobem correntes arrastando.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Esqueleto-acorrentado",
+      "n": 2
+     },
+     {
+      "b": "Sombra",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na nave escura da catedral, dois esqueletos ainda presos a correntes sobem da cripta, e uma sombra escorre do teto como tinta.",
+    "vitoria": "b_cripta",
+    "fuga": "c2_fuga"
+   }
+  },
+  "b_nave_escondido": {
+   "t": "Do alto do campanário você vê a nave inteira. O Bispo Albin, de mitra e vestes manchadas de sangue seco, reza ao contrário diante de bancos vazios. A pele do rosto dele foi arrancada; ainda assim, ele sorri. Atrás do altar, uma escada desce para as criptas, de onde vêm gemidos.",
+   "o": [
+    {
+     "t": "Descer pelas cordas do sino até as criptas, sem ser visto (Furtividade CD 14)",
+     "ok": "b_cripta",
+     "falha": "b_porta"
+    },
+    {
+     "t": "Saltar direto sobre o bispo",
+     "ir": "b_chefe_surpresa"
+    }
+   ]
+  },
+  "b_cripta": {
+   "t": "As criptas de São Albin estão cheias. Dezenas de fiéis sentados em fileiras, de olhos vazios, com a marca do trono no pulso, ouvindo a missa invertida que desce pelas escadas. Não estão mortos — ainda. Num canto, uma pilha de corpos que não resistiram.\n\nNo fundo, uma passagem leva de volta ao altar, por trás.",
+   "o": [
+    {
+     "t": "Acordar os fiéis com uma oração verdadeira (Religião CD 15)",
+     "ok": "b_fieis",
+     "falha": "b_cripta_luta"
+    },
+    {
+     "t": "Subir pela passagem e atacar o bispo por trás",
+     "ir": "b_chefe_surpresa"
+    },
+    {
+     "t": "Subir pela escada principal e encarar o bispo",
+     "ir": "b_chefe"
+    }
+   ]
+  },
+  "b_cripta_luta": {
+   "t": "A sua oração sai errada, e a missa invertida responde. Os corpos da pilha se levantam.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Zumbi",
+      "n": 3
+     },
+     {
+      "b": "Sombra",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na cripta, três mortos da pilha de corpos se levantam com a marca do trono no pulso, e uma sombra apaga as velas uma a uma.",
+    "vitoria": "b_cripta_limpa",
+    "fuga": "c2_fuga"
+   }
+  },
+  "b_cripta_limpa": {
+   "t": "Os mortos caem de novo, desta vez para sempre. Os fiéis vivos continuam sentados, ouvindo. O canto lá em cima acelera: o bispo sabe que você está aqui.",
+   "o": [
+    {
+     "t": "Subir e encarar o bispo",
+     "ir": "b_chefe"
+    }
+   ]
+  },
+  "b_fieis": {
+   "t": "Você reza a oração de São Albin, a de verdade, e uma a uma as cabeças dos fiéis se erguem. Eles piscam, confusos, e começam a chorar. — Fujam pela sacristia — você manda. Lá em cima, a missa invertida vira um grito de raiva.",
+   "o": [
+    {
+     "t": "Subir e encarar o bispo",
+     "ir": "b_chefe_surpresa"
+    }
+   ],
+   "xp": {
+    "q": 300,
+    "m": "libertar os fiéis da cripta",
+    "tipo": "narrativa"
+   },
+   "marca": "b_fieis"
+  },
+  "b_chefe": {
+   "t": "O Bispo Albin se vira devagar. Sem a pele do rosto, os dentes parecem sorrir o tempo todo. Ele abre o livro de missa, e as páginas estão escritas com sangue.\n\n— Dominus vobiscum — diz ele, ao contrário. E os mortos da catedral respondem.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Bispo-esfolado",
+      "n": 1,
+      "nome": "Bispo Albin, o Esfolado"
+     },
+     {
+      "b": "Esqueleto-acorrentado",
+      "n": 2
+     },
+     {
+      "b": "Sombra",
+      "n": 1
+     }
+    ],
+    "ambiente": "No altar da catedral, um bispo sem a pele do rosto ergue um livro escrito com sangue. Dois esqueletos acorrentados se levantam dos túmulos do chão, e uma sombra cai do vitral.",
+    "vitoria": "b_vitoria",
+    "fuga": "c2_fuga"
+   }
+  },
+  "b_chefe_surpresa": {
+   "t": "Você chega ao altar antes que ele termine a frase.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Bispo-esfolado",
+      "n": 1,
+      "nome": "Bispo Albin, o Esfolado"
+     },
+     {
+      "b": "Esqueleto-acorrentado",
+      "n": 2
+     }
+    ],
+    "ambiente": "No altar da catedral, o bispo esfolado ainda está de costas, rezando ao contrário, e os esqueletos acorrentados mal começaram a se erguer.",
+    "vitoria": "b_vitoria",
+    "fuga": "c2_fuga",
+    "surpresa": true
+   }
+  },
+  "b_vitoria": {
+   "t": "O Bispo Albin cai sobre o altar, e o livro de sangue se fecha sozinho. Pela primeira vez em três semanas, a catedral fica em silêncio. Teobaldo aparece na porta com uma vela, e chora.\n\nDentro do livro, entre as páginas de sangue, há um mapa do Ossuário do Rio, onde a cidade guarda os ossos dos antigos, e uma frase de Moravia: \"Varra está preparando o exército. Na Lua Sangrenta, os mortos da cidade vão abrir a porta para nós.\"",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "xp": {
+    "q": 900,
+    "m": "libertar a Catedral de São Albin",
+    "tipo": "missao"
+   },
+   "marca": "c2_bispo",
+   "ouro": 60,
+   "item": {
+    "nome": "Livro de sangue do bispo",
+    "q": 1,
+    "desc": "Mapa do Ossuário do Rio e um recado de Moravia.",
+    "peso": 1
+   }
+  },
+  "lo_inicio": {
+   "t": "No hospital da Irmã Tessaly, os leitos estão cheios de homens com mordidas que não fecham. Todos têm febre, e todos uivam dormindo. — É a maldição do lobo — diz ela. — Alguém está espalhando de propósito. Todos foram mordidos no mesmo lugar: a Destilaria Velha, perto do rio.",
+   "o": [
+    {
+     "t": "Ir à Destilaria Velha à noite",
+     "ir": "lo_destilaria"
+    },
+    {
+     "t": "Examinar as mordidas antes (Medicina CD 15)",
+     "ok": "lo_pista",
+     "falha": "lo_destilaria"
+    }
+   ],
+   "local": {
+    "nome": "Bairro Baixo",
+    "cat": "vila",
+    "desc": "Bairro pobre de Valrubra, com o hospital da Irmã Tessaly."
+   }
+  },
+  "lo_pista": {
+   "t": "As mordidas têm resto de um unguento de acônito queimado — o mesmo que os curandeiros usam para chamar a lua, não para afastá-la. Alguém está untando os lobos antes de soltá-los. E só uma loja da cidade vende acônito: a botica do mestre Varrin, que fica… dentro da Destilaria Velha.",
+   "o": [
+    {
+     "t": "Ir à Destilaria Velha à noite",
+     "ir": "lo_destilaria"
+    }
+   ],
+   "xp": {
+    "q": 200,
+    "m": "descobrir o unguento nas mordidas",
+    "tipo": "narrativa"
+   }
+  },
+  "lo_destilaria": {
+   "t": "A Destilaria Velha cheira a álcool azedo e a cachorro molhado. Em jaulas enferrujadas, homens acorrentados uivam. No meio do salão, o boticário Varrin mexe um caldeirão de unguento, e quando te vê, sorri e tira a camisa. A pele dele já está se rasgando.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Lobisomem",
+      "n": 1,
+      "nome": "Varrin, o Boticário"
+     },
+     {
+      "b": "Lobo",
+      "n": 2
+     }
+    ],
+    "ambiente": "No salão da destilaria, entre jaulas e tonéis, um boticário se dobra e vira lobisomem, e dois lobos de olhos vermelhos escapam das jaulas abertas.",
+    "vitoria": "lo_vitoria",
+    "fuga": "c2_fuga"
+   }
+  },
+  "lo_vitoria": {
+   "t": "Varrin volta à forma humana ao morrer. No caldeirão você acha a receita do unguento e, ao lado, a cura: a mesma mistura, sem o acônito queimado. A Irmã Tessaly passa a noite preparando o remédio, e de manhã os doentes dormem sem uivar.\n\n— Você salvou o Bairro Baixo — diz ela. — E me deu tempo. Isso é mais do que qualquer um fez por nós.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "xp": {
+    "q": 900,
+    "m": "curar o Bairro Baixo da maldição do lobo",
+    "tipo": "missao"
+   },
+   "marca": "c2_lobo",
+   "ouro": 40,
+   "item": {
+    "nome": "Poção de cura maior",
+    "q": 2,
+    "desc": "Presente da Irmã Tessaly.",
+    "peso": 0.25
+   }
+  },
+  "n_inicio": {
+   "t": "O Ossuário do Rio fica sob a ponte velha: um labirinto de túneis com paredes de crânios empilhados. Pela fresta da grade, você ouve o que parece um exército marchando lá embaixo — passos secos de ossos, centenas deles.\n\nPip, pálido, aperta o seu braço. — A Necromante Varra. Dizem que ela era a guardiã do ossuário. Agora os ossos obedecem a ela.",
+   "o": [
+    {
+     "t": "Seguir o mapa do livro de sangue pelos túneis (Sobrevivência CD 15)",
+     "ok": "n_atalho",
+     "falha": "n_tunel"
+    },
+    {
+     "t": "Descer direto pela grade da ponte",
+     "ir": "n_tunel"
+    }
+   ],
+   "local": {
+    "nome": "Ossuário do Rio",
+    "cat": "masmorra",
+    "desc": "Labirinto de túneis de crânios sob a ponte velha."
+   }
+  },
+  "n_tunel": {
+   "t": "O túnel principal é uma rua de ossos. Esqueletos montados como soldados guardam cada cruzamento, e uma criatura feita de dezenas de crânios presos uns aos outros canta um hino grave no caminho.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Porta-estandarte-ossudo",
+      "n": 1
+     },
+     {
+      "b": "Esqueleto",
+      "n": 3
+     }
+    ],
+    "ambiente": "No túnel de crânios, um esqueleto alto carrega um estandarte rasgado de uma casa nobre extinta, seguido por três esqueletos em formação.",
+    "vitoria": "n_salao",
+    "fuga": "c2_fuga"
+   }
+  },
+  "n_atalho": {
+   "t": "O mapa leva por um túnel de serviço estreito, por onde os coveiros antigos desciam os ossos. Você passa por cima do exército, por uma galeria, e vê lá embaixo: centenas de esqueletos em fileiras, parados, esperando uma ordem. No fundo, uma luz verde.",
+   "o": [
+    {
+     "t": "Descer até a luz verde, atrás do exército (Furtividade CD 15)",
+     "ok": "n_chefe_surpresa",
+     "falha": "n_salao"
+    }
+   ],
+   "xp": {
+    "q": 300,
+    "m": "achar o atalho do ossuário",
+    "tipo": "narrativa"
+   }
+  },
+  "n_salao": {
+   "t": "No salão central do ossuário, a Necromante Varra trabalha numa mesa de pedra, costurando ossos com fios de luz verde. Ela é magra como um galho seco, de cabelos negros e manto coberto de pequenos crânios, e fala sem levantar os olhos:\n\n— A sacerdotisa disse que você viria. Disse também que eu podia ficar com os seus ossos.\n\nEspíritos verdes giram ao redor dela como abelhas.",
+   "o": [
+    {
+     "t": "Atacar o necromante",
+     "ir": "n_chefe"
+    },
+    {
+     "t": "Quebrar a mesa de costura primeiro (Atletismo CD 15)",
+     "ok": "n_chefe_surpresa",
+     "falha": "n_chefe"
+    }
+   ]
+  },
+  "n_chefe": {
+   "t": "Varra levanta o cajado de crânio, e os ossos do salão se levantam com ela.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Necromante Herege",
+      "n": 1,
+      "nome": "Varra, a Necromante"
+     },
+     {
+      "b": "Esqueleto",
+      "n": 2
+     },
+     {
+      "b": "Carniçal",
+      "n": 1
+     }
+    ],
+    "ambiente": "No salão de crânios do ossuário, uma necromante de manto negro ergue um cajado de caveira, cercado de espíritos verdes; dois esqueletos e um carniçal se levantam da mesa de costura.",
+    "vitoria": "n_vitoria",
+    "fuga": "c2_fuga"
+   }
+  },
+  "n_chefe_surpresa": {
+   "t": "Você cai sobre Varra antes que ela termine o encantamento.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Necromante Herege",
+      "n": 1,
+      "nome": "Varra, a Necromante"
+     },
+     {
+      "b": "Esqueleto",
+      "n": 2
+     }
+    ],
+    "ambiente": "No salão de crânios, a necromante é pega de surpresa debruçada sobre a mesa de costura, e os esqueletos ainda estão parados em fila.",
+    "vitoria": "n_vitoria",
+    "fuga": "c2_fuga",
+    "surpresa": true
+   }
+  },
+  "n_vitoria": {
+   "t": "Varra cai, e com ela o exército inteiro do ossuário desaba de uma vez, como um castelo de cartas de ossos. O barulho ecoa pelos túneis por um minuto inteiro.\n\nNa mesa de costura, você acha o grimório dela, aberto numa página marcada: \"As almas dos mortos da cidade são recolhidas pelo pássaro da Torre do Relógio e levadas ao Templo da Lua. Sem almas, o portal não abre.\" E uma última anotação: \"Moravia mente. O demônio do Templo não quer servir a ela.\"",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "xp": {
+    "q": 1200,
+    "m": "derrotar a Necromante Varra",
+    "tipo": "missao"
+   },
+   "marca": "c2_necro",
+   "ouro": 80,
+   "item": {
+    "nome": "Grimório de Varra",
+    "q": 1,
+    "desc": "Fala do pássaro da Torre do Relógio e do demônio do Templo.",
+    "peso": 1.5
+   }
+  },
+  "ma_inicio": {
+   "t": "O governador de Valrubra dá um baile de máscaras no palácio todas as noites antes da Lua Sangrenta. Pip descobriu que metade dos convidados usa máscaras com uma lua vermelha por dentro — e que o governador assinou a ordem de fechar a praça na noite do ritual.\n\nUm convite custa caro. Mas um convite roubado custa só coragem.",
+   "o": [
+    {
+     "t": "Entrar no baile como convidado (Enganação CD 15)",
+     "ok": "ma_baile",
+     "falha": "ma_luta"
+    },
+    {
+     "t": "Entrar pelos jardins e espiar o governador (Furtividade CD 15)",
+     "ok": "ma_espia",
+     "falha": "ma_luta"
+    }
+   ],
+   "local": {
+    "nome": "Palácio do Governador",
+    "cat": "outro",
+    "desc": "Palácio onde acontece o Baile de Máscaras."
+   }
+  },
+  "ma_baile": {
+   "t": "Música, vinho, máscaras douradas. Você dança com uma condessa que fala demais: o governador recebeu de Moravia a promessa de \"nunca envelhecer\". E o chefe da guarda pessoal dele é um assassino conhecido, o Mascarado de Prata, que está te observando do alto da escada desde que você entrou.",
+   "o": [
+    {
+     "t": "Seguir o governador até o escritório",
+     "ir": "ma_escritorio"
+    },
+    {
+     "t": "Encarar o Mascarado de Prata",
+     "ir": "ma_luta"
+    }
+   ]
+  },
+  "ma_espia": {
+   "t": "Do jardim, pela janela do escritório, você vê o governador assinar um papel diante de um homem de máscara prateada. — Na noite da Lua, a guarda fecha a praça e ninguém entra no templo — diz o governador. — E se aquele aventureiro aparecer? — pergunta o mascarado. — Mate-o.",
+   "o": [
+    {
+     "t": "Entrar pelo escritório e pegar a ordem assinada",
+     "ir": "ma_escritorio"
+    }
+   ],
+   "xp": {
+    "q": 300,
+    "m": "espiar o governador",
+    "tipo": "narrativa"
+   }
+  },
+  "ma_escritorio": {
+   "t": "No escritório, você acha a ordem assinada pelo governador: a praça fechada, a guarda de costas para o templo. Com ela, a Irmã Tessaly pode chamar o povo e os padres para cercar o templo na noite do ritual.\n\nA porta se abre atrás de você. — Eu disse que ele viria — diz o Mascarado de Prata, com duas adagas na mão.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Assassino Mascarado",
+      "n": 1,
+      "nome": "O Mascarado de Prata"
+     },
+     {
+      "b": "Mercenário Cruel",
+      "n": 2
+     }
+    ],
+    "ambiente": "No escritório do governador, entre estantes e um lustre de cristal, um assassino de máscara prateada avança com duas adagas, e dois guardas mercenários bloqueiam a porta.",
+    "vitoria": "ma_vitoria",
+    "fuga": "c2_fuga"
+   }
+  },
+  "ma_luta": {
+   "t": "— Um penetra — diz uma voz atrás de uma máscara prateada. A música para. Guardas cercam você no meio do salão.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Assassino Mascarado",
+      "n": 1,
+      "nome": "O Mascarado de Prata"
+     },
+     {
+      "b": "Mercenário Cruel",
+      "n": 2
+     }
+    ],
+    "ambiente": "No salão de baile, entre convidados que fogem gritando, um assassino de máscara prateada e dois guardas mercenários cercam você.",
+    "vitoria": "ma_vitoria",
+    "fuga": "c2_fuga"
+   }
+  },
+  "ma_vitoria": {
+   "t": "O Mascarado de Prata cai sobre o tapete. O governador foge pelos fundos e some da cidade antes do amanhecer. Com a ordem dele em mãos, a Irmã Tessaly e os padres da cidade prometem: na noite da Lua Sangrenta, o povo vai cercar o templo e impedir que mais gente seja levada para dentro.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "xp": {
+    "q": 1200,
+    "m": "desmascarar o governador de Valrubra",
+    "tipo": "missao"
+   },
+   "marca": [
+    "c2_mascaras",
+    "povo"
+   ],
+   "ouro": 120
+  },
+  "a_inicio": {
+   "t": "A Torre do Relógio de Valrubra tem quatrocentos degraus. Toda noite, à meia-noite, um pássaro do tamanho de uma carroça pousa no topo, com uma gaiola de costelas no peito cheia de luzes que gritam: as almas dos mortos da cidade, recolhidas para o ritual.\n\nO relógio parou há um mês, às onze e cinquenta e nove.",
+   "o": [
+    {
+     "t": "Subir os quatrocentos degraus antes da meia-noite (Atletismo CD 15)",
+     "ok": "a_topo",
+     "falha": "a_escada"
+    },
+    {
+     "t": "Subir por fora, pelas engrenagens do relógio (Acrobacia CD 16)",
+     "ok": "a_topo_surpresa",
+     "falha": "a_escada"
+    }
+   ],
+   "local": {
+    "nome": "Torre do Relógio",
+    "cat": "outro",
+    "desc": "Torre onde o pássaro do culto recolhe as almas."
+   }
+  },
+  "a_escada": {
+   "t": "A escada não acaba nunca, e na metade dela as gárgulas do beiral desceram para esperar você.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Gárgula",
+      "n": 3
+     }
+    ],
+    "ambiente": "Na escada em espiral da Torre do Relógio, três gárgulas de pedra entram pelas janelas estreitas, batendo as asas.",
+    "vitoria": "a_topo",
+    "fuga": "c2_fuga"
+   }
+  },
+  "a_topo": {
+   "t": "No topo da torre, entre as engrenagens paradas, o pássaro pousa. É feito de penas de cinza e tem olhos de brasa. Na gaiola de costelas do peito dele, dezenas de almas batem contra as grades — e uma delas tem o rosto do Bispo Albin.\n\nO relógio dá um estalo. Onze e cinquenta e nove. O pássaro te vê e abre o bico.",
+   "o": [
+    {
+     "t": "Atacar o pássaro de almas",
+     "ir": "a_chefe"
+    },
+    {
+     "t": "Dar corda no relógio para ele bater a meia-noite e assustá-lo (Inteligência CD 15)",
+     "ok": "a_chefe_surpresa",
+     "falha": "a_chefe"
+    }
+   ]
+  },
+  "a_topo_surpresa": {
+   "t": "Você sobe pelas engrenagens como uma aranha e chega ao topo antes do pássaro. Quando ele pousa, você já está esperando.",
+   "o": [
+    {
+     "t": "Atacar o pássaro de almas de surpresa",
+     "ir": "a_chefe_surpresa"
+    }
+   ],
+   "xp": {
+    "q": 300,
+    "m": "escalar a Torre do Relógio por fora",
+    "tipo": "narrativa"
+   }
+  },
+  "a_chefe": {
+   "t": "O Abutre de Almas grita, e o grito tem a voz de todos os mortos que carrega.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Abutre-de-almas",
+      "n": 1,
+      "nome": "O Abutre de Almas"
+     },
+     {
+      "b": "Fiscal-do-abismo",
+      "n": 1
+     }
+    ],
+    "ambiente": "No topo da Torre do Relógio, entre engrenagens paradas, um pássaro enorme de penas de cinza abre as asas, com uma gaiola de costelas cheia de almas no peito; um demônio miúdo de óculos anota tudo num pergaminho.",
+    "vitoria": "a_vitoria",
+    "fuga": "c2_fuga"
+   }
+  },
+  "a_chefe_surpresa": {
+   "t": "O relógio bate a meia-noite com um estrondo que sacode a torre, e o pássaro perde o equilíbrio.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Abutre-de-almas",
+      "n": 1,
+      "nome": "O Abutre de Almas"
+     },
+     {
+      "b": "Fiscal-do-abismo",
+      "n": 1
+     }
+    ],
+    "ambiente": "No topo da torre, o pássaro de almas cambaleia com o estrondo do sino, e o demônio miúdo de óculos derruba o pergaminho.",
+    "vitoria": "a_vitoria",
+    "fuga": "c2_fuga",
+    "surpresa": true
+   }
+  },
+  "a_vitoria": {
+   "t": "O Abutre de Almas cai da torre e se desfaz em cinza antes de tocar a praça. A gaiola de costelas se abre, e as almas sobem para o céu como faíscas — a do Bispo Albin por último, devagar, como quem agradece.\n\nSem as almas, o portal do Templo da Lua não vai abrir inteiro. Mas no pergaminho do demônio miúdo você lê a última linha, escrita às pressas: \"Se faltarem almas, a Senhora usará a própria vida. E a dos portadores.\"\n\nA Lua Sangrenta é amanhã.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado e se preparar",
+     "ir": "c2_volta"
+    }
+   ],
+   "xp": {
+    "q": 1500,
+    "m": "derrubar o Abutre de Almas",
+    "tipo": "missao"
+   },
+   "marca": "c2_abutre",
+   "ouro": 100
+  },
+  "t_inicio": {
+   "t": "A noite da Lua Sangrenta chega. A lua nasce vermelha como uma ferida, e a cúpula do Templo da Lua brilha por dentro. Na praça, a guarda do governador desapareceu — e no lugar dela, os fiéis do culto formam um cordão de mãos dadas, cantando.",
+   "o": [
+    {
+     "t": "Chamar o povo que a Irmã Tessaly reuniu para abrir caminho",
+     "se": "povo",
+     "ir": "t_povo"
+    },
+    {
+     "t": "Entrar pelos telhados até a cúpula (Furtividade CD 16)",
+     "ok": "t_cupula",
+     "falha": "t_entrada"
+    },
+    {
+     "t": "Atravessar o cordão de fiéis à força",
+     "ir": "t_entrada"
+    }
+   ],
+   "local": {
+    "nome": "Templo da Lua",
+    "cat": "masmorra",
+    "desc": "Templo de cúpula negra no centro de Valrubra."
+   }
+  },
+  "t_povo": {
+   "t": "A Irmã Tessaly aparece na praça com o Bairro Baixo inteiro atrás dela, padres, padeiros, pescadores, com tochas e panelas. O cordão do culto se desfaz diante de tanta gente. — Vá! — grita ela. — A gente segura a praça!",
+   "o": [
+    {
+     "t": "Entrar no templo",
+     "ir": "t_circulos"
+    }
+   ],
+   "xp": {
+    "q": 400,
+    "m": "unir o povo de Valrubra",
+    "tipo": "narrativa"
+   }
+  },
+  "t_entrada": {
+   "t": "Os guardiões da porta do templo não são fiéis: são cães do inferno e gárgulas, presos por correntes de ferro vermelho.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cão Infernal",
+      "n": 2
+     },
+     {
+      "b": "Gárgula",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na escadaria do Templo da Lua, sob a lua vermelha, dois cães de pelo em chamas e uma gárgula rompem as correntes e avançam.",
+    "vitoria": "t_circulos",
+    "fuga": "c2_fuga"
+   }
+  },
+  "t_cupula": {
+   "t": "Pelos telhados você chega à cúpula e desce por uma fresta. Lá dentro, o salão é um poço de luz vermelha com três círculos de símbolos no chão, um dentro do outro. No centro, Moravia.",
+   "o": [
+    {
+     "t": "Descer até os círculos sem ser visto",
+     "ir": "t_circulos"
+    }
+   ],
+   "xp": {
+    "q": 400,
+    "m": "entrar pelo telhado do templo",
+    "tipo": "narrativa"
+   }
+  },
+  "t_circulos": {
+   "t": "O chão do templo tem três círculos de símbolos brilhando, um dentro do outro: o de fora é de sangue, o do meio é de ossos, o de dentro é de fogo. No centro, sobre um altar, estão Mira, Bryn, Elsa e outros portadores, desacordados, com a marca do trono acesa no pulso.\n\nA Alta Sacerdotisa Moravia ergue os braços. Ela tem uma coroa de osso cravada na testa, a pele pálida como cera, um vestido vermelho e preto e uma esfera de sangue flutuando sobre a mão.\n\n— Você veio assistir, {nome}? Que bom. Toda porta precisa de uma testemunha.",
+   "o": [
+    {
+     "t": "Apagar o círculo de sangue com água benta da catedral (Religião CD 16)",
+     "ok": "t_circulo2",
+     "falha": "t_chefe"
+    },
+    {
+     "t": "Atacar Moravia imediatamente",
+     "ir": "t_chefe"
+    }
+   ]
+  },
+  "t_circulo2": {
+   "t": "O círculo de sangue se apaga com um chiado. Moravia grita, e o segundo círculo, de ossos, começa a tremer.",
+   "o": [
+    {
+     "t": "Quebrar o círculo de ossos com o grimório de Varra (Arcanismo CD 16)",
+     "ok": "t_circulo3",
+     "falha": "t_chefe"
+    },
+    {
+     "t": "Atacar Moravia agora que ela está enfraquecida",
+     "ir": "t_chefe_fraca"
+    }
+   ],
+   "xp": {
+    "q": 300,
+    "m": "apagar o círculo de sangue",
+    "tipo": "enigma"
+   }
+  },
+  "t_circulo3": {
+   "t": "Os ossos do segundo círculo se desmancham em pó. Só resta o círculo de fogo — e, dentro dele, algo que está nascendo: uma forma enorme e escura, de olhos amarelos, que observa tudo sem se mexer.\n\nUma voz soa na sua cabeça, calma, cansada: \"Ela me chama de servo. Eu não sirvo a ninguém. Apague o último círculo e eu volto para casa — e a dívida fica comigo, não com você.\"",
+   "o": [
+    {
+     "t": "Confiar no demônio e apagar o círculo de fogo (Resistência de Sabedoria CD 16)",
+     "ok": "t_demonio",
+     "falha": "t_chefe_fraca"
+    },
+    {
+     "t": "Ignorar a voz e atacar Moravia",
+     "ir": "t_chefe_fraca"
+    }
+   ],
+   "xp": {
+    "q": 300,
+    "m": "quebrar o círculo de ossos",
+    "tipo": "enigma"
+   }
+  },
+  "t_demonio": {
+   "t": "Você atravessa o fogo sem se queimar e apaga o último círculo com as mãos. A forma escura se curva — quase uma reverência — e some no chão, deixando um cheiro de enxofre e uma última frase: \"Eu lembro de quem abre portas e de quem as fecha. O Portal do Abismo não vai ser tão fácil.\"\n\nMoravia, sem o ritual, cai de joelhos. Mas a esfera de sangue na mão dela ainda brilha, e ela se levanta, furiosa.",
+   "o": [
+    {
+     "t": "Enfrentar Moravia",
+     "ir": "t_chefe_fraca"
+    }
+   ],
+   "xp": {
+    "q": 500,
+    "m": "libertar o demônio do Templo",
+    "tipo": "enigma"
+   },
+   "marca": "demonio_livre"
+  },
+  "t_chefe": {
+   "t": "Moravia aponta a esfera de sangue para você, e o templo inteiro se volta contra a sua presença.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Sacerdote das Trevas",
+      "n": 1,
+      "nome": "Alta Sacerdotisa Moravia",
+      "arte": "Rainha Vampira"
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     },
+     {
+      "b": "Cão Infernal",
+      "n": 1
+     }
+    ],
+    "ambiente": "No Templo da Lua, sob a cúpula vermelha, uma sacerdotisa de coroa de osso ergue uma esfera de sangue; dois cultistas de manto vermelho e um cão de pelo em chamas avançam entre os círculos acesos.",
+    "vitoria": "t_vitoria",
+    "fuga": "t_fuga"
+   }
+  },
+  "t_chefe_fraca": {
+   "t": "Sem o ritual, Moravia luta com raiva, não com poder.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Sacerdote das Trevas",
+      "n": 1,
+      "nome": "Alta Sacerdotisa Moravia",
+      "arte": "Rainha Vampira"
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     }
+    ],
+    "ambiente": "No templo de círculos apagados, a sacerdotisa de coroa de osso, ferida pelo ritual quebrado, chama os dois últimos cultistas para o seu lado.",
+    "vitoria": "t_vitoria",
+    "fuga": "t_fuga"
+   }
+  },
+  "t_fuga": {
+   "t": "Você recua para fora do templo, e a cúpula explode em luz vermelha atrás de você. Quando a poeira assenta, os portadores estão caídos na escadaria — vivos, a marca apagada —, e Moravia sumiu. O ritual não terminou. Mas também não acabou.",
+   "o": [
+    {
+     "t": "Levar os portadores para o hospital de Tessaly",
+     "ir": "t_fim"
+    }
+   ],
+   "xp": {
+    "q": 500,
+    "m": "sobreviver à noite da Lua Sangrenta",
+    "tipo": "narrativa"
+   }
+  },
+  "t_vitoria": {
+   "t": "Moravia cai entre os círculos apagados. A coroa de osso racha, e ela olha para cima, para a lua, que vai perdendo o vermelho. — Ele vai abrir mesmo assim — sussurra. — O general já está no Portal. Vocês só atrasaram o inevitável.\n\nOs portadores acordam no altar. Mira é a primeira a se levantar, e corre para você. A marca no pulso dela virou uma cicatriz branca. Na mão de Moravia, a esfera de sangue se apaga e vira uma pedra vermelha e fria.",
+   "o": [
+    {
+     "t": "Levar os portadores para fora do templo",
+     "ir": "t_fim"
+    }
+   ],
+   "xp": {
+    "q": 2000,
+    "m": "derrotar a Alta Sacerdotisa Moravia",
+    "tipo": "missao"
+   },
+   "marca": "moravia_morta",
+   "ouro": 500,
+   "item": {
+    "nome": "Adaga Sagrada de Valrubra",
+    "q": 1,
+    "desc": "Lâmina benzida que a Irmã Tessaly guardava para este dia.",
+    "peso": 0.5
+   }
+  },
+  "t_fim": {
+   "t": "Ao amanhecer, Valrubra acorda sem lua vermelha no céu. A Irmã Tessaly reza a primeira missa de verdade na Catedral de São Albin em um mês, e a cidade inteira vem. Pip ganha um casaco novo e um emprego de mensageiro.\n\nMas, na carta que você achou no altar do templo, há um nome que ainda não tinha aparecido: Baal-Zhurat, o general do Rei Demônio, que guarda o Portal para o Abismo, nas montanhas de obsidiana ao norte. Ele não precisa de lua. Precisa só de tempo.\n\n— Fim do Capítulo 2: A Lua Sangrenta —",
+   "o": [
+    {
+     "t": "Partir para as montanhas de obsidiana",
+     "ir": "fim2"
+    }
+   ]
+  },
+  "fim2": {
+   "t": "O culto perdeu a sacerdotisa e a Lua Sangrenta, mas o Portal para o Abismo continua lá, nas montanhas de obsidiana. E Baal-Zhurat, o general do Rei Demônio, espera do outro lado.\n\n📜 Fim da parte gravada da campanha (o Capítulo 3, O Portal para o Abismo, está sendo escrito). Se você tiver uma chave de IA, o Mestre IA continua a história daqui, com tudo o que aconteceu até agora.",
    "fim": true
   }
  }
