@@ -9059,7 +9059,7 @@ const DIFIC = (() => {
   return { armar, ativo, ajustar, xpDe };
 })();
 
-async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa, ameaca_desvio }) {
+async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa, ameaca_desvio, abertura }) {
   fecharLoja();
   const lista = (Array.isArray(inimigos) ? inimigos : []).slice(0, 6);
   if (!lista.length) return { erro: "Informe pelo menos um inimigo." };
@@ -9106,6 +9106,11 @@ async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa
   const mp = mpa;
   listarMapas(mp?.id); aplicarMapa(mp?.id || "");
   $("cb-log").replaceChildren(); $("combate").hidden = false; $("combate").scrollTop = 0;
+  if (abertura?.dano > 0 && abertura.alvos?.length) {      // golpe narrado antes da luta: o inimigo já entra ferido (nunca morto)
+    const usados = new Set();
+    for (const nome of abertura.alvos) { const e = ents.find((x, i) => i && !x.aliado && !usados.has(x) && norm(x.nome).replace(/\s*\d+$/, "") === norm(nome)) || ents.find((x, i) => i && !x.aliado && !usados.has(x)); if (!e) continue;
+      usados.add(e); e.hp = Math.max(1, e.hp - abertura.dano); logCb(`🗡 Golpe de abertura: ${e.rotulo} começa com ${e.hp}/${e.max} de vida.`); }
+  }
   try { if (C3.ok && C3.S?.on) C3.ligar(false); } catch (e) {}   // tabuleiro sempre em 2D (imagens PNG)
   if (surpresa) setTimeout(() => { try { comecarSurpresa(surpresa); } catch (e) { console.warn("surpresa", e); } }, 400);
   return new Promise(resolve => { cb.resolve = resolve; });
@@ -9260,6 +9265,7 @@ const COMBATE_AUTO = (() => {
   const NAO = /\b(ferid[oa]s?|mort[oa]s?|derrotad\w*|inconscient\w*|amarrad\w*|prisioneir\w*|rendid\w*|capturad\w*|gemi\w*|gemend\w*|cadaver\w*|corpos?|estatua\w*|lenda|conta(m|va|ram)?|dizem|boatos?|rumores?|mencion\w*|lembra\w*|ataques? a|nao ataca\w*|nao avanca\w*|nao investe\w*|sem atacar|recua\w*|foge\w*|fugiu|fugiram|pergunt\w*)\b/;
   const MORTE = /\b(mort[oa]s?|morre\w*|sem vida|derrotad\w*|inconscient\w*|desmaia\w*|amarrad\w*|prisioneir\w*|rendid\w*|rende\w*|capturad\w*|cadaver\w*|estatua\w*|lenda|dizem|boatos?|rumores?|mencion\w*|lembra\w*|foge|fogem|fugiu|fugiram)\b/;
   const ALVO = /\b(voce|voces|seu|sua|seus|suas|te|o grupo|aventureir\w*|emboscad\w*)\b|\b(surgem?|avan[cç]am?|investem?|partem|cercam|saltam)\b/;
+  let vidaAntes = null;
   let fim = 0, posCombate = false, ultimo = "", jogadorAtacou = false, armado = null, furtivo = false, furtN = 0, cenaAntes = "", textoJog = "";
   const DESATENTO = /\b(dorm\w+|adormecid\w*|cochil\w+|ronca\w*|distra[ií]d\w*|desatent\w*|de costas|sem (?:te |lhe )?(?:ver|notar|perceber)|n[aã]o (?:te |lhe )?(?:viu|viram|notou|notaram|percebeu|perceberam|v[eê]|v[eê]em))\b/;
   const GUARDA = /\b(guarda\w*|soldad\w*|sentinela\w*|vigia\w*)\b/;
@@ -9331,7 +9337,45 @@ const COMBATE_AUTO = (() => {
     const op = "⚔ Atacar" + (alvo ? " " + alvo : " quem está à sua frente");
     const l = opcoes.length >= 5 ? opcoes.slice(0, 4) : opcoes.slice(); l.push(op); return l;
   }
-  function jogada() { if (furtivo && --furtN < 0) furtivo = false; }
+  function jogada() { if (furtivo && --furtN < 0) furtivo = false; vidaAntes = ficha?.vidaAtual ?? null; }
+  /* Golpes narrados antes do tabuleiro: "você acerta o Cultista" -> o jogador rola o dano e o inimigo já entra ferido;
+     "o Cultista crava a adaga no seu ombro" (sem a IA ter tirado vida) -> o app tira o dano do inimigo. */
+  const ACERTO = /\b(acert\w*|ating\w*|crava\w*|fere|ferem|ferid[oa]s?|rasga\w*|atravess\w*|perfura\w*|cort\w*|sangue|sangr\w*|fura\w*|trespassa\w*|decepa\w*|esmaga\w*|golpe certeiro)\b/,
+    ERROU = /\b(err\w*|desvi\w*|esquiv\w*|bloquei\w*|apara\w*|resvala\w*|passa raspando|nao acerta\w*|sem acertar|por pouco|ricochete\w*|escapa\w*)\b/;
+  function golpesNarrados(texto, lista) {
+    const nomeJ = norm(ficha?.nome || "").split(/\s+/)[0] || "\u0000", EM_VOCE = new RegExp(`\\b(seu|sua|seus|suas|voce|te)\\b|\\b(?:de|em|no|na|contra|sobre) ${nomeJ.replace(/[^a-z0-9]/g, "")}\\b`);
+    const partes = String(texto).split(/(?<=[.!?…;])\s+|\n+|,?\s+enquanto\s+/).map(norm);
+    const alvos = [], acertos = []; let levou = null;
+    for (const p of partes) {
+      const h = ACERTO.exec(p); if (!h || ERROU.test(p)) continue;
+      const antesV = p.slice(0, h.index), depoisV = p.slice(h.index);
+      const criaturaAntes = cats().find(c => !c.gen && c.re.test(antesV));
+      if (criaturaAntes && EM_VOCE.test(depoisV)) { levou ||= criaturaAntes.m.nome; continue; }   // o inimigo acertou você
+      let achou = 0; for (const n of new Set(lista)) { const re = new RegExp(padrao(n).source, "g"); const q = (p.match(re) || []).length; for (let k = 0; k < q; k++) { alvos.push(n); achou++; } }
+      if (!achou && /\b(criatura|inimig\w*|ele|ela|ferida)\b/.test(p) && lista.length) alvos.push(lista[0]);
+      if (alvos.length) acertos.push(p);
+    }
+    const cont = {}, alvosOk = alvos.filter(n => (cont[n] = (cont[n] || 0) + 1) <= lista.filter(x => x === n).length);
+    return { alvos: alvosOk, levou };
+  }
+  async function rolarAbertura(texto, lista) {
+    const g = golpesNarrados(texto, lista), out = { alvos: [], dano: 0 };
+    if (g.levou && vidaAntes != null && ficha.vidaAtual >= vidaAntes && ficha.vidaAtual > 1) try {   // a IA narrou o golpe do inimigo mas não tirou vida
+      const cat = catMonstro(g.levou), st = cat ? statsCat(cat) : {}, d = Math.min(ficha.vidaAtual - 1, rolarDano(st.dano || "1d6").total);
+      if (d > 0) { aplicarVida({ variacao: -d, motivo: `golpe de ${g.levou}` }); addMsg(`🩸 ${g.levou} te acertou antes da luta: −${d} de vida.`, "sistema"); }
+    } catch (e) { console.warn("golpe do inimigo", e); }
+    if (!g.alvos.length) return out;
+    try {
+      REGRAS.auto(); const dist = /\b(virote|flecha|besta|arco|disparo|atir\w*|funda|dardo)\b/.test(norm(textoJog + " " + texto)) ? 6 : 1;
+      let at = REGRAS.ataque(dist); if (!at?.ok) at = REGRAS.ataque(dist === 6 ? 1 : 6); if (!at?.ok) return out;
+      const m = String(at.dano).match(/(\d+)\s*d\s*(\d+)/i), qtd = m ? Math.min(10, +m[1]) : 1, lados = m ? +m[2] : 6;
+      const dados = await rolarD(lados, `Seu golpe acertou ${g.alvos[0]}: role o dano (${at.dano})`, qtd);
+      const r = rolarDano(at.dano, false, dados); $("resultado").textContent = `${r.txt} = ${r.total}`; await esperar(1100); fecharDado();
+      out.alvos = g.alvos; out.dano = r.total;
+      addMsg(`🗡 Golpe de abertura: ${r.total} de dano em ${[...new Set(g.alvos)].join(" e ")}.`, "sistema");
+    } catch (e) { console.warn("golpe de abertura", e); try { fecharDado(); } catch (e2) {} }
+    return out;
+  }
   function verificar(texto) {
     const relaxado = jogadorAtacou; jogadorAtacou = false;
     try { lerAliados(cenaAntes); lerAliados(texto); } catch (e) {}
@@ -9356,11 +9400,12 @@ const COMBATE_AUTO = (() => {
     if (!lista.length && !humano) return false;
     ultimo = texto;
     const surp = relaxado && (furtivo || DESATENTO.test(norm(cenaAntes))) ? "jogador" : "";      // atacou escondido ou um inimigo desatento: sem iniciativa, você age primeiro
-    iniciar(lista, surp, humano); return true;
+    iniciar(lista, surp, humano, relaxado ? texto : ""); return true;
   }
-  async function iniciar(nomes, surpresa, humano) {
+  async function iniciar(nomes, surpresa, humano, narrado) {
     if (humano) nomes = [humano.nome];
     travarChat(true);
+    const abertura = narrado ? await rolarAbertura(narrado, nomes) : null;
     let xp0 = 0;
     const xp = nomes.reduce((t, n) => t + (Number(catMonstro(n)?.xp) || 0), 0) || 0, cont = {}; nomes.forEach(n => cont[n] = (cont[n] || 0) + 1);
     const resumo = Object.entries(cont).map(([n, q]) => q > 1 ? `${q} ${n}` : n).join(", ");
@@ -9368,7 +9413,7 @@ const COMBATE_AUTO = (() => {
     const inimigos = humano ? [{ nome: humano.nome, rotulo: humano.nome, bestiario: humano.bestiario }] : nomes.map(n => ({ nome: n, rotulo: n, bestiario: n }));
     if (humano) { const c = catMonstro(humano.bestiario); xp0 = Number(c?.xp) || 25; }
     furtivo = false; furtN = 0;
-    let r; try { r = await executarCombate({ inimigos, aliados: aliadosAgora(), ambiente: "", mapa: "", surpresa }); } catch (e) { console.warn(e); travarChat(false); return; }
+    let r; try { r = await executarCombate({ inimigos, aliados: aliadosAgora(), ambiente: "", mapa: "", surpresa, abertura }); } catch (e) { console.warn(e); travarChat(false); return; }
     fim = Date.now();
     let nota = `[APLICATIVO: combate contra ${resumo} resolvido pelo app: ${r?.resultado || "encerrado"} em ${r?.rodadas ?? "?"} rodada(s); vida ${ficha.vidaAtual}/${ficha.vidaMaxima}.`;
     if (r?.resultado === "vitoria") { try { await executarConcessaoXp({ quantidade: xp || xp0, motivo: `vitória contra ${resumo}`, tipo_resolucao: "combate", app: true }); } catch (e) {} nota += " O XP já foi concedido pelo app: NÃO chame conceder_xp para esse combate."; }
