@@ -4189,7 +4189,7 @@ async function enviarJogador(texto, nota = null) {
   document.querySelectorAll(".reenviar").forEach(b => b.remove());
   travarChat(true);
   if (!nota?.jaMostrado) addMsg(texto, "jogador");
-  const ataca = /\b(ataco|atacar|atiro|atirar|disparo|disparar|arremes{1,2}o|arremessar|lan[cç]o (?:o|a|um|uma|meu|minha)|golpeio|acerto|investo|parto pra cima|parto para cima|saco (?:a|o|minha|meu)? ?(?:espada|arma|machado|arco|adaga))\b/i.test(texto) && !cb?.ativo;
+  const ataca = /\b(atac\w*|contra-?atac\w*|golpe\w*|invest\w*|desfer\w*|desfiro|apunhal\w*|esfaque\w*|estoc\w*|decapit\w*|atiro|atirar|disparo|disparar|arremes{1,2}o|arremessar|lan[cç]o (?:o|a|um|uma|meu|minha)|acerto|acertar|miro|mirar|parto pra cima|parto para cima|partir pra cima|partir para cima|avan[cç](?:o|ar) (?:contra|sobre|pra cima|para cima)|saco (?:a|o|minha|meu)? ?(?:espada|arma|machado|arco|adaga)|uso (?:a|o|minha|meu) (?:besta|arco|funda)|(?:virote|flecha|besta)\b.*\b(?:n[oa]|contra|em)\b)/i.test(texto) && !cb?.ativo;
   COMBATE_AUTO.jogadorAtacou = ataca; COMBATE_AUTO.cenaAntes = ANCORA_CENA.ultima; COMBATE_AUTO.textoJog = texto; try { COMBATE_AUTO.jogada(); } catch (e) {}
   try { FOME.passo(); } catch (e) { console.warn("fome", e); }
   const notas = notasParaIA.splice(0);                     // o que o app resolveu sozinho (poção, descanso…) desde a última jogada
@@ -9256,8 +9256,9 @@ setTimeout(() => { try { RETRATO_NPC.carregar(); } catch (e) {} }, 2500);   // �
 /* ---------- Combate automático: o APP percebe na narração que criaturas atacam e abre o tabuleiro (a IA só narra) ---------- */
 const COMBATE_AUTO = (() => {
   const NUM = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, varios: 3, varias: 3, alguns: 3, algumas: 3, bando: 3, grupo: 3, horda: 4, matilha: 3, par: 2, dupla: 2 };
-  const HOSTIL = /\b(ataca\w*|avan[cç]a\w*|investe\w*|salta\w*|pula\w* sobre|emboscad\w*|golpeia\w*|morde\w*|mordem|rosna\w*|ruge\w*|partem? (?:para cima|pra cima|contra)|sacam?|desembainha\w*|dispara\w*|lan[cç]a\w*|cerca\w*|surgem?|saltam|atiram?|arremessa\w*|ataque)\b/;
+  const HOSTIL = /\b(ataca\w*|avan[cç]a\w*|investe\w*|salta\w*|pula\w* sobre|emboscad\w*|golpeia\w*|morde\w*|mordem|rosna\w*|ruge\w*|partem? (?:para cima|pra cima|contra)|sacam?|desembainha\w*|dispara\w*|lan[cç]a\w*|cerca\w*|surgem?|saltam|atiram?|arremessa\w*|ataque|crava\w*|cravam|fere\b|ferem|rasga\w*|perfura\w*|apunhala\w*|acerta\w* (?:seu|sua|voce|o seu|a sua)|corta\w* (?:seu|sua|voce))\b/;
   const NAO = /\b(ferid[oa]s?|mort[oa]s?|derrotad\w*|inconscient\w*|amarrad\w*|prisioneir\w*|rendid\w*|capturad\w*|gemi\w*|gemend\w*|cadaver\w*|corpos?|estatua\w*|lenda|conta(m|va|ram)?|dizem|boatos?|rumores?|mencion\w*|lembra\w*|ataques? a|nao ataca\w*|nao avanca\w*|nao investe\w*|sem atacar|recua\w*|foge\w*|fugiu|fugiram|pergunt\w*)\b/;
+  const MORTE = /\b(mort[oa]s?|morre\w*|sem vida|derrotad\w*|inconscient\w*|desmaia\w*|amarrad\w*|prisioneir\w*|rendid\w*|rende\w*|capturad\w*|cadaver\w*|estatua\w*|lenda|dizem|boatos?|rumores?|mencion\w*|lembra\w*|foge|fogem|fugiu|fugiram)\b/;
   const ALVO = /\b(voce|voces|seu|sua|seus|suas|te|o grupo|aventureir\w*|emboscad\w*)\b|\b(surgem?|avan[cç]am?|investem?|partem|cercam|saltam)\b/;
   let fim = 0, posCombate = false, ultimo = "", jogadorAtacou = false, armado = null, furtivo = false, furtN = 0, cenaAntes = "", textoJog = "";
   const DESATENTO = /\b(dorm\w+|adormecid\w*|cochil\w+|ronca\w*|distra[ií]d\w*|desatent\w*|de costas|sem (?:te |lhe )?(?:ver|notar|perceber)|n[aã]o (?:te |lhe )?(?:viu|viram|notou|notaram|percebeu|perceberam|v[eê]|v[eê]em))\b/;
@@ -9284,24 +9285,23 @@ const COMBATE_AUTO = (() => {
   function achar(texto, relaxado) {
     const achados = new Map(), frases = String(texto).split(/(?<=[.!?…])\s+|\n+/); genPalavra = "";
     for (const fr of frases) {
-      const n = norm(fr); let marcada = n;
-      for (const { m, re, gen } of cats()) {
-        const r = re.exec(marcada); if (!r) continue;
+      const n = norm(fr); let marcada = n; const naFrase = new Map();
+      for (const { m, re, gen } of cats()) for (let r, g = 0; g < 5 && (r = re.exec(marcada)); g++) {   // cada menção na frase ("o Cultista… o segundo Cultista") conta
         marcada = marcada.slice(0, r.index) + " ".repeat(r[0].length) + marcada.slice(r.index + r[0].length);   // não conta "Lobo" dentro de "Lobo Atroz"
-        if (NAO.test(n)) continue;
+        if ((relaxado === true || relaxado === "alvo" ? MORTE : NAO).test(n)) continue;
         if (ehAliado(m.nome) && !(HOSTIL.test(n) && /\b(contra voce|te ataca\w*|ataca\w* voce|trai\w*)\b/.test(n))) continue;   // está do seu lado
         if ((GUARDA.test(norm(m.nome)) || /guarda|soldado|veterano|cavaleiro/i.test(m.nome)) && !PRA_VOCE.test(n)) continue;          // guarda lutando contra outra coisa não é seu inimigo
         const depois = n.slice(r.index), v = HOSTIL.exec(depois);
-        if (relaxado !== "presente") {
+        if (relaxado !== "presente" && relaxado !== "alvo") {
           if (!relaxado && !(v && ALVO.test(n))) continue;
-          if (relaxado && !v && !/\b(reage|reagem|revida\w*|defende\w*|resiste\w*|rosna\w*)\b/.test(n)) continue;
         }
         const antes = n.slice(Math.max(0, r.index - 24), r.index).split(/\s+/).filter(Boolean);
         let q = gen ? (/(s|es|oes)$/.test(r[0]) && !/^(brutamontes)$/.test(r[0]) ? 2 : 1) : r[0] !== norm(m.nome) ? 2 : 1;   // forma no plural = 2 criaturas, salvo número explícito
         if (gen) genPalavra = r[0];
         for (const w of antes.reverse()) { if (/^\d+$/.test(w)) { q = Math.min(5, +w); break; } if (NUM[w]) { q = NUM[w]; break; } }
-        achados.set(m.nome, Math.max(achados.get(m.nome) || 0, q));
+        naFrase.set(m.nome, (naFrase.get(m.nome) || 0) + q);
       }
+      for (const [nome, q] of naFrase) achados.set(nome, Math.max(achados.get(nome) || 0, q));   // entre frases: a mesma criatura citada de novo não duplica
     }
     let tot = 0; const lista = [];
     for (const [nome, q] of achados) for (let k = 0; k < q && tot < 5; k++, tot++) lista.push(nome);
@@ -9343,8 +9343,13 @@ const COMBATE_AUTO = (() => {
     armado = null;
     if (posCombate || Date.now() - fim < 45000 || texto === ultimo) return false;       // logo após um combate a narração é do desfecho
     let lista = achar(texto, relaxado), humano = null;
+    if (!lista.length && relaxado) {                                      // atacou e a IA narrou o golpe sem o inimigo "agir": luta com quem está na cena (vivo)
+      lista = achar(texto, "alvo").filter(n => !ehAliado(n));
+      if (!lista.length) { const mortos = new Set(String(texto).split(/(?<=[.!?…])\s+|\n+/).filter(fr => MORTE.test(norm(fr))).flatMap(fr => achar(fr, "presente").concat(cats().filter(c => !c.gen && c.re.test(norm(fr))).map(c => c.m.nome))));
+        lista = achar(cenaAntes, "alvo").filter(n => !ehAliado(n) && !mortos.has(n)); }
+    }
     if (!lista.length && relaxado) {                                      // atacou alguém que não é do bestiário (um NPC): usa a ficha de Bandido/Guarda com o nome dele
-      const m = norm(textoJog).match(/\b(?:atac\w+|golpe\w+|invist\w+|ataco)\s+(?:o |a |os |as |um |uma )?([a-z][a-z' -]{2,30})/), alvo = m ? m[1].trim().replace(/\s+(com|usando|na|no|pelas?|pelos?|e)\b.*$/, "") : "";
+      const m = norm(textoJog).match(/\b(?:atac\w+|golpe\w+|invist\w+|ataco|atir\w+|dispar\w+|arremess\w+|acert\w+|apunhal\w+|esfaque\w+|mir\w+)\s+(?:\w+\s+(?:em|no|na|contra)\s+)?(?:o |a |os |as |um |uma )?([a-z][a-z' -]{2,30})/), alvo = m ? m[1].trim().replace(/\s+(com|usando|na|no|pelas?|pelos?|e)\b.*$/, "") : "";
       if (alvo && !/^(ar|chao|parede|porta|vento|nada|inimig\w*|criatura\w*)$/.test(alvo) && /\b(fala|dialog|conversa|diz|disse|pergunta|responde|resposta|olha|encara|observa|sorri|balcao|taverna|loja|mercador|dono|estalajad\w*|clerig\w*|padre|sacerdot\w*|npc|homem|mulher|senhor\w*|velh\w*|rapaz|garota|menin\w*)\b|"|—/.test(norm(cenaAntes) + " " + norm(texto)))
         humano = { nome: alvo.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 28), bestiario: GUARDA.test(norm(cenaAntes) + " " + alvo) ? "Guarda" : "Bandido" };
     }
