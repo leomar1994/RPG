@@ -17,6 +17,61 @@
  "sorteios": {
   "patrulha_c2": [
    {
+    "id": "p_ratos",
+    "min": 4,
+    "max": 6
+   },
+   {
+    "id": "p_lamento",
+    "min": 4,
+    "max": 6
+   },
+   {
+    "id": "p_vinho",
+    "min": 4,
+    "max": 7
+   },
+   {
+    "id": "p_harpias",
+    "min": 4,
+    "max": 7
+   },
+   {
+    "id": "p_doppel",
+    "min": 5,
+    "max": 8
+   },
+   {
+    "id": "p_banshee",
+    "min": 5,
+    "max": 8
+   },
+   {
+    "id": "p_soldados",
+    "min": 5,
+    "max": 8
+   },
+   {
+    "id": "p_alquimista",
+    "min": 6,
+    "max": 9
+   },
+   {
+    "id": "p_dama",
+    "min": 6,
+    "max": 9
+   },
+   {
+    "id": "p_coral",
+    "min": 8,
+    "max": 9
+   },
+   {
+    "id": "p_rainha",
+    "min": 8,
+    "max": 9
+   },
+   {
     "id": "p_carnical",
     "min": 4,
     "max": 6
@@ -980,7 +1035,9 @@
      {
       "b": "Cultista do Caos",
       "n": 1,
-      "nome": "Mestre Varek"
+      "nome": "Mestre Varek",
+      "titulo": "Líder da célula do Moinho Queimado",
+      "lore": "Moleiro de Cinzarrão que ouviu uma voz no fogo do incêndio. Hoje a voz fala pela boca dele — e ela não quer que você saia daqui vivo."
      },
      {
       "b": "Acólito",
@@ -999,7 +1056,9 @@
      {
       "b": "Cultista do Caos",
       "n": 1,
-      "nome": "Mestre Varek"
+      "nome": "Mestre Varek",
+      "titulo": "Líder da célula do Moinho Queimado",
+      "lore": "Moleiro de Cinzarrão que ouviu uma voz no fogo do incêndio. Hoje a voz fala pela boca dele — e ela não quer que você saia daqui vivo."
      },
      {
       "b": "Acólito",
@@ -1019,7 +1078,9 @@
      {
       "b": "Cultista do Caos",
       "n": 1,
-      "nome": "Mestre Varek"
+      "nome": "Mestre Varek",
+      "titulo": "Líder da célula do Moinho Queimado",
+      "lore": "Moleiro de Cinzarrão que ouviu uma voz no fogo do incêndio. Hoje a voz fala pela boca dele — e ela não quer que você saia daqui vivo."
      },
      {
       "b": "Acólito",
@@ -1939,7 +2000,9 @@
      {
       "b": "Cultista do Caos",
       "n": 1,
-      "nome": "Mestre Varek"
+      "nome": "Mestre Varek",
+      "titulo": "Líder da célula do Moinho Queimado",
+      "lore": "Moleiro de Cinzarrão que ouviu uma voz no fogo do incêndio. Hoje a voz fala pela boca dele — e ela não quer que você saia daqui vivo."
      },
      {
       "b": "Cão-de-brasa-do-pacto",
@@ -1966,7 +2029,9 @@
      {
       "b": "Cultista do Caos",
       "n": 1,
-      "nome": "Mestre Varek"
+      "nome": "Mestre Varek",
+      "titulo": "Líder da célula do Moinho Queimado",
+      "lore": "Moleiro de Cinzarrão que ouviu uma voz no fogo do incêndio. Hoje a voz fala pela boca dele — e ela não quer que você saia daqui vivo."
      },
      {
       "b": "Cão-de-brasa-do-pacto",
@@ -2151,6 +2216,302 @@
      "ir": "c2_hub"
     }
    ]
+  },
+  "p_ratos": {
+   "t": "Os esgotos de Valrubra transbordaram de ratos. Pip diz que alguma coisa maior está empurrando eles para cima, para as ruas.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Rato-dragão-de-esgoto",
+      "n": 3
+     },
+     {
+      "b": "Enxame de Ratos",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na boca do esgoto, ratos de escamas e cauda de lagarto saem cuspindo faíscas, seguidos por uma onda guinchante de ratos comuns.",
+    "vitoria": "p_ratos_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_ratos_fim": {
+   "t": "O esgoto se acalma. No fundo, preso numa grade, um saco de moedas que algum contrabandista nunca voltou para buscar.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 15
+  },
+  "p_lamento": {
+   "t": "O sino da Capela dos Tintureiros toca sozinho toda madrugada. Quem passa por baixo dele ouve o próprio nome.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Lamento-do-campanário",
+      "n": 1
+     },
+     {
+      "b": "Sombra",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na torre da capela, um espírito de pescoço torto se balança na corda do sino, e uma sombra escorre pelos degraus.",
+    "vitoria": "p_lamento_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_lamento_fim": {
+   "t": "O sino para de tocar. Os tintureiros deixam pão e moedas na escada da capela para você.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 15
+  },
+  "p_vinho": {
+   "t": "Na adega da Taverna do Barril, os tonéis vazam sozinhos, e o vinho escorre pelo chão formando uma figura.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Elemental-de-vinho",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na adega escura, o vinho derramado se ergue em duas figuras humanas vermelhas, que cheiram tão forte que embriagam.",
+    "vitoria": "p_vinho_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_vinho_fim": {
+   "t": "Os elementais voltam a ser poças. O taverneiro, aliviado, te paga e jura que nunca mais vai comprar vinho de um tal 'pregador do trono'.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 20
+  },
+  "p_harpias": {
+   "t": "Harpias fizeram ninho no alto do aqueduto e atacam quem atravessa a ponte ao entardecer, cantando com voz de criança.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Harpia",
+      "n": 3
+     }
+    ],
+    "ambiente": "No alto do aqueduto, três harpias de garras sujas mergulham sobre a ponte, cantando com voz doce e falsa.",
+    "vitoria": "p_harpias_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_harpias_fim": {
+   "t": "As harpias caem no rio. No ninho delas, entre ossos, há anéis e moedas dos viajantes que não tiveram a mesma sorte.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 20
+  },
+  "p_doppel": {
+   "t": "A esposa do ferreiro Hobb jura que o marido que voltou para casa ontem não é ele. Ele não lembra o nome do próprio cachorro.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Doppelganger",
+      "n": 1
+     },
+     {
+      "b": "Acólito",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na forja, o 'ferreiro' sorri com o rosto errado, a pele ondula, e dois acólitos saem de trás do fole com facas.",
+    "vitoria": "p_doppel_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_doppel_fim": {
+   "t": "O doppelganger volta à forma pálida ao morrer. O verdadeiro Hobb estava amarrado no porão, vivo. A família te enche de abraços e de moedas.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 30
+  },
+  "p_banshee": {
+   "t": "Todas as noites, à beira do Lago das Lavadeiras, uma mulher chora. Quem se aproxima amanhece morto de susto.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Banshee",
+      "n": 1
+     }
+    ],
+    "ambiente": "À beira do lago, um espectro de mulher de cabelos soltos se ergue da névoa e abre a boca num lamento que corta os ossos.",
+    "vitoria": "p_banshee_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_banshee_fim": {
+   "t": "O lamento se apaga na névoa. No lugar dela, só uma aliança enferrujada caída na lama — e o lago, pela primeira vez, em silêncio.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 30
+  },
+  "p_soldados": {
+   "t": "Os soldados enterrados na vala da última guerra estão saindo da lama do campo de treino, ainda gritando ordens.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Soldado-de-lama",
+      "n": 4
+     },
+     {
+      "b": "Armadura-do-traído",
+      "n": 1
+     }
+    ],
+    "ambiente": "No campo enlameado, quatro soldados mortos se levantam da lama, e uma armadura vazia cheia de névoa escura ergue a espada para comandá-los.",
+    "vitoria": "p_soldados_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_soldados_fim": {
+   "t": "Os mortos voltam para a lama. Na armadura vazia, um brasão raspado e uma bolsa de soldo de outra guerra.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 35
+  },
+  "p_alquimista": {
+   "t": "Explosões verdes saem do porão de um alquimista no Bairro Alto. Os vizinhos dizem que ele vende 'poções de coragem' para o culto.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Alquimista Insano",
+      "n": 1
+     },
+     {
+      "b": "Acólito",
+      "n": 2
+     }
+    ],
+    "ambiente": "No porão cheio de frascos, um alquimista de olhar louco e braço mecânico levanta um frasco verde borbulhante, e dois acólitos já bebem a 'coragem'.",
+    "vitoria": "p_alquimista_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_alquimista_fim": {
+   "t": "O laboratório para de fumegar. Entre os frascos inteiros, você encontra poções que ainda servem.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 40
+  },
+  "p_dama": {
+   "t": "Três mercadores ricos apareceram mortos esta semana com uma adaga no coração e uma rosa vermelha na mão. Todos tinham negado dinheiro ao culto.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Dama da Adaga",
+      "n": 1
+     },
+     {
+      "b": "Mercenário Cruel",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na sala de um mercador, uma mulher elegante de roupas negras e renda vermelha sorri com uma adaga em cada mão, e um mercenário fecha a porta atrás de você.",
+    "vitoria": "p_dama_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_dama_fim": {
+   "t": "A Dama da Adaga cai com a última rosa ainda na mão. Os mercadores da cidade, que já se preparavam para pagar o culto, pagam a você.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 45
+  },
+  "p_coral": {
+   "t": "No porão do Mosteiro de Santa Ilsa, os monges ouvem um canto grave vindo de dentro da parede. Hoje, um noviço entrou para ver e não saiu.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Coral-de-crânios",
+      "n": 1
+     },
+     {
+      "b": "Esqueleto",
+      "n": 2
+     }
+    ],
+    "ambiente": "No porão do mosteiro, uma parede inteira de crânios de monges canta um hino sem fim, e dois esqueletos de hábito se soltam dela.",
+    "vitoria": "p_coral_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_coral_fim": {
+   "t": "O canto se cala. O noviço estava atrás da parede, desmaiado, mas vivo. O abade te dá a bênção do mosteiro e uma bolsa de ofertas.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 50
+  },
+  "p_rainha": {
+   "t": "Uma carruagem negra sem cocheiro passa pela praça à meia-noite. Dentro dela, dizem, viaja uma rainha que morreu há cem anos.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Rainha-do-luto",
+      "n": 1
+     },
+     {
+      "b": "Fantasma",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na praça vazia, a carruagem negra para. Desce dela uma rainha de véu negro e coroa enferrujada, e um fantasma pálido em trajes antigos a acompanha.",
+    "vitoria": "p_rainha_fim",
+    "fuga": "c2_fuga"
+   }
+  },
+  "p_rainha_fim": {
+   "t": "A Rainha do Luto se desfaz em véus. Na carruagem, que vira pó, sobram joias antigas e uma carta de amor que ela nunca entregou.",
+   "o": [
+    {
+     "t": "Voltar ao Cálice Rachado",
+     "ir": "c2_volta"
+    }
+   ],
+   "ouro": 60
   },
   "p_carnical": {
    "t": "Pip te leva ao cemitério dos pobres, onde algo tem cavado as covas novas toda noite. Entre as cruzes tortas, três vultos curvados comem de joelhos.",
@@ -2568,7 +2929,9 @@
      {
       "b": "Bispo-esfolado",
       "n": 1,
-      "nome": "Bispo Albin, o Esfolado"
+      "nome": "Bispo Albin, o Esfolado",
+      "titulo": "O bispo que reza ao contrário",
+      "lore": "Morto no próprio altar pela Alta Sacerdotisa, levantou na noite seguinte para continuar a missa. Os fiéis que descem às criptas não sobem mais."
      },
      {
       "b": "Esqueleto-acorrentado",
@@ -2591,7 +2954,9 @@
      {
       "b": "Bispo-esfolado",
       "n": 1,
-      "nome": "Bispo Albin, o Esfolado"
+      "nome": "Bispo Albin, o Esfolado",
+      "titulo": "O bispo que reza ao contrário",
+      "lore": "Morto no próprio altar pela Alta Sacerdotisa, levantou na noite seguinte para continuar a missa. Os fiéis que descem às criptas não sobem mais."
      },
      {
       "b": "Esqueleto-acorrentado",
@@ -2666,7 +3031,9 @@
      {
       "b": "Lobisomem",
       "n": 1,
-      "nome": "Varrin, o Boticário"
+      "nome": "Varrin, o Boticário",
+      "titulo": "O lobo da Destilaria Velha",
+      "lore": "O boticário que vendia acônito aos pobres. O culto lhe deu a maldição do lobo, e ele a espalha de propósito, uma mordida por noite."
      },
      {
       "b": "Lobo",
@@ -2773,7 +3140,9 @@
      {
       "b": "Necromante Herege",
       "n": 1,
-      "nome": "Varra, a Necromante"
+      "nome": "Varra, a Necromante",
+      "titulo": "A guardiã do Ossuário do Rio",
+      "lore": "Cuidou dos ossos dos antigos por trinta anos. Agora os costura com fios de luz verde e os faz marchar para a Lua Sangrenta."
      },
      {
       "b": "Esqueleto",
@@ -2796,7 +3165,9 @@
      {
       "b": "Necromante Herege",
       "n": 1,
-      "nome": "Varra, a Necromante"
+      "nome": "Varra, a Necromante",
+      "titulo": "A guardiã do Ossuário do Rio",
+      "lore": "Cuidou dos ossos dos antigos por trinta anos. Agora os costura com fios de luz verde e os faz marchar para a Lua Sangrenta."
      },
      {
       "b": "Esqueleto",
@@ -2885,7 +3256,9 @@
      {
       "b": "Assassino Mascarado",
       "n": 1,
-      "nome": "O Mascarado de Prata"
+      "nome": "O Mascarado de Prata",
+      "titulo": "A lâmina do governador",
+      "lore": "Ninguém sabe o rosto dele. Sabe-se o preço: alto. E o seu nome está no contrato que Moravia assinou."
      },
      {
       "b": "Mercenário Cruel",
@@ -2904,7 +3277,9 @@
      {
       "b": "Assassino Mascarado",
       "n": 1,
-      "nome": "O Mascarado de Prata"
+      "nome": "O Mascarado de Prata",
+      "titulo": "A lâmina do governador",
+      "lore": "Ninguém sabe o rosto dele. Sabe-se o preço: alto. E o seu nome está no contrato que Moravia assinou."
      },
      {
       "b": "Mercenário Cruel",
@@ -3004,7 +3379,9 @@
      {
       "b": "Abutre-de-almas",
       "n": 1,
-      "nome": "O Abutre de Almas"
+      "nome": "O Abutre de Almas",
+      "titulo": "O coletor da Torre do Relógio",
+      "lore": "Toda meia-noite recolhe as almas dos mortos de Valrubra na gaiola do próprio peito. Sem elas, o portal do Templo não abre."
      },
      {
       "b": "Fiscal-do-abismo",
@@ -3023,7 +3400,9 @@
      {
       "b": "Abutre-de-almas",
       "n": 1,
-      "nome": "O Abutre de Almas"
+      "nome": "O Abutre de Almas",
+      "titulo": "O coletor da Torre do Relógio",
+      "lore": "Toda meia-noite recolhe as almas dos mortos de Valrubra na gaiola do próprio peito. Sem elas, o portal do Templo não abre."
      },
      {
       "b": "Fiscal-do-abismo",
@@ -3197,7 +3576,9 @@
       "b": "Sacerdote das Trevas",
       "n": 1,
       "nome": "Alta Sacerdotisa Moravia",
-      "arte": "Rainha Vampira"
+      "arte": "Rainha Vampira",
+      "titulo": "Chefe do Capítulo 2 · a voz da Lua Sangrenta",
+      "lore": "Noviça que ouviu uma voz no fundo do poço da catedral, e a voz prometeu que nunca mais haveria fome. Hoje ela quer abrir a segunda porta do Rei Demônio."
      },
      {
       "b": "Cultista do Caos",
@@ -3221,7 +3602,9 @@
       "b": "Sacerdote das Trevas",
       "n": 1,
       "nome": "Alta Sacerdotisa Moravia",
-      "arte": "Rainha Vampira"
+      "arte": "Rainha Vampira",
+      "titulo": "Chefe do Capítulo 2 · a voz da Lua Sangrenta",
+      "lore": "Noviça que ouviu uma voz no fundo do poço da catedral, e a voz prometeu que nunca mais haveria fome. Hoje ela quer abrir a segunda porta do Rei Demônio."
      },
      {
       "b": "Cultista do Caos",
