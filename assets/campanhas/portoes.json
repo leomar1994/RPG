@@ -203,6 +203,83 @@
     "min": 13,
     "max": 14
    }
+  ],
+  "patrulha_c4": [
+   {
+    "id": "w_tecelao",
+    "min": 14,
+    "max": 16
+   },
+   {
+    "id": "w_cortejo",
+    "min": 14,
+    "max": 17
+   },
+   {
+    "id": "w_afogados",
+    "min": 14,
+    "max": 17
+   },
+   {
+    "id": "w_beholder",
+    "min": 14,
+    "max": 17
+   },
+   {
+    "id": "w_vampira",
+    "min": 15,
+    "max": 18
+   },
+   {
+    "id": "w_hidra",
+    "min": 15,
+    "max": 18
+   },
+   {
+    "id": "w_coveiro",
+    "min": 15,
+    "max": 18
+   },
+   {
+    "id": "w_arquivista",
+    "min": 15,
+    "max": 18
+   },
+   {
+    "id": "w_juiza",
+    "min": 16,
+    "max": 19
+   },
+   {
+    "id": "w_furacao",
+    "min": 16,
+    "max": 19
+   },
+   {
+    "id": "w_imperatriz",
+    "min": 16,
+    "max": 19
+   },
+   {
+    "id": "w_torre",
+    "min": 17,
+    "max": 20
+   },
+   {
+    "id": "w_demonio",
+    "min": 17,
+    "max": 20
+   },
+   {
+    "id": "w_tempestade",
+    "min": 18,
+    "max": 20
+   },
+   {
+    "id": "w_dragao",
+    "min": 19,
+    "max": 20
+   }
   ]
  },
  "id": "portoes",
@@ -227,6 +304,13 @@
    "nv": [
     9,
     14
+   ]
+  },
+  {
+   "t": "Capítulo 4 — Os Portões se Abrem",
+   "nv": [
+    14,
+    20
    ]
   }
  ],
@@ -5461,7 +5545,1292 @@
    ]
   },
   "fim3": {
-   "t": "Os portões estão quase abertos, e o Rei Demônio espera do outro lado, no trono de lava. O que vier a seguir vai decidir o destino de todos os reinos.\n\n📜 Fim da parte gravada da campanha (o Capítulo 4, Os Portões se Abrem, está sendo escrito). Se você tiver uma chave de IA, o Mestre IA continua a história daqui, com tudo o que aconteceu até agora.",
+   "t": "Os portões estão quase abertos, e o Rei Demônio espera do outro lado, no trono de lava. Ele não precisa mais de generais: vai atravessar sozinho.\n\nHilde, Pip e você descem a montanha na direção de Altacoroa, a capital, onde a Rainha Isolde reúne o que resta do reino.",
+   "o": [
+    {
+     "t": "Seguir para Altacoroa",
+     "ir": "c4_inicio"
+    }
+   ]
+  },
+  "c4_inicio": {
+   "t": "Você desce das Montanhas de Obsidiana com Pip e Hilde, e três dias depois chega a Altacoroa, a capital do reino. As muralhas brancas da cidade estão cheias de refugiados, e no céu do norte há uma rachadura vermelha que não fecha: a sombra do Portal, que agora todo mundo vê.\n\nNa praça da Cidadela, a Rainha Isolde recebe você em pessoa. Ela é jovem, tem uma cicatriz no queixo e o olhar de quem não dorme. — O reino inteiro conta a sua história — diz. — Agora eu preciso que ela tenha um fim. Do lado de lá do Portal, o Rei Demônio está juntando um exército. Do lado de cá, alguém dentro da minha corte está abrindo as portas para ele.",
+   "o": [
+    {
+     "t": "Jurar ajudar a Rainha Isolde",
+     "ir": "c4_hub"
+    }
+   ],
+   "local": {
+    "nome": "Altacoroa",
+    "cat": "vila",
+    "desc": "Capital do reino, cheia de refugiados, sob o céu rachado do Portal."
+   },
+   "xp": {
+    "q": 500,
+    "m": "jurar lealdade à Rainha Isolde",
+    "tipo": "narrativa"
+   },
+   "marca": "c4_rainha"
+  },
+  "c4_hub": {
+   "t": "A Cidadela de Altacoroa virou o quartel de todos os que você ajudou: Hilde treina os guardas da rainha, a Irmã Tessaly cuida dos feridos num hospital de campanha, os homens-carneiro de Grom acampam fora das muralhas, e Pip corre recados entre todos eles.\n\nNo céu do norte, a rachadura vermelha cresce um pouco a cada noite.",
+   "o": [
+    {
+     "t": "Patrulhar as estradas em volta da capital",
+     "ir": "@patrulha_c4"
+    },
+    {
+     "t": "Descobrir o traidor dentro da corte da rainha",
+     "nivel": 14,
+     "nao": "c4_vorn",
+     "ir": "v_inicio"
+    },
+    {
+     "t": "Defender as muralhas do Exército dos Mortos",
+     "nivel": 15,
+     "se": "c4_vorn",
+     "nao": "c4_aldric",
+     "ir": "k_inicio"
+    },
+    {
+     "t": "Ir até a prisão do Titã Acorrentado, antes dos demônios",
+     "nivel": 16,
+     "se": "c4_vorn",
+     "nao": "c4_tita",
+     "ir": "x_inicio"
+    },
+    {
+     "t": "Atravessar o Portal e entrar no Abismo",
+     "nivel": 17,
+     "nao": "c4_abismo",
+     "min": {
+      "n": 2,
+      "de": [
+       "c4_aldric",
+       "c4_tita"
+      ]
+     },
+     "ir": "a4_inicio"
+    },
+    {
+     "t": "Cruzar o Rio de Lava até a Fortaleza do Trono",
+     "nivel": 18,
+     "se": "c4_abismo",
+     "nao": "c4_peste",
+     "ir": "p_inicio"
+    },
+    {
+     "t": "Subir ao Trono de Lava e enfrentar o Rei Demônio",
+     "nivel": 20,
+     "se": "c4_peste",
+     "ir": "rd_inicio"
+    }
+   ],
+   "local": {
+    "nome": "Altacoroa",
+    "cat": "vila"
+   }
+  },
+  "c4_volta": {
+   "t": "Você volta à Cidadela. A Rainha Isolde manda preparar um quarto, Tessaly troca os seus curativos sem dizer nada, e Hilde deixa uma caneca de cerveja escura na sua mesa. Pela janela, a rachadura vermelha no céu pulsa devagar.",
+   "o": [
+    {
+     "t": "Ver o que fazer em seguida",
+     "ir": "c4_hub"
+    }
+   ],
+   "vida": 20,
+   "vidaMotivo": "noite de sono na Cidadela"
+  },
+  "c4_fuga": {
+   "t": "Você recua até as muralhas de Altacoroa, com o fôlego cortado e o equipamento em pedaços. Os guardas da rainha fecham os portões atrás de você. — Amanhã — diz Hilde, segurando o seu ombro. — Ainda tem amanhã.",
+   "o": [
+    {
+     "t": "Ver o que fazer em seguida",
+     "ir": "c4_hub"
+    }
+   ]
+  },
+  "w_tecelao": {
+   "t": "Nas catacumbas sob Altacoroa, os corredores mudam de lugar à noite. Três guardas entraram para mapear e não acharam a saída.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Tecelão-de-corredores",
+      "n": 1
+     }
+    ],
+    "ambiente": "Nas catacumbas, as paredes se dobram como pano, e uma criatura de muitos braços costura um corredor novo bem na sua frente.",
+    "vitoria": "w_tecelao_fim",
+    "fuga": "c4_fuga",
+    "mapa": "covil_cripta"
+   }
+  },
+  "w_tecelao_fim": {
+   "t": "O Tecelão desaba, e as catacumbas param de se mexer. Os três guardas aparecem num corredor que antes não existia, com fome mas vivos.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 900
+  },
+  "w_cortejo": {
+   "t": "Na Estrada Velha, uma procissão de mortos passa toda noite, e cada vivo que olha para ela entra na fila.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cortejo-sem-fim",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na estrada coberta de neblina, uma procissão de mortos com velas apagadas vira a cabeça para você ao mesmo tempo.",
+    "vitoria": "w_cortejo_fim",
+    "fuga": "c4_fuga",
+    "mapa": "grande_ponte"
+   }
+  },
+  "w_cortejo_fim": {
+   "t": "A procissão se desfaz em neblina. Os vivos que tinham entrado na fila acordam no meio da estrada, sem lembrar de nada, e voltam para casa.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1000
+  },
+  "w_afogados": {
+   "t": "No porto de Altacoroa, os navios afundam sozinhos, puxados por mãos que saem da água.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Senhora-dos-afogados",
+      "n": 1
+     }
+    ],
+    "ambiente": "No cais, a água sobe em forma de mulher, de cabelos de alga e coroa de conchas, e mil mãos de afogados saem do mar atrás dela.",
+    "vitoria": "w_afogados_fim",
+    "fuga": "c4_fuga",
+    "mapa": "barcaca"
+   }
+  },
+  "w_afogados_fim": {
+   "t": "A Senhora dos Afogados volta para o fundo. Os pescadores te pagam com o que os navios afundados devolveram à praia.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1000
+  },
+  "w_beholder": {
+   "t": "Um olho flutuante tomou a velha torre de vigia do sul e transformou os guardas em pedra, um por um.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Beholder",
+      "n": 1
+     }
+    ],
+    "ambiente": "No alto da torre, uma esfera enorme cheia de olhos em hastes se vira, e cada olho brilha de uma cor diferente.",
+    "vitoria": "w_beholder_fim",
+    "fuga": "c4_fuga",
+    "mapa": "torre_sino"
+   }
+  },
+  "w_beholder_fim": {
+   "t": "O beholder cai e para de flutuar. Na torre, o tesouro dele: tudo o que ele achava bonito, inclusive as espadas dos guardas.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1100
+  },
+  "w_vampira": {
+   "t": "A família Corval, uma das mais antigas da corte, não sai de casa há um mês. Nas noites sem lua, a casa toca música.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Rainha Vampira",
+      "n": 1
+     },
+     {
+      "b": "Vampiro Cria",
+      "n": 2
+     }
+    ],
+    "ambiente": "No salão de baile da casa Corval, uma mulher de vestido negro e coroa de ferro sorri com dentes longos, e dois nobres pálidos se levantam das cadeiras.",
+    "vitoria": "w_vampira_fim",
+    "fuga": "c4_fuga",
+    "mapa": "salao_baile"
+   }
+  },
+  "w_vampira_fim": {
+   "t": "A Rainha Vampira vira cinza. No porão, a família Corval está viva, presa e fraca, mas ainda humana.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1200
+  },
+  "w_hidra": {
+   "t": "O Lago Real virou um pântano negro, e algo de nove cabeças comeu os cisnes da rainha.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Hidra Ancestral",
+      "n": 1
+     }
+    ],
+    "ambiente": "No pântano que já foi o Lago Real, nove cabeças sobem da água ao mesmo tempo, e cada uma cospe veneno.",
+    "vitoria": "w_hidra_fim",
+    "fuga": "c4_fuga",
+    "mapa": "pantano_luzes"
+   }
+  },
+  "w_hidra_fim": {
+   "t": "A Hidra Ancestral afunda. No fundo do lago, a água limpa revela a coroa antiga de uma rainha esquecida.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1300
+  },
+  "w_coveiro": {
+   "t": "No Cemitério dos Reis, um gigante cava as tumbas reais e leva os ossos dos antigos reis embora num carrinho.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Gigante-coveiro",
+      "n": 1
+     },
+     {
+      "b": "Esqueleto",
+      "n": 2
+     }
+    ],
+    "ambiente": "No cemitério real, um gigante de pá enorme se vira, e dois esqueletos de coroa saem da cova aberta atrás dele.",
+    "vitoria": "w_coveiro_fim",
+    "fuga": "c4_fuga",
+    "mapa": "cemiterio"
+   }
+  },
+  "w_coveiro_fim": {
+   "t": "O gigante coveiro cai sobre a própria pá. Os ossos dos reis voltam para as tumbas, e a rainha manda selar o cemitério com prata.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1300
+  },
+  "w_arquivista": {
+   "t": "Na Grande Biblioteca, os livros estão ficando em branco. Alguém está tirando deles as almas dos escritores.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Arquivista-de-almas",
+      "n": 1
+     }
+    ],
+    "ambiente": "Entre as estantes da biblioteca, um morto magro de óculos de vidro negro escreve num livro de pele, e as letras das outras páginas voam até ele.",
+    "vitoria": "w_arquivista_fim",
+    "fuga": "c4_fuga",
+    "mapa": "cripta"
+   }
+  },
+  "w_arquivista_fim": {
+   "t": "O Arquivista cai, e as letras voltam voando para os livros. O bibliotecário-mor te dá um tomo raro como agradecimento.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1300
+  },
+  "w_juiza": {
+   "t": "Uma neblina cobriu o Vale das Brumas, e quem entra é julgado por uma corte de fadas, e quase sempre condenado.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Juíza-da-corte-das-brumas",
+      "n": 1
+     }
+    ],
+    "ambiente": "No vale enevoado, uma mulher alta de vestes de névoa e balança de prata bate o martelo, e a sentença é a sua.",
+    "vitoria": "w_juiza_fim",
+    "fuga": "c4_fuga",
+    "mapa": "jardim"
+   }
+  },
+  "w_juiza_fim": {
+   "t": "A Juíza das Brumas some com a névoa. No lugar da corte, só flores brancas e os viajantes condenados, livres.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1400
+  },
+  "w_furacao": {
+   "t": "Uma tempestade que não se move está parada sobre a costa leste há uma semana, destruindo as vilas de pescadores.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Olho-do-furacão",
+      "n": 1
+     }
+    ],
+    "ambiente": "No meio da tempestade, um olho enorme de vento e raios abre a pálpebra, e o mar inteiro se ergue contra você.",
+    "vitoria": "w_furacao_fim",
+    "fuga": "c4_fuga",
+    "mapa": "praia"
+   }
+  },
+  "w_furacao_fim": {
+   "t": "O olho do furacão se fecha e a tempestade se desfaz em chuva fina. As vilas da costa começam a reconstruir no mesmo dia.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1500
+  },
+  "w_imperatriz": {
+   "t": "No Lago de Sal, uma cidade afundada voltou à superfície, e a imperatriz dela quer o trono de Altacoroa de volta.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Imperatriz-de-sal",
+      "n": 1
+     },
+     {
+      "b": "Esqueleto",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na cidade de sal que subiu do lago, uma imperatriz de pele branca como sal ergue um cetro, e dois soldados de sal se levantam ao lado dela.",
+    "vitoria": "w_imperatriz_fim",
+    "fuga": "c4_fuga",
+    "mapa": "ilha_ruinas"
+   }
+  },
+  "w_imperatriz_fim": {
+   "t": "A Imperatriz de Sal se desfaz em cristais. A cidade afunda de novo, e só a coroa dela, de sal duro, fica na margem.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1500
+  },
+  "w_torre": {
+   "t": "Duas torres de carne marcham juntas pela planície do norte, na direção das muralhas.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Torre-de-carne",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na planície, duas torres de corpos costurados se arrastam lado a lado, e o chão treme a cada passo delas.",
+    "vitoria": "w_torre_fim",
+    "fuga": "c4_fuga",
+    "mapa": "estrada_emboscada"
+   }
+  },
+  "w_torre_fim": {
+   "t": "As duas torres desabam. Os homens-carneiro de Grom queimam o que sobra e cantam pelos mortos.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1600
+  },
+  "w_demonio": {
+   "t": "Pela rachadura do céu, um demônio abissal caiu na floresta do norte e está montando um acampamento.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Demônio Abissal",
+      "n": 1
+     },
+     {
+      "b": "Cão Infernal",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na floresta queimada, um demônio de asas rasgadas ergue um chicote de fogo, e dois cães infernais avançam uivando.",
+    "vitoria": "w_demonio_fim",
+    "fuga": "c4_fuga",
+    "mapa": "clareira_brasa"
+   }
+  },
+  "w_demonio_fim": {
+   "t": "O demônio abissal vira cinza. Ele não era Baal-Zhurat — era só mais um. Do outro lado, ainda há muitos.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 1700
+  },
+  "w_tempestade": {
+   "t": "Um titã da tempestade desceu do pico mais alto do reino, enlouquecido pelos trovões que caem da rachadura.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Titã da Tempestade",
+      "n": 1
+     }
+    ],
+    "ambiente": "No alto do penhasco, um gigante do tamanho de uma torre de igreja ergue uma lança de raios.",
+    "vitoria": "w_tempestade_fim",
+    "fuga": "c4_fuga",
+    "mapa": "colina_orbes"
+   }
+  },
+  "w_tempestade_fim": {
+   "t": "O titã cai de joelhos e, antes de morrer, volta a si. — Obrigado — diz, com voz de trovão. — O céu está gritando. Não deixe ele vencer.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 2000
+  },
+  "w_dragao": {
+   "t": "Um Dragão Ancião acordou com o barulho do céu e reclama o reino inteiro como tesouro dele.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Dragão Ancião",
+      "n": 1
+     }
+    ],
+    "ambiente": "Nas ruínas da velha fortaleza, um dragão enorme e antigo abre as asas, e a sombra dele cobre o vale inteiro.",
+    "vitoria": "w_dragao_fim",
+    "fuga": "c4_fuga",
+    "mapa": "salao_dragao"
+   }
+  },
+  "w_dragao_fim": {
+   "t": "O Dragão Ancião cai. O tesouro dele é tão grande que a rainha manda dez carroças para buscar a parte do reino — e a sua.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "ouro": 3000
+  },
+  "v_inicio": {
+   "t": "Alguém na corte avisa o culto antes de cada ataque da rainha. Os suspeitos são três: o General Brann, velho e amargo; a Dama Selene, tesoureira; e o Chanceler Vorn, o conselheiro mais antigo, que serviu ao pai e ao avô da rainha.\n\n— Vorn me criou — diz Isolde, baixinho. — Não pode ser ele.",
+   "o": [
+    {
+     "t": "Revistar o gabinete do Chanceler Vorn à noite (Investigação CD 18)",
+     "ok": "v_gabinete",
+     "falha": "v_pego"
+    },
+    {
+     "t": "Interrogar os três suspeitos no conselho (Intuição CD 18)",
+     "ok": "v_conselho",
+     "falha": "v_pego"
+    }
+   ],
+   "local": {
+    "nome": "Palácio de Altacoroa",
+    "cat": "masmorra",
+    "desc": "Palácio real da capital, onde se esconde um traidor."
+   }
+  },
+  "v_gabinete": {
+   "t": "No gabinete de Vorn, atrás de um quadro do avô da rainha, há um cofre. Dentro dele, cartas assinadas com um trono de chamas — e um retrato de Vorn jovem, de cem anos atrás, idêntico ao de hoje.\n\nVorn não é velho. Ele não envelhece. É o fundador do culto, e serve ao Rei Demônio desde antes de a rainha nascer.",
+   "o": [
+    {
+     "t": "Levar as cartas à rainha e desmascarar Vorn no conselho",
+     "ir": "v_desmascara"
+    }
+   ],
+   "xp": {
+    "q": 1000,
+    "m": "descobrir o segredo do Chanceler Vorn",
+    "tipo": "narrativa"
+   },
+   "marca": "v_cartas"
+  },
+  "v_conselho": {
+   "t": "Você observa os três suspeitos durante o conselho. Brann bufa, Selene conta moedas, e Vorn sorri. Mas, quando a rainha fala da rachadura no céu, a sombra de Vorn na parede tem chifres por um instante.",
+   "o": [
+    {
+     "t": "Acusar Vorn na frente de todos",
+     "ir": "v_desmascara"
+    }
+   ],
+   "xp": {
+    "q": 1000,
+    "m": "perceber a sombra de Vorn",
+    "tipo": "narrativa"
+   }
+  },
+  "v_pego": {
+   "t": "Os guardas de Vorn te encontram onde você não devia estar. Ele aparece na porta, calmo, de mãos para trás. — Que pena — diz. — Eu gostava de você.\n\nE a sombra dele cresce na parede, com chifres.",
+   "o": [
+    {
+     "t": "Enfrentar o Chanceler",
+     "ir": "v_chefe"
+    }
+   ]
+  },
+  "v_desmascara": {
+   "t": "Vorn ouve a acusação sem tirar o sorriso do rosto. Quando a rainha lê as cartas em voz alta, ele bate palmas devagar.\n\n— Cem anos — diz. — Cem anos abrindo portas, e vocês só agora perceberam. Não importa. O Portal já está aberto.\n\nEle levanta a mão, e metade dos guardas do salão de trono vira para o lado dele.",
+   "o": [
+    {
+     "t": "Gritar para os guardas que Vorn os enfeitiçou (Persuasão CD 18)",
+     "ok": "v_chefe_fraco",
+     "falha": "v_chefe"
+    },
+    {
+     "t": "Atacar Vorn antes que ele termine o feitiço",
+     "ir": "v_chefe"
+    }
+   ]
+  },
+  "v_chefe": {
+   "t": "O Chanceler Vorn rasga a túnica de conselheiro, e por baixo veste uma armadura negra de espinhos, com uma espada longa que ele não usava havia cem anos. O trono atrás dele se cobre de sombras.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Senhor das Trevas",
+      "n": 1,
+      "nome": "Chanceler Vorn, o Primeiro Cultista",
+      "titulo": "Tenente do Rei Demônio · o traidor da corte",
+      "lore": "Conselheiro de três gerações de reis, que não envelhece há cem anos. Fundou o culto do trono de chamas e abriu, uma a uma, as portas do reino para o seu senhor."
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     },
+     {
+      "b": "Mercenário Cruel",
+      "n": 1
+     }
+    ],
+    "ambiente": "No salão de trono do palácio, um homem de armadura negra de espinhos ergue uma espada longa cercada de sombras; dois cultistas e um guarda enfeitiçado avançam ao lado dele.",
+    "vitoria": "v_vitoria",
+    "fuga": "c4_fuga",
+    "mapa": "palacio_trono"
+   }
+  },
+  "v_chefe_fraco": {
+   "t": "Os guardas acordam do feitiço e se voltam contra Vorn. Ele fica sozinho diante do trono.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Senhor das Trevas",
+      "n": 1,
+      "nome": "Chanceler Vorn, o Primeiro Cultista",
+      "titulo": "Tenente do Rei Demônio · o traidor da corte",
+      "lore": "Conselheiro de três gerações de reis, que não envelhece há cem anos. Fundou o culto do trono de chamas e abriu, uma a uma, as portas do reino para o seu senhor."
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 1
+     }
+    ],
+    "ambiente": "No salão de trono, o chanceler de armadura negra, cercado pelos guardas que voltaram a si, ergue as sombras uma última vez, com um único cultista ao lado.",
+    "vitoria": "v_vitoria",
+    "fuga": "c4_fuga",
+    "surpresa": true,
+    "mapa": "palacio_trono"
+   }
+  },
+  "v_vitoria": {
+   "t": "Vorn cai diante do trono, e o corpo dele envelhece cem anos em um segundo, até virar pó. Isolde chora pela primeira vez desde que você a conhece.\n\nEntre as cinzas, um anel de ferro com o trono de chamas. Pip o pega com cuidado. — Tem uma coisa escrita por dentro — diz. — \"O cavaleiro já marcha. O titã já sangra.\"",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "xp": {
+    "q": 8000,
+    "m": "desmascarar e derrotar o Chanceler Vorn",
+    "tipo": "missao"
+   },
+   "marca": "c4_vorn",
+   "ouro": 2000,
+   "item": {
+    "nome": "Anel do Primeiro Cultista",
+    "q": 1,
+    "desc": "Anel de ferro com o trono de chamas: esquenta quando um servo do Rei Demônio está perto.",
+    "peso": 0.1
+   }
+  },
+  "k_inicio": {
+   "t": "Ao amanhecer, os sinos de Altacoroa tocam todos juntos. Pela planície do norte vem um exército de mortos: soldados de armadura enferrujada, cavalos esqueléticos, bandeiras de reinos que não existem mais. Na frente deles, num cavalo negro sem olhos, um cavaleiro de armadura escura com um buraco no peito, onde devia estar o coração.\n\n— Sir Aldric — diz Hilde, pálida. — O campeão do avô da rainha. Morreu traindo o rei. Agora voltou.",
+   "o": [
+    {
+     "t": "Comandar a defesa da muralha (Intimidação CD 18)",
+     "ok": "k_muralha_ok",
+     "falha": "k_muralha"
+    },
+    {
+     "t": "Sair pelo portão e desafiar o cavaleiro para um duelo",
+     "ir": "k_duelo"
+    }
+   ],
+   "local": {
+    "nome": "Muralhas de Altacoroa",
+    "cat": "vila",
+    "desc": "Muralhas brancas da capital, sob ataque do Exército dos Mortos."
+   }
+  },
+  "k_muralha_ok": {
+   "t": "Os soldados te obedecem como obedeceriam à própria rainha. Os homens-carneiro de Grom atacam os mortos pelo flanco, e Hilde derruba as escadas com óleo fervente. O exército morto quebra contra a muralha como onda contra pedra.\n\nSó Sir Aldric continua avançando, sozinho, até o portão.",
+   "o": [
+    {
+     "t": "Descer e enfrentar Sir Aldric no portão",
+     "ir": "k_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 1500,
+    "m": "comandar a defesa das muralhas",
+    "tipo": "narrativa"
+   }
+  },
+  "k_muralha": {
+   "t": "A defesa se desorganiza, e os mortos sobem pelas escadas. Você corre pela muralha cortando esqueletos, até que o portão estoura e Sir Aldric entra a cavalo.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Esqueleto",
+      "n": 3
+     },
+     {
+      "b": "Armadura-do-traído",
+      "n": 1
+     }
+    ],
+    "ambiente": "No alto da muralha branca, esqueletos de armadura enferrujada sobem pelas escadas, e uma armadura vazia cheia de névoa negra os comanda.",
+    "vitoria": "k_chefe",
+    "fuga": "c4_fuga",
+    "mapa": "muralha_cidade"
+   }
+  },
+  "k_duelo": {
+   "t": "Você sai pelo portão sozinho, e o exército morto para. Sir Aldric ergue a mão, e os mortos abrem um círculo em volta de vocês dois.\n\n— Um duelo — diz o cavaleiro, com voz de túmulo. — Como nos velhos tempos. Ninguém vai interferir. Eu prometo. E eu nunca quebrei uma promessa, a não ser uma.",
+   "o": [
+    {
+     "t": "Duelar com Sir Aldric",
+     "ir": "k_chefe_duelo"
+    }
+   ],
+   "xp": {
+    "q": 1000,
+    "m": "desafiar o Cavaleiro Sem Coração",
+    "tipo": "narrativa"
+   }
+  },
+  "k_chefe": {
+   "t": "Sir Aldric desce do cavalo negro diante do portão quebrado e saca uma espada que goteja escuridão.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cavaleiro da Morte",
+      "n": 1,
+      "nome": "Sir Aldric, o Sem Coração",
+      "titulo": "Tenente do Rei Demônio · comandante do Exército dos Mortos",
+      "lore": "Campeão do avô da rainha, que trocou o próprio coração por uma vitória e perdeu as duas coisas. Voltou à frente de um exército de mortos para derrubar as muralhas da capital."
+     },
+     {
+      "b": "Armadura-do-traído",
+      "n": 1
+     },
+     {
+      "b": "Esqueleto",
+      "n": 2
+     }
+    ],
+    "ambiente": "No portão quebrado de Altacoroa, um cavaleiro de armadura escura com um buraco no peito saca uma espada que goteja escuridão, e os mortos do exército se fecham em volta.",
+    "vitoria": "k_vitoria",
+    "fuga": "c4_fuga",
+    "mapa": "muralha_cidade"
+   }
+  },
+  "k_chefe_fraco": {
+   "t": "Sem o exército, Sir Aldric chega ao portão sozinho, e desce do cavalo para lutar a pé.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cavaleiro da Morte",
+      "n": 1,
+      "nome": "Sir Aldric, o Sem Coração",
+      "titulo": "Tenente do Rei Demônio · comandante do Exército dos Mortos",
+      "lore": "Campeão do avô da rainha, que trocou o próprio coração por uma vitória e perdeu as duas coisas. Voltou à frente de um exército de mortos para derrubar as muralhas da capital."
+     }
+    ],
+    "ambiente": "Diante do portão de Altacoroa, o cavaleiro sem coração, sozinho, desce do cavalo negro e ergue a espada escura.",
+    "vitoria": "k_vitoria",
+    "fuga": "c4_fuga",
+    "mapa": "muralha_cidade"
+   }
+  },
+  "k_chefe_duelo": {
+   "t": "O círculo de mortos se fecha. Só vocês dois, a planície e o vento.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cavaleiro da Morte",
+      "n": 1,
+      "nome": "Sir Aldric, o Sem Coração",
+      "titulo": "Tenente do Rei Demônio · comandante do Exército dos Mortos",
+      "lore": "Campeão do avô da rainha, que trocou o próprio coração por uma vitória e perdeu as duas coisas. Voltou à frente de um exército de mortos para derrubar as muralhas da capital."
+     }
+    ],
+    "ambiente": "Num círculo de soldados mortos que só assistem, o cavaleiro sem coração saúda com a espada antes de atacar.",
+    "vitoria": "k_vitoria",
+    "fuga": "c4_fuga",
+    "mapa": "muralha_cidade"
+   }
+  },
+  "k_vitoria": {
+   "t": "Sir Aldric cai de joelhos, e pelo buraco no peito dele escapa uma luz fraca, quase dourada. — O coração… — diz. — Eu dei o meu a ele, há setenta anos, em troca de vencer uma guerra. Perdi a guerra e a alma. Não faça trato nenhum com ele. Nenhum.\n\nO exército de mortos cai ao mesmo tempo, como marionetes com os fios cortados. Altacoroa grita o seu nome das muralhas.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "xp": {
+    "q": 9000,
+    "m": "derrotar Sir Aldric e o Exército dos Mortos",
+    "tipo": "missao"
+   },
+   "marca": "c4_aldric",
+   "ouro": 2500,
+   "item": {
+    "nome": "Espada de Aldric, limpa",
+    "q": 1,
+    "desc": "A espada do cavaleiro, que voltou a brilhar quando ele morreu em paz.",
+    "peso": 3
+   }
+  },
+  "x_inicio": {
+   "t": "Sob as montanhas do leste existe uma prisão que os deuses antigos fizeram para um titã: correntes do tamanho de pontes presas a pilares de pedra. Pip ouviu dos homens-carneiro que os demônios estão lá, quebrando as correntes, uma por noite. Se o titã sair, ele vai derrubar as muralhas de Altacoroa com as mãos.\n\nMas Hilde conta outra história: — O titã não foi preso por ser mau. Foi preso porque não quis obedecer aos deuses. Ele não obedece a ninguém. Nem ao Rei Demônio.",
+   "o": [
+    {
+     "t": "Descer até a prisão do titã",
+     "ir": "x_prisao"
+    }
+   ],
+   "local": {
+    "nome": "Prisão do Titã",
+    "cat": "masmorra",
+    "desc": "Prisão antiga sob as montanhas do leste, onde dorme um titã acorrentado."
+   }
+  },
+  "x_prisao": {
+   "t": "A prisão é uma caverna do tamanho de um vale. No meio dela, o titã está de joelhos, preso por correntes que descem do teto e saem do chão. Três delas já estão quebradas. Em volta, ferreiros do inferno martelam a quarta, e um demônio abissal grita ordens.\n\nO titã abre um olho do tamanho de uma porta e te olha.",
+   "o": [
+    {
+     "t": "Atacar os demônios antes que quebrem a quarta corrente",
+     "ir": "x_demonios"
+    },
+    {
+     "t": "Falar com o titã (Persuasão CD 19)",
+     "ok": "x_conversa",
+     "falha": "x_demonios"
+    }
+   ]
+  },
+  "x_demonios": {
+   "t": "Os demônios param de martelar e se viram para você.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Demônio Abissal",
+      "n": 1
+     },
+     {
+      "b": "Ferreiro-do-inferno",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na caverna da prisão, ao pé de um titã acorrentado, um demônio abissal ergue o chicote de fogo, e dois ferreiros do inferno largam os martelos para pegar as armas.",
+    "vitoria": "x_escolha",
+    "fuga": "c4_fuga",
+    "mapa": "prisao_tita"
+   }
+  },
+  "x_conversa": {
+   "t": "O titã fala, e a voz dele faz as pedras caírem do teto. — Mil anos aqui, pequeno. Os deuses me prenderam porque eu disse não. Os demônios vieram me soltar para eu dizer sim. Eu vou dizer não a eles também.\n\n— Mas vou sair. E quando eu sair, alguém vai sofrer. Você decide quem.",
+   "o": [
+    {
+     "t": "Enfrentar os demônios que vigiam a prisão",
+     "ir": "x_demonios"
+    }
+   ],
+   "xp": {
+    "q": 1500,
+    "m": "conversar com o Titã Acorrentado",
+    "tipo": "narrativa"
+   },
+   "marca": "x_conversou"
+  },
+  "x_escolha": {
+   "t": "Os demônios caem. O titã puxa a quarta corrente, que range e estala. Restam duas. Se você ajudar, ele sai livre. Se você esperar, os deuses antigos talvez tivessem razão.",
+   "o": [
+    {
+     "t": "Quebrar as últimas correntes e libertar o titã (Atletismo CD 19)",
+     "se": "x_conversou",
+     "ok": "x_livre",
+     "falha": "x_furia"
+    },
+    {
+     "t": "Reforçar as correntes com as runas anãs de Hilde (Arcanismo CD 19)",
+     "ok": "x_preso",
+     "falha": "x_furia"
+    },
+    {
+     "t": "Enfrentar o titã antes que ele se solte",
+     "ir": "x_furia"
+    }
+   ]
+  },
+  "x_livre": {
+   "t": "A última corrente estoura com um som de sino rachando. O titã se levanta, e a cabeça dele some no escuro do teto. Ele olha para você por muito tempo.\n\n— Ninguém nunca me soltou de graça — diz. — Quando o Rei Demônio subir no trono dele para lutar com você, olhe para cima. Eu vou estar lá.\n\nE vai embora pela montanha, abrindo um túnel com os ombros.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "x_fim_paz"
+    }
+   ],
+   "xp": {
+    "q": 9000,
+    "m": "libertar o Titã Acorrentado",
+    "tipo": "missao"
+   },
+   "marca": "tita_aliado"
+  },
+  "x_fim_paz": {
+   "t": "Você conta à rainha o que fez, e ela fica muito tempo em silêncio. — Ou você é a pessoa mais sábia do meu reino — diz por fim —, ou a mais louca. Espero que seja a primeira.",
+   "o": [
+    {
+     "t": "Ver o que fazer em seguida",
+     "ir": "c4_volta"
+    }
+   ],
+   "marca": "c4_tita",
+   "ouro": 1500
+  },
+  "x_preso": {
+   "t": "As runas de Hilde brilham nas correntes, e elas voltam a ficar inteiras, uma por uma, até as quebradas. O titã ruge, mas não se mexe mais. — Os deuses de novo — diz, cansado. — Sempre os deuses.\n\nA prisão volta a ficar em silêncio. O Rei Demônio perdeu a arma que queria.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "xp": {
+    "q": 9000,
+    "m": "acorrentar de novo o titã",
+    "tipo": "missao"
+   },
+   "marca": "c4_tita",
+   "ouro": 1500
+  },
+  "x_furia": {
+   "t": "O titã arrebenta as correntes que restam e se ergue, furioso, sem saber mais quem é amigo e quem é inimigo.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Titã-acorrentado",
+      "n": 1,
+      "nome": "O Titã Acorrentado",
+      "titulo": "Prisioneiro dos deuses antigos",
+      "lore": "Preso há mil anos por dizer não aos deuses. Os demônios querem soltá-lo para derrubar Altacoroa, mas ele também não obedece a ninguém."
+     }
+    ],
+    "ambiente": "Na caverna da prisão, um titã do tamanho de uma torre arrebenta as últimas correntes, com pedaços de ferro ainda presos aos pulsos, e ataca tudo que se mexe.",
+    "vitoria": "x_vitoria",
+    "fuga": "c4_fuga",
+    "mapa": "prisao_tita"
+   }
+  },
+  "x_vitoria": {
+   "t": "O titã cai de joelhos e, antes de fechar os olhos, sorri. — Melhor você do que eles — diz. A prisão inteira treme quando ele tomba.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ],
+   "xp": {
+    "q": 9000,
+    "m": "derrotar o Titã Acorrentado",
+    "tipo": "missao"
+   },
+   "marca": "c4_tita",
+   "ouro": 1500,
+   "item": {
+    "nome": "Elo da corrente do titã",
+    "q": 1,
+    "desc": "Um elo de ferro dos deuses antigos, do tamanho de um escudo.",
+    "peso": 5
+   }
+  },
+  "a4_inicio": {
+   "t": "A rainha reúne o conselho de guerra. — Se esperarmos, ele vem — diz Isolde. — Se formos, talvez ele não esteja pronto.\n\nVocê atravessa o Portal no topo das Montanhas de Obsidiana. Do outro lado, o Abismo é um céu vermelho sem sol, montanhas de lava e, ao longe, uma fortaleza negra sobre um rio de fogo. Entre você e ela, uma ponte estreita de ossos sobre um vazio sem fundo: a Ponte das Almas.\n\nNa ponte, milhares de almas caminham em fila, e no meio dela algo enorme as come uma por uma.",
+   "o": [
+    {
+     "t": "Atravessar a ponte escondido entre as almas (Furtividade CD 19)",
+     "ok": "a4_chefe_surpresa",
+     "falha": "a4_chefe"
+    },
+    {
+     "t": "Andar pela ponte de frente, com a arma na mão",
+     "ir": "a4_chefe"
+    }
+   ],
+   "local": {
+    "nome": "Ponte das Almas",
+    "cat": "masmorra",
+    "desc": "Ponte estreita de ossos sobre o vazio do Abismo."
+   }
+  },
+  "a4_chefe": {
+   "t": "O Devorador de Almas se vira. É um espectro alto e magro de mantos rasgados, com um grito parado na boca, e cada alma que ele engole sai de novo pelos olhos dele. Ele chama o seu nome com a voz de alguém que você perdeu.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Devorador de Almas",
+      "n": 1,
+      "nome": "O Devorador de Almas",
+      "titulo": "Guardião da Ponte das Almas",
+      "lore": "Um espectro de mantos rasgados que come as almas que atravessam a ponte do Abismo, e chama você com a voz de alguém que você perdeu."
+     },
+     {
+      "b": "Espectro",
+      "n": 2
+     }
+    ],
+    "ambiente": "No meio da ponte de ossos sobre o vazio, um espectro alto de mantos rasgados larga as almas que estava comendo, e dois espectros famintos se soltam dela.",
+    "vitoria": "a4_vitoria",
+    "fuga": "c4_fuga",
+    "mapa": "ponte_lamina"
+   }
+  },
+  "a4_chefe_surpresa": {
+   "t": "Você chega até o Devorador escondido entre as almas, e ataca antes que ele perceba que você está vivo.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Devorador de Almas",
+      "n": 1,
+      "nome": "O Devorador de Almas",
+      "titulo": "Guardião da Ponte das Almas",
+      "lore": "Um espectro de mantos rasgados que come as almas que atravessam a ponte do Abismo, e chama você com a voz de alguém que você perdeu."
+     },
+     {
+      "b": "Espectro",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na ponte de ossos, o Devorador de Almas ainda está de costas, engolindo uma alma, quando você sai da fila e ataca.",
+    "vitoria": "a4_vitoria",
+    "fuga": "c4_fuga",
+    "surpresa": true,
+    "mapa": "ponte_lamina"
+   }
+  },
+  "a4_vitoria": {
+   "t": "O Devorador de Almas se desfaz, e de dentro dele saem milhares de almas, brilhando, subindo para o céu vermelho como faíscas de uma fogueira. Uma delas para na sua frente por um segundo, e tem o rosto de Sir Aldric, sorrindo, com um coração dourado no peito.\n\nA ponte termina numa praia de cinzas, diante do Rio de Lava. Do outro lado, a Fortaleza do Trono.",
+   "o": [
+    {
+     "t": "Montar acampamento e voltar para a Cidadela pelo Portal",
+     "ir": "c4_volta"
+    }
+   ],
+   "xp": {
+    "q": 10000,
+    "m": "destruir o Devorador de Almas e libertar as almas da ponte",
+    "tipo": "missao"
+   },
+   "marca": "c4_abismo",
+   "ouro": 1000
+  },
+  "p_inicio": {
+   "t": "O Rio de Lava cerca a Fortaleza do Trono como um fosso. Não há ponte, não há barco. Só uma criatura voa sobre ele, de um lado para o outro: Morvathys, a Peste Alada, o dragão do Rei Demônio. Por onde passa, o ar fica amarelo e tudo que respira tosse sangue.\n\n— Se você derrubar o dragão — diz Hilde, que atravessou com você —, a gente usa o corpo dele de ponte.",
+   "o": [
+    {
+     "t": "Esperar o dragão pousar no ninho para atacar (Sobrevivência CD 19)",
+     "ok": "p_chefe_surpresa",
+     "falha": "p_chefe"
+    },
+    {
+     "t": "Chamar o dragão para a luta na margem",
+     "ir": "p_chefe"
+    },
+    {
+     "t": "Soprar o chifre de Grom para os homens-carneiro distraírem o dragão",
+     "se": "c3_chifre",
+     "ir": "p_chefe_surpresa"
+    }
+   ],
+   "local": {
+    "nome": "Rio de Lava",
+    "cat": "masmorra",
+    "desc": "Rio de fogo que cerca a Fortaleza do Trono, no Abismo."
+   }
+  },
+  "p_chefe": {
+   "t": "Morvathys desce do céu vermelho, e a névoa amarela vem antes dele.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Dragão-da-peste",
+      "n": 1,
+      "nome": "Morvathys, a Peste Alada",
+      "titulo": "O dragão do Rei Demônio",
+      "lore": "Voa sobre o Rio de Lava que cerca a Fortaleza do Trono. Por onde passa, o ar fica amarelo e tudo o que respira adoece."
+     }
+    ],
+    "ambiente": "Na margem do rio de lava, um dragão de escamas verdes e podres e asas furadas pousa no meio de uma névoa amarela que queima os pulmões.",
+    "vitoria": "p_vitoria",
+    "fuga": "c4_fuga",
+    "mapa": "rio_lava"
+   }
+  },
+  "p_chefe_surpresa": {
+   "t": "O dragão pousa no ninho de ossos na beira do rio, cansado, e você ataca antes que ele levante a cabeça.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Dragão-da-peste",
+      "n": 1,
+      "nome": "Morvathys, a Peste Alada",
+      "titulo": "O dragão do Rei Demônio",
+      "lore": "Voa sobre o Rio de Lava que cerca a Fortaleza do Trono. Por onde passa, o ar fica amarelo e tudo o que respira adoece."
+     }
+    ],
+    "ambiente": "No ninho de ossos na beira do rio de lava, o dragão da peste ainda está de cabeça baixa, comendo, quando você ataca.",
+    "vitoria": "p_vitoria",
+    "fuga": "c4_fuga",
+    "surpresa": true,
+    "mapa": "rio_lava"
+   }
+  },
+  "p_vitoria": {
+   "t": "Morvathys cai atravessado sobre o Rio de Lava, e o corpo enorme dele vira uma ponte negra até o portão da Fortaleza do Trono. A névoa amarela se dissipa.\n\nDo alto da fortaleza, uma voz grave e calma ecoa por todo o Abismo, e você a reconhece dos seus sonhos: — Falta pouco. Suba.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela e se preparar para a última luta",
+     "ir": "c4_volta"
+    }
+   ],
+   "xp": {
+    "q": 11000,
+    "m": "derrubar Morvathys, a Peste Alada",
+    "tipo": "missao"
+   },
+   "marca": "c4_peste",
+   "ouro": 3000,
+   "item": {
+    "nome": "Dente de Morvathys",
+    "q": 1,
+    "desc": "Um dente do dragão da peste: quem o carrega não adoece.",
+    "peso": 1
+   }
+  },
+  "rd_inicio": {
+   "t": "Na véspera da última batalha, a Cidadela inteira está acordada. Tessaly benze as armas de todos. Hilde canta baixinho uma canção anã de despedida. Grom afia os chifres. Pip, que não pode ir, te dá um embrulho: um pão de mel, igual ao da festa do forte.\n\nA Rainha Isolde te acompanha até o Portal. — Volte — diz. Não é uma ordem. É um pedido.",
+   "o": [
+    {
+     "t": "Atravessar o Portal pela última vez",
+     "ir": "rd_fortaleza"
+    }
+   ]
+  },
+  "rd_fortaleza": {
+   "t": "Você atravessa a ponte feita do corpo de Morvathys e entra na Fortaleza do Trono. Os corredores são de obsidiana e estão vazios: o Rei Demônio mandou todos os servos embora. Ele quer você sozinho.\n\nNo fim do último corredor, uma escada sobe até uma caverna de lava sem fim. No meio dela, sobre uma ilha de pedra negra, o trono. E nele, sentado, o Rei Demônio.\n\nEle é maior que Baal-Zhurat, tem chifres que tocam o teto da caverna e uma coroa de ferro derretido. Ele se levanta devagar, como alguém que esperou muito tempo por isso.\n\n— Eu te vi nascer na história, {nome} — diz, e a voz dele é a mesma dos seus pesadelos. — Cinzarrão. Valrubra. Vigília-Negra. Altacoroa. Você fechou todas as minhas portas. Agora só falta uma: você.",
+   "o": [
+    {
+     "t": "Olhar para cima, chamando o titã",
+     "se": "tita_aliado",
+     "ir": "rd_tita"
+    },
+    {
+     "t": "Chamar Ignavar, o dragão",
+     "se": "ignavar_aliado",
+     "ir": "rd_dragao"
+    },
+    {
+     "t": "Erguer a Adaga Sagrada de Valrubra e rezar com Tessaly (Religião CD 20)",
+     "se": "moravia_morta",
+     "ok": "rd_bencao",
+     "falha": "rd_chefe"
+    },
+    {
+     "t": "Enfrentar o Rei Demônio",
+     "ir": "rd_chefe"
+    }
+   ]
+  },
+  "rd_tita": {
+   "t": "O teto da caverna se parte. Uma mão do tamanho de uma casa desce do alto e agarra o Rei Demônio pelos chifres. O titã que você libertou ruge, e puxa, e o Rei Demônio é arrancado do trono e jogado contra as paredes de lava.\n\n— Eu disse que estaria aqui — diz o titã. E some de novo pelo buraco, porque nenhuma prisão, nem a dele mesmo, o segura por muito tempo.",
+   "o": [
+    {
+     "t": "Chamar Ignavar, o dragão",
+     "se": "ignavar_aliado",
+     "ir": "rd_dragao"
+    },
+    {
+     "t": "Enfrentar o Rei Demônio ferido",
+     "ir": "rd_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 2000,
+    "m": "receber a ajuda do titã",
+    "tipo": "narrativa"
+   },
+   "marca": "rd_ajuda"
+  },
+  "rd_dragao": {
+   "t": "Um rugido atravessa o Portal lá longe, e Ignavar entra na caverna de lava como se fosse a casa dele. — Eu disse para você olhar para o céu! — ri o dragão vermelho, e cospe fogo direto na coroa do Rei Demônio. O ferro derretido escorre pelo rosto dele.\n\n— Agora estamos quites, pequeno — diz Ignavar. E vai embora, porque dragão não morre pela guerra de ninguém.",
+   "o": [
+    {
+     "t": "Enfrentar o Rei Demônio ferido",
+     "ir": "rd_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 2000,
+    "m": "receber a ajuda de Ignavar",
+    "tipo": "narrativa"
+   },
+   "marca": "rd_ajuda"
+  },
+  "rd_bencao": {
+   "t": "Você ergue a adaga, e a oração de Tessaly, que você ouviu tantas vezes no hospital de Valrubra, sai da sua boca sozinha. A adaga brilha como um pedaço de sol. O Rei Demônio cobre os olhos pela primeira vez em mil anos.\n\nA luz não o mata. Mas o deixa menor.",
+   "o": [
+    {
+     "t": "Enfrentar o Rei Demônio enfraquecido",
+     "ir": "rd_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 2000,
+    "m": "abençoar a lâmina com a fé de Valrubra",
+    "tipo": "enigma"
+   },
+   "marca": "rd_ajuda"
+  },
+  "rd_chefe": {
+   "t": "O Rei Demônio desce do trono, e a lava se abre aos pés dele como um tapete.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Rei Demônio",
+      "n": 1,
+      "nome": "O Rei Demônio",
+      "img": "assets/chefes/rei-demonio-9195462a.webp",
+      "titulo": "Chefe final · senhor do Abismo",
+      "lore": "Esperou mil anos num trono de lava, do outro lado de portas que o culto abriu uma a uma. Você fechou todas elas. Agora só falta uma."
+     },
+     {
+      "b": "Cão Infernal",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na caverna de lava sem fim, o Rei Demônio desce do trono de pedra negra, com chifres que tocam o teto e uma coroa de ferro derretido; dois cães infernais saem da lava ao lado dele.",
+    "vitoria": "rd_vitoria",
+    "fuga": "rd_fuga",
+    "mapa": "trono_lava"
+   }
+  },
+  "rd_chefe_fraco": {
+   "t": "Ferido, de coroa derretida, o Rei Demônio ainda se levanta. E ainda é a coisa mais terrível que você já viu.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Rei Demônio",
+      "n": 1,
+      "nome": "O Rei Demônio",
+      "img": "assets/chefes/rei-demonio-9195462a.webp",
+      "titulo": "Chefe final · senhor do Abismo",
+      "lore": "Esperou mil anos num trono de lava, do outro lado de portas que o culto abriu uma a uma. Você fechou todas elas. Agora só falta uma."
+     }
+    ],
+    "ambiente": "Diante do trono de lava, o Rei Demônio, ferido e sozinho, se ergue com a coroa derretida escorrendo pelo rosto e abre os braços para a última luta.",
+    "vitoria": "rd_vitoria",
+    "fuga": "rd_fuga",
+    "mapa": "trono_lava"
+   }
+  },
+  "rd_fuga": {
+   "t": "Você recua pela ponte de Morvathys, e o Rei Demônio não te segue. Ele volta a se sentar no trono e espera. — Volte quando estiver pronto — diz a voz dele, dentro da sua cabeça. — Eu tenho todo o tempo do mundo. Você não.",
+   "o": [
+    {
+     "t": "Voltar à Cidadela",
+     "ir": "c4_volta"
+    }
+   ]
+  },
+  "rd_vitoria": {
+   "t": "O Rei Demônio cai de joelhos diante do próprio trono. A coroa de ferro rola pela pedra e afunda na lava. Ele olha para você, e pela primeira vez a voz dele não é de pesadelo: é só cansada.\n\n— Mil anos esperando a porta abrir — diz. — E quem passou por ela foi você.\n\nO corpo dele vira cinza, e a cinza vira vento, e o vento sopra para fora da caverna. O trono racha ao meio. Lá no alto, você ouve um som que parece o mundo inteiro respirando de alívio: o Portal está se fechando.",
+   "o": [
+    {
+     "t": "Correr para o Portal antes que ele feche",
+     "ir": "rd_fim"
+    }
+   ],
+   "xp": {
+    "q": 20000,
+    "m": "derrotar o Rei Demônio",
+    "tipo": "missao"
+   },
+   "marca": "rei_morto",
+   "ouro": 10000,
+   "item": {
+    "nome": "Coroa partida do Rei Demônio",
+    "q": 1,
+    "desc": "O que sobrou da coroa de ferro: um pedaço frio, que nunca mais vai esquentar.",
+    "peso": 1
+   }
+  },
+  "rd_fim": {
+   "t": "Você atravessa o Portal no último segundo, e ele se fecha atrás de você com o barulho de uma porta muito grande, muito velha, batendo pela última vez. No céu do norte, a rachadura vermelha some. A noite volta a ser só noite.\n\nEm Altacoroa, a festa dura sete dias. A Rainha Isolde te dá um título, terras e um lugar no conselho. Hilde volta para Vigília-Negra com uma bandeira nova. Tessaly reabre a catedral de São Albin. Grom volta para as montanhas com a tribo inteira. E Pip, já não tão menino, pede para ser o seu escudeiro.\n\nEm Cinzarrão, onde tudo começou, alguém apaga o último desenho de trono de chamas de uma porta, e pinta no lugar uma flor.\n\n— Fim da campanha: Os Portões do Abismo —",
+   "o": [
+    {
+     "t": "Ver o epílogo",
+     "ir": "fim4"
+    }
+   ]
+  },
+  "fim4": {
+   "t": "Os Portões do Abismo estão fechados. O Rei Demônio é cinza ao vento. E o seu nome, {nome}, vai ser cantado nas tavernas de todos os reinos por muito tempo.\n\n📜 Fim da campanha gravada. Obrigado por jogar! Se você tiver uma chave de IA, o Mestre IA pode continuar as suas aventuras daqui, num mundo que agora é seu.",
    "fim": true
   }
  }
