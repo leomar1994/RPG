@@ -564,7 +564,8 @@
     ],
     "ambiente": "Entre os pinheiros, duas figuras de manto escuro saltam de trás de um tronco caído, facas curvas na mão, rezando numa língua áspera.",
     "vitoria": "pos_emboscada",
-    "fuga": "fuga_estrada"
+    "fuga": "fuga_estrada",
+    "mapa": "emboscada"
    }
   },
   "emboscada_surpresa": {
@@ -579,7 +580,8 @@
     "ambiente": "Dois acólitos agachados atrás de um tronco caído nem têm tempo de levantar.",
     "vitoria": "pos_emboscada",
     "fuga": "fuga_estrada",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "emboscada"
    }
   },
   "pos_emboscada": {
@@ -720,7 +722,8 @@
     ],
     "ambiente": "Diante do moinho queimado, um cão negro do tamanho de um bezerro avança soltando fumaça, enquanto uma criaturinha de fogo voa em círculos rindo.",
     "vitoria": "moinho_dentro",
-    "fuga": "fuga_moinho"
+    "fuga": "fuga_moinho",
+    "mapa": "moinho_queimado"
    }
   },
   "luta_diabrete": {
@@ -734,7 +737,8 @@
     ],
     "ambiente": "Uma criaturinha de chifres feita de chama de vela sai voando da janela, rindo e soltando fagulhas.",
     "vitoria": "diabrete_morto",
-    "fuga": "fuga_moinho"
+    "fuga": "fuga_moinho",
+    "mapa": "moinho_queimado"
    }
   },
   "diabrete_morto": {
@@ -772,7 +776,8 @@
     ],
     "ambiente": "Na porta do moinho, um cão negro do tamanho de um bezerro se levanta das cinzas, soltando fumaça pela boca, com brasas entre os dentes.",
     "vitoria": "moinho_dentro",
-    "fuga": "fuga_moinho"
+    "fuga": "fuga_moinho",
+    "mapa": "moinho_queimado"
    }
   },
   "fuga_moinho": {
@@ -854,7 +859,8 @@
     ],
     "ambiente": "De dentro dos sacos de farinha sai uma sanguessuga vermelha e inchada, do tamanho de um braço, com uma boca redonda cheia de dentes.",
     "vitoria": "sanguessuga_fim",
-    "fuga": "santuario"
+    "fuga": "santuario",
+    "mapa": "moinho_queimado"
    }
   },
   "sanguessuga_fim": {
@@ -922,7 +928,8 @@
     ],
     "ambiente": "No túnel quente, dois aldeões mortos de olhos leitosos arrastam os pés na sua direção, e uma figura pequena de cera derretida, com um pavio aceso na cabeça, abre a boca num grito sem som.",
     "vitoria": "pos_mortos",
-    "fuga": "altar"
+    "fuga": "altar",
+    "mapa": "tunel_quente"
    }
   },
   "pos_mortos": {
@@ -1046,7 +1053,8 @@
     ],
     "ambiente": "No salão quente do altar de pedra negra, um homem magro de manto vermelho ergue uma faca em brasa, e dois acólitos avançam rezando. Velas acesas formam um círculo em volta da laje.",
     "vitoria": "vitoria_final",
-    "fuga": "fuga_final"
+    "fuga": "fuga_final",
+    "mapa": "salao_altar"
    }
   },
   "luta_final_surpresa": {
@@ -1068,7 +1076,8 @@
     "ambiente": "No salão do altar, o homem de manto vermelho e seus dois acólitos são pegos de surpresa, ainda presos ao canto do ritual.",
     "vitoria": "vitoria_final",
     "fuga": "fuga_final",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "salao_altar"
    }
   },
   "luta_final_menos": {
@@ -1089,7 +1098,8 @@
     ],
     "ambiente": "No salão do altar, o homem de manto vermelho rosna com duas vozes enquanto o último acólito, trêmulo, se põe à frente dele.",
     "vitoria": "vitoria_final",
-    "fuga": "fuga_final"
+    "fuga": "fuga_final",
+    "mapa": "salao_altar"
    }
   },
   "vitoria_final": {
@@ -1258,7 +1268,8 @@
     "ambiente": "Entre as lápides, sob a lua, dois esqueletos carregam um caixão e um carniçal curvado fareja o ar, de costas para você.",
     "vitoria": "cem_vitoria",
     "fuga": "cem_fuga",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "cemiterio"
    }
   },
   "cem_noite_falha": {
@@ -1276,7 +1287,8 @@
     ],
     "ambiente": "Entre as lápides, um carniçal de pele cinzenta guincha, e dois esqueletos saem do mausoléu arrastando os pés.",
     "vitoria": "cem_vitoria",
-    "fuga": "cem_fuga"
+    "fuga": "cem_fuga",
+    "mapa": "cemiterio"
    }
   },
   "cem_mausoleu": {
@@ -1294,7 +1306,8 @@
     ],
     "ambiente": "No mausoléu escuro, dois esqueletos se levantam das gavetas dos mortos, e um carniçal de dentes de cão salta do alto de um sarcófago.",
     "vitoria": "cem_vitoria",
-    "fuga": "cem_fuga"
+    "fuga": "cem_fuga",
+    "mapa": "capela_tumulos"
    }
   },
   "cem_vitoria": {
@@ -1408,7 +1421,8 @@
     ],
     "ambiente": "No celeiro escuro, entre fardos de feno e aldeões em fuga, três acólitos avançam com facas em brasa e uma criaturinha de chama voa da lanterna.",
     "vitoria": "cel_vitoria",
-    "fuga": "cel_fuga"
+    "fuga": "cel_fuga",
+    "mapa": "celeiro"
    }
   },
   "cel_luta": {
@@ -1426,7 +1440,8 @@
     ],
     "ambiente": "No celeiro escuro, três acólitos de facas em brasa avançam enquanto o pregador foge para trás do palco, e a chama de uma lanterna ganha olhos e asas.",
     "vitoria": "cel_vitoria",
-    "fuga": "cel_fuga"
+    "fuga": "cel_fuga",
+    "mapa": "celeiro"
    }
   },
   "cel_luta_surpresa": {
@@ -1445,7 +1460,8 @@
     "ambiente": "No palco de caixas do celeiro, três acólitos são pegos de surpresa, e o diabrete da lanterna guincha tarde demais.",
     "vitoria": "cel_vitoria",
     "fuga": "cel_fuga",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "celeiro"
    }
   },
   "cel_desmascarado": {
@@ -1463,7 +1479,8 @@
     ],
     "ambiente": "Cercados pelos aldeões furiosos, dois acólitos e uma criaturinha de chama encurralados no palco do celeiro decidem lutar.",
     "vitoria": "cel_vitoria",
-    "fuga": "cel_fuga"
+    "fuga": "cel_fuga",
+    "mapa": "celeiro"
    }
   },
   "cel_vitoria": {
@@ -1556,7 +1573,8 @@
     "ambiente": "No escuro do bosque, um lobo magro de olhos vermelhos e um cão negro soltando fumaça disputam um pedaço de carne, distraídos.",
     "vitoria": "bos_vitoria",
     "fuga": "bos_fuga",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "bosque_tres_trilhas"
    }
   },
   "bos_emboscada": {
@@ -1574,7 +1592,8 @@
     ],
     "ambiente": "Entre os pinheiros escuros, dois lobos magros de olhos vermelhos cercam você, e um cão negro do tamanho de um bezerro avança soltando fumaça e brasas.",
     "vitoria": "bos_vitoria",
-    "fuga": "bos_fuga"
+    "fuga": "bos_fuga",
+    "mapa": "emboscada"
    }
   },
   "bos_luta": {
@@ -1592,7 +1611,8 @@
     ],
     "ambiente": "Na clareira da fogueira que nunca apaga, um cão de brasa e dois lobos de olhos vermelhos se levantam rosnando.",
     "vitoria": "bos_vitoria",
-    "fuga": "bos_fuga"
+    "fuga": "bos_fuga",
+    "mapa": "clareira_brasa"
    }
   },
   "bos_luta_surpresa": {
@@ -1611,7 +1631,8 @@
     "ambiente": "Na clareira, um cão de brasa e dois lobos comem perto da fogueira do pacto, de costas para você.",
     "vitoria": "bos_vitoria",
     "fuga": "bos_fuga",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "clareira_brasa"
    }
   },
   "bos_fogueira": {
@@ -1625,7 +1646,8 @@
     ],
     "ambiente": "Na clareira apagada, sobrou só o cão negro, o pelo fumegando, os olhos acesos como carvão.",
     "vitoria": "bos_vitoria",
-    "fuga": "bos_fuga"
+    "fuga": "bos_fuga",
+    "mapa": "clareira_brasa"
    }
   },
   "bos_vitoria": {
@@ -1746,7 +1768,8 @@
     ],
     "ambiente": "Na estrada seca, ao lado de uma carroça fechada de onde vêm gemidos, um cultista de manto vermelho, dois acólitos e um morto de olhos leitosos se viram para você.",
     "vitoria": "c_carroca_vitoria",
-    "fuga": "c_lago"
+    "fuga": "c_lago",
+    "mapa": "estrada_emboscada"
    }
   },
   "c_carroca_surpresa": {
@@ -1769,7 +1792,8 @@
     "ambiente": "No vau do riacho, com a carroça atolada, um cultista, dois acólitos e um morto que puxa a carroça estão de costas, com água pelos joelhos.",
     "vitoria": "c_carroca_vitoria",
     "fuga": "c_lago",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "estrada_emboscada"
    }
   },
   "c_carroca_vitoria": {
@@ -1900,7 +1924,8 @@
     ],
     "ambiente": "Na nave da capela afundada, duas figuras pequenas de cera derretida com pavios acesos avançam gritando, e uma criaturinha de chama voa do candelabro.",
     "vitoria": "c_cripta",
-    "fuga": "c_coro_fuga"
+    "fuga": "c_coro_fuga",
+    "mapa": "capela_afundada"
    }
   },
   "c_coro_fuga": {
@@ -1942,7 +1967,8 @@
     ],
     "ambiente": "No corredor de sarcófagos abertos, dois esqueletos de armadura velha e dois carniçais de unhas negras bloqueiam a porta de ferro.",
     "vitoria": "c_porta",
-    "fuga": "c_coro_fuga"
+    "fuga": "c_coro_fuga",
+    "mapa": "cripta"
    }
   },
   "c_porta": {
@@ -2019,7 +2045,8 @@
     ],
     "ambiente": "No salão invertido da Capela Afundada, sobre um chão rachado que brilha com lava, Varek — de pele de cinza e olhos de brasa — ergue os braços. Um cão de brasa enorme avança, dois acólitos com velas na testa cantam, e uma criaturinha de chama voa entre as colunas.",
     "vitoria": "c_vitoria",
-    "fuga": "c_derrota_fuga"
+    "fuga": "c_derrota_fuga",
+    "mapa": "capela_afundada"
    }
   },
   "c_final_surpresa": {
@@ -2049,7 +2076,8 @@
     "ambiente": "No salão invertido da Capela Afundada, o círculo do ritual se quebra e Varek, de pele de cinza, cambaleia; o cão de brasa e os acólitos demoram a reagir.",
     "vitoria": "c_vitoria",
     "fuga": "c_derrota_fuga",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "capela_afundada"
    }
   },
   "c_vitoria": {
@@ -2232,7 +2260,8 @@
     ],
     "ambiente": "Na boca do esgoto, ratos de escamas e cauda de lagarto saem cuspindo faíscas, seguidos por uma onda guinchante de ratos comuns.",
     "vitoria": "p_ratos_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "esgoto"
    }
   },
   "p_ratos_fim": {
@@ -2260,7 +2289,8 @@
     ],
     "ambiente": "Na torre da capela, um espírito de pescoço torto se balança na corda do sino, e uma sombra escorre pelos degraus.",
     "vitoria": "p_lamento_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "torre_sino"
    }
   },
   "p_lamento_fim": {
@@ -2284,7 +2314,8 @@
     ],
     "ambiente": "Na adega escura, o vinho derramado se ergue em duas figuras humanas vermelhas, que cheiram tão forte que embriagam.",
     "vitoria": "p_vinho_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "adega"
    }
   },
   "p_vinho_fim": {
@@ -2308,7 +2339,8 @@
     ],
     "ambiente": "No alto do aqueduto, três harpias de garras sujas mergulham sobre a ponte, cantando com voz doce e falsa.",
     "vitoria": "p_harpias_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "grande_ponte"
    }
   },
   "p_harpias_fim": {
@@ -2336,7 +2368,8 @@
     ],
     "ambiente": "Na forja, o 'ferreiro' sorri com o rosto errado, a pele ondula, e dois acólitos saem de trás do fole com facas.",
     "vitoria": "p_doppel_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "oficina"
    }
   },
   "p_doppel_fim": {
@@ -2360,7 +2393,8 @@
     ],
     "ambiente": "À beira do lago, um espectro de mulher de cabelos soltos se ergue da névoa e abre a boca num lamento que corta os ossos.",
     "vitoria": "p_banshee_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "lagoa_outono"
    }
   },
   "p_banshee_fim": {
@@ -2388,7 +2422,8 @@
     ],
     "ambiente": "No campo enlameado, quatro soldados mortos se levantam da lama, e uma armadura vazia cheia de névoa escura ergue a espada para comandá-los.",
     "vitoria": "p_soldados_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "pantano_luzes"
    }
   },
   "p_soldados_fim": {
@@ -2416,7 +2451,8 @@
     ],
     "ambiente": "No porão cheio de frascos, um alquimista de olhar louco e braço mecânico levanta um frasco verde borbulhante, e dois acólitos já bebem a 'coragem'.",
     "vitoria": "p_alquimista_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "alquimista"
    }
   },
   "p_alquimista_fim": {
@@ -2444,7 +2480,8 @@
     ],
     "ambiente": "Na sala de um mercador, uma mulher elegante de roupas negras e renda vermelha sorri com uma adaga em cada mão, e um mercenário fecha a porta atrás de você.",
     "vitoria": "p_dama_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "salao_baile"
    }
   },
   "p_dama_fim": {
@@ -2472,7 +2509,8 @@
     ],
     "ambiente": "No porão do mosteiro, uma parede inteira de crânios de monges canta um hino sem fim, e dois esqueletos de hábito se soltam dela.",
     "vitoria": "p_coral_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "ossuario"
    }
   },
   "p_coral_fim": {
@@ -2500,7 +2538,8 @@
     ],
     "ambiente": "Na praça vazia, a carruagem negra para. Desce dela uma rainha de véu negro e coroa enferrujada, e um fantasma pálido em trajes antigos a acompanha.",
     "vitoria": "p_rainha_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "praca_monumento"
    }
   },
   "p_rainha_fim": {
@@ -2524,7 +2563,8 @@
     ],
     "ambiente": "Três carniçais de pele cinzenta erguem a cabeça das covas abertas, com terra e sangue nos dentes.",
     "vitoria": "p_carnical_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "cemiterio"
    }
   },
   "p_carnical_fim": {
@@ -2552,7 +2592,8 @@
     ],
     "ambiente": "No beco escuro, três sombras se descolam das paredes e um vulto translúcido de olhos frios flutua sobre elas.",
     "vitoria": "p_sombras_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "rua_vila"
    }
   },
   "p_sombras_fim": {
@@ -2580,7 +2621,8 @@
     ],
     "ambiente": "Entre as barracas do mercado, um cão enorme de pelo em chamas lidera dois cães de brasa menores, soltando fumaça pelas narinas.",
     "vitoria": "p_caes_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "mercado_pedraforte"
    }
   },
   "p_caes_fim": {
@@ -2604,7 +2646,8 @@
     ],
     "ambiente": "No telhado do banco, duas estátuas de pedra abrem as asas e saltam sobre você com garras de rocha.",
     "vitoria": "p_gargulas_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "telhados"
    }
   },
   "p_gargulas_fim": {
@@ -2632,7 +2675,8 @@
     ],
     "ambiente": "Na rua dos padeiros, um mercenário de armadura negra e três rapazes de fita vermelha no braço cercam você.",
     "vitoria": "p_mercenarios_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "rua_vila"
    }
   },
   "p_mercenarios_fim": {
@@ -2660,7 +2704,8 @@
     ],
     "ambiente": "No armazém escuro, entre caixas de especiarias, uma figura enfaixada sai do sarcófago, seguida por dois esqueletos ainda presos às correntes.",
     "vitoria": "p_mumia_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "adega"
    }
   },
   "p_mumia_fim": {
@@ -2688,7 +2733,8 @@
     ],
     "ambiente": "Na margem do rio, sob a lua quase vermelha, um homem se dobra e cresce até virar uma fera, enquanto dois lobos saem do mato atrás dele.",
     "vitoria": "p_lobisomem_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "travessia_rio"
    }
   },
   "p_lobisomem_fim": {
@@ -2716,7 +2762,8 @@
     ],
     "ambiente": "No corredor da estalagem, um assassino de máscara negra sai das sombras com duas adagas curvas, e um mercenário bloqueia a escada.",
     "vitoria": "p_assassino_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "taverna_javali"
    }
   },
   "p_assassino_fim": {
@@ -2744,7 +2791,8 @@
     ],
     "ambiente": "Na capela gelada, uma aparição de olhos acesos flutua sobre o altar, e duas sombras escorrem pelas paredes como tinta.",
     "vitoria": "p_aparicao_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "capela_tumulos"
    }
   },
   "p_aparicao_fim": {
@@ -2772,7 +2820,8 @@
     ],
     "ambiente": "Na casa fechada, um jovem nobre pálido de caninos longos sorri do alto da escada, e dois carniçais saem do porão.",
     "vitoria": "p_vampiro_fim",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "casa_decadente"
    }
   },
   "p_vampiro_fim": {
@@ -2845,7 +2894,8 @@
     ],
     "ambiente": "Na nave escura da catedral, dois esqueletos ainda presos a correntes sobem da cripta, e uma sombra escorre do teto como tinta.",
     "vitoria": "b_cripta",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "catedral"
    }
   },
   "b_nave_escondido": {
@@ -2895,7 +2945,8 @@
     ],
     "ambiente": "Na cripta, três mortos da pilha de corpos se levantam com a marca do trono no pulso, e uma sombra apaga as velas uma a uma.",
     "vitoria": "b_cripta_limpa",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "cripta"
    }
   },
   "b_cripta_limpa": {
@@ -2944,7 +2995,8 @@
     ],
     "ambiente": "No altar da catedral, um bispo sem a pele do rosto ergue um livro escrito com sangue. Dois esqueletos acorrentados se levantam dos túmulos do chão, e uma sombra cai do vitral.",
     "vitoria": "b_vitoria",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "catedral"
    }
   },
   "b_chefe_surpresa": {
@@ -2966,7 +3018,8 @@
     "ambiente": "No altar da catedral, o bispo esfolado ainda está de costas, rezando ao contrário, e os esqueletos acorrentados mal começaram a se erguer.",
     "vitoria": "b_vitoria",
     "fuga": "c2_fuga",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "catedral"
    }
   },
   "b_vitoria": {
@@ -3042,7 +3095,8 @@
     ],
     "ambiente": "No salão da destilaria, entre jaulas e tonéis, um boticário se dobra e vira lobisomem, e dois lobos de olhos vermelhos escapam das jaulas abertas.",
     "vitoria": "lo_vitoria",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "destilaria"
    }
   },
   "lo_vitoria": {
@@ -3101,7 +3155,8 @@
     ],
     "ambiente": "No túnel de crânios, um esqueleto alto carrega um estandarte rasgado de uma casa nobre extinta, seguido por três esqueletos em formação.",
     "vitoria": "n_salao",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "ossuario"
    }
   },
   "n_atalho": {
@@ -3155,7 +3210,8 @@
     ],
     "ambiente": "No salão de crânios do ossuário, uma necromante de manto negro ergue um cajado de caveira, cercado de espíritos verdes; dois esqueletos e um carniçal se levantam da mesa de costura.",
     "vitoria": "n_vitoria",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "ossuario"
    }
   },
   "n_chefe_surpresa": {
@@ -3177,7 +3233,8 @@
     "ambiente": "No salão de crânios, a necromante é pega de surpresa debruçada sobre a mesa de costura, e os esqueletos ainda estão parados em fila.",
     "vitoria": "n_vitoria",
     "fuga": "c2_fuga",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "ossuario"
    }
   },
   "n_vitoria": {
@@ -3267,7 +3324,8 @@
     ],
     "ambiente": "No escritório do governador, entre estantes e um lustre de cristal, um assassino de máscara prateada avança com duas adagas, e dois guardas mercenários bloqueiam a porta.",
     "vitoria": "ma_vitoria",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "salao_baile"
    }
   },
   "ma_luta": {
@@ -3288,7 +3346,8 @@
     ],
     "ambiente": "No salão de baile, entre convidados que fogem gritando, um assassino de máscara prateada e dois guardas mercenários cercam você.",
     "vitoria": "ma_vitoria",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "salao_baile"
    }
   },
   "ma_vitoria": {
@@ -3341,7 +3400,8 @@
     ],
     "ambiente": "Na escada em espiral da Torre do Relógio, três gárgulas de pedra entram pelas janelas estreitas, batendo as asas.",
     "vitoria": "a_topo",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "torre_relogio"
    }
   },
   "a_topo": {
@@ -3390,7 +3450,8 @@
     ],
     "ambiente": "No topo da Torre do Relógio, entre engrenagens paradas, um pássaro enorme de penas de cinza abre as asas, com uma gaiola de costelas cheia de almas no peito; um demônio miúdo de óculos anota tudo num pergaminho.",
     "vitoria": "a_vitoria",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "torre_relogio"
    }
   },
   "a_chefe_surpresa": {
@@ -3412,7 +3473,8 @@
     "ambiente": "No topo da torre, o pássaro de almas cambaleia com o estrondo do sino, e o demônio miúdo de óculos derruba o pergaminho.",
     "vitoria": "a_vitoria",
     "fuga": "c2_fuga",
-    "surpresa": true
+    "surpresa": true,
+    "mapa": "torre_relogio"
    }
   },
   "a_vitoria": {
@@ -3484,7 +3546,8 @@
     ],
     "ambiente": "Na escadaria do Templo da Lua, sob a lua vermelha, dois cães de pelo em chamas e uma gárgula rompem as correntes e avançam.",
     "vitoria": "t_circulos",
-    "fuga": "c2_fuga"
+    "fuga": "c2_fuga",
+    "mapa": "templo_lua"
    }
   },
   "t_cupula": {
@@ -3591,7 +3654,8 @@
     ],
     "ambiente": "No Templo da Lua, sob a cúpula vermelha, uma sacerdotisa de coroa de osso ergue uma esfera de sangue; dois cultistas de manto vermelho e um cão de pelo em chamas avançam entre os círculos acesos.",
     "vitoria": "t_vitoria",
-    "fuga": "t_fuga"
+    "fuga": "t_fuga",
+    "mapa": "templo_lua"
    }
   },
   "t_chefe_fraca": {
@@ -3613,7 +3677,8 @@
     ],
     "ambiente": "No templo de círculos apagados, a sacerdotisa de coroa de osso, ferida pelo ritual quebrado, chama os dois últimos cultistas para o seu lado.",
     "vitoria": "t_vitoria",
-    "fuga": "t_fuga"
+    "fuga": "t_fuga",
+    "mapa": "templo_lua"
    }
   },
   "t_fuga": {
