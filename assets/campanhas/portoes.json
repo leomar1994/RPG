@@ -1,0 +1,1013 @@
+{
+ "id": "portoes",
+ "titulo": "Os Portões do Abismo",
+ "capitulos": [
+  {
+   "t": "Capítulo 1 — Os Sussurros do Culto",
+   "nv": [
+    1,
+    4
+   ]
+  }
+ ],
+ "inicio": "inicio",
+ "nos": {
+  "inicio": {
+   "t": "A estrada de terra termina em Cinzarrão, um vilarejo de fronteira encolhido entre colinas secas e um bosque de pinheiros escuros. As casas têm as portas fechadas antes do pôr do sol e, em quase todas, alguém desenhou com cinza o mesmo símbolo: um trono cercado de chamas.\n\nHá três semanas, aldeões começaram a sumir à noite. Alguns voltaram dias depois, sem lembrar de nada, e agora só desenham aquele trono. Você, {nome}, chegou atrás de trabalho, e o vilarejo inteiro olha para a sua arma como quem olha para uma esperança.",
+   "o": [
+    {
+     "t": "Falar com a curandeira Hesna sobre os sumiços",
+     "ir": "hesna"
+    },
+    {
+     "t": "Examinar o símbolo de cinza na porta da capela (Investigação CD 12)",
+     "ok": "simbolo_ok",
+     "falha": "simbolo_falha"
+    },
+    {
+     "t": "Procurar o capitão da milícia na praça",
+     "ir": "dorvan"
+    },
+    {
+     "t": "Ouvir as conversas na taverna Caneco Torto",
+     "ir": "taverna"
+    }
+   ],
+   "local": {
+    "nome": "Cinzarrão",
+    "cat": "vila",
+    "desc": "Vilarejo de fronteira onde aldeões somem à noite."
+   }
+  },
+  "hesna": {
+   "t": "A casa da curandeira Hesna cheira a sálvia queimada. Num catre perto do fogo, um menino de uns oito anos, Liren, rabisca o trono de chamas no chão com um tição, sem parar, os olhos vazios.\n\n— Ele voltou ontem — diz Hesna, a voz falhando. — E a minha neta, Mira, sumiu há duas noites. Cabelo vermelho como cobre, dezesseis anos. Os que voltam têm cinza nos pés, como se tivessem andado em brasa.",
+   "o": [
+    {
+     "t": "Acalmar Liren e perguntar o que ele lembra (Persuasão CD 12)",
+     "ok": "liren_ok",
+     "falha": "liren_falha"
+    },
+    {
+     "t": "Examinar a cinza nos pés do menino (Medicina CD 11)",
+     "ok": "cinza_ok",
+     "falha": "cinza_falha"
+    },
+    {
+     "t": "Prometer a Hesna que vai trazer Mira de volta",
+     "ir": "promessa"
+    },
+    {
+     "t": "Ir até a praça falar com o capitão da milícia",
+     "ir": "dorvan"
+    }
+   ]
+  },
+  "liren_ok": {
+   "t": "Você se abaixa ao lado de Liren e fala baixo, devagar, até a mão dele parar. Ele sussurra:\n\n— A roda que não gira… o moinho preto. Tinha velas que olhavam. E um homem que falava com duas vozes. Ele disse que eu não servia, que eu era \"fraco demais para carregar a porta\".\n\nHesna leva a mão à boca. — O Moinho Queimado. Fica na estrada do norte, abandonado desde o incêndio.",
+   "o": [
+    {
+     "t": "Partir para o Moinho Queimado",
+     "ir": "pista"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "ganhar a confiança de Liren",
+    "tipo": "narrativa"
+   }
+  },
+  "liren_falha": {
+   "t": "Liren se encolhe quando você chega perto e começa a riscar mais rápido, até o tição quebrar. Ele grita uma única palavra — \"moinho!\" — e desmaia nos braços de Hesna.\n\n— O Moinho Queimado — diz ela, aflita. — Na estrada do norte. Ninguém vai lá desde o incêndio. Por favor… se Mira estiver lá…",
+   "o": [
+    {
+     "t": "Partir para o Moinho Queimado",
+     "ir": "pista"
+    },
+    {
+     "t": "Prometer a Hesna que vai trazer Mira de volta",
+     "ir": "promessa"
+    }
+   ]
+  },
+  "cinza_ok": {
+   "t": "A cinza nos pés de Liren não é de lareira: é fina, cinzenta e cheira a enxofre. Por baixo dela, a pele tem pequenas queimaduras em forma de círculos — marcas de alguém que andou sobre um chão riscado de símbolos ainda quentes.\n\n— Tem um lugar assim — murmura Hesna. — O Moinho Queimado, na estrada do norte. O fogo de lá nunca apagou direito.",
+   "o": [
+    {
+     "t": "Partir para o Moinho Queimado",
+     "ir": "pista"
+    },
+    {
+     "t": "Prometer a Hesna que vai trazer Mira de volta",
+     "ir": "promessa"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "descobrir a origem da cinza",
+    "tipo": "narrativa"
+   }
+  },
+  "cinza_falha": {
+   "t": "É só cinza para você. Hesna percebe a sua dúvida e suspira.\n\n— Eu já vi essa cinza antes, quando era moça. Saía do Moinho Queimado depois do incêndio, por semanas. Diziam que o moleiro fez um pacto com algo debaixo da terra.",
+   "o": [
+    {
+     "t": "Partir para o Moinho Queimado",
+     "ir": "pista"
+    },
+    {
+     "t": "Prometer a Hesna que vai trazer Mira de volta",
+     "ir": "promessa"
+    }
+   ]
+  },
+  "promessa": {
+   "t": "Hesna segura as suas mãos com força. Depois vai até uma prateleira, pega um frasco de vidro grosso com um líquido vermelho e o põe na sua palma.\n\n— Fiz para o meu marido, que nunca voltou da guerra. Que sirva para trazer a minha menina.\n\nNa porta, o menino Liren levanta a cabeça pela primeira vez e diz, com clareza assustadora: — Ela está debaixo da roda.",
+   "o": [
+    {
+     "t": "Seguir para o Moinho Queimado, ao norte",
+     "ir": "pista"
+    }
+   ],
+   "item": {
+    "nome": "Poção de cura",
+    "q": 1,
+    "desc": "Presente da curandeira Hesna.",
+    "peso": 0.25
+   }
+  },
+  "simbolo_ok": {
+   "t": "De perto, você percebe o que ninguém notou: a cinza do símbolo ainda está morna e brilha de leve quando o vento sopra. E há uma trilha dela no chão de pedra, fina como fio, que sai da capela e segue para a estrada do norte.\n\nUm velho apoiado num cajado observa você. — Vai dar no Moinho Queimado — diz ele. — Todo mundo sabe. Ninguém tem coragem.",
+   "o": [
+    {
+     "t": "Seguir a trilha de cinza até o Moinho Queimado",
+     "ir": "pista"
+    },
+    {
+     "t": "Falar com a curandeira Hesna antes de partir",
+     "ir": "hesna"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "achar a trilha de cinza",
+    "tipo": "narrativa"
+   }
+  },
+  "simbolo_falha": {
+   "t": "É um trono, chamas, nada mais. Quando você toca a cinza, ela queima a ponta dos dedos como brasa e você recua com um palavrão.\n\nUma mulher passando com um balde ri sem graça. — Todo mundo que mexe nisso se queima. Vá falar com a Hesna, a curandeira. A neta dela foi a última a sumir.",
+   "o": [
+    {
+     "t": "Falar com a curandeira Hesna",
+     "ir": "hesna"
+    },
+    {
+     "t": "Procurar o capitão da milícia na praça",
+     "ir": "dorvan"
+    }
+   ],
+   "vida": -1,
+   "vidaMotivo": "cinza que queima"
+  },
+  "dorvan": {
+   "t": "O capitão Dorvan é um homem largo com o braço esquerdo enfaixado e olheiras fundas. Comanda seis milicianos que mal sabem segurar uma lança.\n\n— Já fui atrás deles — diz ele, mostrando o braço. — Gente de capuz, na estrada do norte, perto do Moinho Queimado. Perdi dois homens. Não posso arriscar o resto: se eles vierem ao vilarejo, é só a gente aqui.",
+   "o": [
+    {
+     "t": "Pedir que ele mande ao menos um homem com você (Persuasão CD 14)",
+     "ok": "dorvan_ajuda",
+     "falha": "dorvan_nao"
+    },
+    {
+     "t": "Perguntar o que ele viu na estrada",
+     "ir": "dorvan_relato"
+    },
+    {
+     "t": "Partir sozinho para o Moinho Queimado",
+     "ir": "pista"
+    }
+   ]
+  },
+  "dorvan_relato": {
+   "t": "— Eram uns cinco — conta Dorvan. — Mantos escuros, uma marca de trono queimada no pulso. Não lutam como soldados: lutam como quem não tem medo de morrer. E tinha um cachorro… se é que era cachorro. Soltava fumaça pela boca, e o pelo ardia como brasa.\n\nEle te entrega uma tocha embebida em piche. — Fogo não assusta aquilo. Mas a luz ajuda a ver onde ele está.",
+   "o": [
+    {
+     "t": "Partir para o Moinho Queimado",
+     "ir": "pista"
+    },
+    {
+     "t": "Pedir que ele mande ao menos um homem com você (Persuasão CD 14)",
+     "ok": "dorvan_ajuda",
+     "falha": "dorvan_nao"
+    }
+   ],
+   "item": {
+    "nome": "Tocha",
+    "q": 1,
+    "desc": "Embebida em piche, presente do capitão Dorvan.",
+    "peso": 0.5
+   }
+  },
+  "dorvan_ajuda": {
+   "t": "Dorvan pensa por um longo tempo e então assobia. Um rapaz magro, de nome Tobin, se apresenta com uma lança e um escudo grande demais para ele.\n\n— Ele conhece o caminho. Não é herói, mas não foge. Traga-o de volta, {classe}.\n\nTobin explica que o moinho tem uma porta da frente, sempre guardada, e uma roda d'água quebrada nos fundos, \"por onde só um louco entraria\".",
+   "o": [
+    {
+     "t": "Partir com Tobin para o Moinho Queimado",
+     "ir": "pista"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "convencer o capitão Dorvan",
+    "tipo": "narrativa"
+   }
+  },
+  "dorvan_nao": {
+   "t": "— Não — diz Dorvan, firme. — Se você voltar com prova de que dá para vencer, eu vou junto com todos os meus. Até lá, o vilarejo precisa de cada lança.\n\nEle aponta para o norte. — Moinho Queimado. Siga a estrada e não saia dela depois do anoitecer.",
+   "o": [
+    {
+     "t": "Partir para o Moinho Queimado",
+     "ir": "pista"
+    },
+    {
+     "t": "Falar com a curandeira Hesna antes de partir",
+     "ir": "hesna"
+    }
+   ]
+  },
+  "taverna": {
+   "t": "O Caneco Torto está meio vazio. O taverneiro, um homem de bigode caído chamado Bram, enche a sua caneca sem perguntar.\n\nNuma mesa do canto, dois lenhadores discutem baixo. Um jura que viu luzes no Moinho Queimado. O outro diz que o irmão dele \"foi buscar trabalho com uns pregadores\" e nunca mais voltou. No balcão, uma moça de unhas sujas de cinza esfrega o pulso sem parar, como se escondesse algo.",
+   "o": [
+    {
+     "t": "Pagar uma rodada aos lenhadores e perguntar das luzes",
+     "ir": "lenhadores"
+    },
+    {
+     "t": "Observar a moça que esconde o pulso (Intuição CD 12)",
+     "ok": "moca_ok",
+     "falha": "moca_falha"
+    },
+    {
+     "t": "Sair e procurar a curandeira Hesna",
+     "ir": "hesna"
+    }
+   ]
+  },
+  "lenhadores": {
+   "t": "A cerveja solta a língua deles. As luzes no moinho aparecem perto da meia-noite, sempre três velas em três janelas. E os \"pregadores\" prometiam pão, trabalho e \"um rei que nunca deixa os seus passarem fome\". Quem aceita volta com a marca de um trono no pulso.\n\n— Se for lá — diz o mais velho —, vá pelos fundos. A porta da frente tem um bicho de guarda.",
+   "o": [
+    {
+     "t": "Partir para o Moinho Queimado",
+     "ir": "pista"
+    }
+   ]
+  },
+  "moca_ok": {
+   "t": "Você percebe o que ela esconde: uma marca de trono, recém-queimada no pulso, ainda em carne viva. Quando os olhos de vocês se cruzam, ela empalidece e corre para a porta dos fundos.\n\nVocê a alcança no beco. Chorando, ela confessa: — Eu só queria comida para os meus irmãos. Eles disseram que hoje à noite o mestre Varek \"abre a primeira porta\". Levaram a ruiva, a neta da curandeira. Está no Moinho Queimado.",
+   "o": [
+    {
+     "t": "Mandar a moça para casa e partir para o moinho",
+     "ir": "pista"
+    }
+   ],
+   "xp": {
+    "q": 50,
+    "m": "desmascarar uma recruta do culto",
+    "tipo": "narrativa"
+   }
+  },
+  "moca_falha": {
+   "t": "A moça percebe que você está olhando e sai da taverna sem pagar. Bram dá de ombros.\n\n— Coitada. Anda estranha desde que foi ouvir os pregadores na estrada do norte, perto do Moinho Queimado. Quer um conselho? Se for lá, leve fogo.",
+   "o": [
+    {
+     "t": "Pagar uma rodada aos lenhadores e perguntar das luzes",
+     "ir": "lenhadores"
+    },
+    {
+     "t": "Partir para o Moinho Queimado",
+     "ir": "pista"
+    }
+   ]
+  },
+  "pista": {
+   "t": "Você sabe para onde ir: o Moinho Queimado, na estrada do norte, onde o culto se reúne à noite. O sol já toca as colinas, e o céu do norte tem um tom avermelhado que não parece só do entardecer.\n\nSe Mira ainda está viva, cada hora conta.",
+   "o": [
+    {
+     "t": "Partir agora pela estrada do norte",
+     "ir": "estrada"
+    },
+    {
+     "t": "Esperar a noite e seguir escondido pela beira da estrada (Furtividade CD 13)",
+     "ok": "estrada_furtivo",
+     "falha": "emboscada"
+    },
+    {
+     "t": "Passar no mercado e comprar suprimentos antes de ir",
+     "ir": "suprimentos"
+    }
+   ]
+  },
+  "suprimentos": {
+   "t": "O mercado de Cinzarrão é uma fileira de bancas tristes. Uma vendedora te empurra um pedaço de carne seca \"para o cão do moinho, que dizem que nunca come\", e não aceita pagamento.\n\n— Se trouxer a Mira de volta, a gente te paga com o que tiver.",
+   "o": [
+    {
+     "t": "Partir pela estrada do norte",
+     "ir": "estrada"
+    }
+   ],
+   "item": {
+    "nome": "Carne seca",
+    "q": 1,
+    "desc": "Pode distrair um animal faminto.",
+    "peso": 0.5
+   }
+  },
+  "estrada": {
+   "t": "A estrada do norte serpenteia entre pinheiros. Pouco a pouco você nota pequenos montes de cinza à beira do caminho, como marcos. O vento traz cheiro de enxofre e, de algum lugar à frente, o estalo de um galho pisado.\n\nNão está sozinho.",
+   "o": [
+    {
+     "t": "Seguir as marcas de cinza com atenção redobrada (Percepção CD 12)",
+     "ok": "emboscada_vista",
+     "falha": "emboscada"
+    },
+    {
+     "t": "Sair da estrada e cortar caminho pela mata (Sobrevivência CD 13)",
+     "ok": "moinho_fundos",
+     "falha": "emboscada"
+    },
+    {
+     "t": "Avançar depressa para chegar antes da noite",
+     "ir": "emboscada"
+    },
+    {
+     "t": "Parar e gritar para quem está se escondendo aparecer",
+     "ir": "emboscada"
+    }
+   ],
+   "local": {
+    "nome": "Estrada do Norte",
+    "cat": "estrada",
+    "desc": "Estrada entre pinheiros, marcada por montes de cinza."
+   }
+  },
+  "estrada_furtivo": {
+   "t": "A noite cai e você avança pela beira da estrada, de sombra em sombra. Duas figuras de capuz passam bem perto, carregando um saco que se mexe. Elas não te veem.\n\nÀ frente, entre as árvores, surge a silhueta do Moinho Queimado: a roda d'água partida, três velas acesas em três janelas.",
+   "o": [
+    {
+     "t": "Seguir as figuras até o moinho",
+     "ir": "moinho"
+    },
+    {
+     "t": "Contornar o moinho e chegar pelos fundos",
+     "ir": "moinho_fundos"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "passar despercebido pela estrada",
+    "tipo": "narrativa"
+   }
+  },
+  "emboscada_vista": {
+   "t": "Você vê antes que eles vejam: dois acólitos agachados atrás de um tronco caído, facas curvas nas mãos, esperando quem passar. Um deles reza baixinho, numa língua áspera que arranha os ouvidos.",
+   "o": [
+    {
+     "t": "Atacar primeiro, antes que eles percebam",
+     "ir": "emboscada_surpresa"
+    },
+    {
+     "t": "Escutar o que eles conversam (Furtividade CD 11)",
+     "ok": "conversa",
+     "falha": "emboscada"
+    },
+    {
+     "t": "Contornar a emboscada pelo mato (Furtividade CD 12)",
+     "ok": "moinho_fundos",
+     "falha": "emboscada"
+    },
+    {
+     "t": "Sair à vista e mandar que se rendam (Intimidação CD 14)",
+     "ok": "rendidos",
+     "falha": "emboscada"
+    }
+   ]
+  },
+  "conversa": {
+   "t": "Você se aproxima o bastante para ouvir.\n\n— …o mestre Varek disse que a ruiva é forte. Que ela aguenta a marca inteira.\n— E o cão?\n— Fica na porta da frente, como sempre. E as velas estão acesas: o pequeno vê tudo que passa pelas janelas.\n\nEles riem. — À meia-noite a primeira porta se abre. O rei vai sentir.",
+   "o": [
+    {
+     "t": "Atacar de surpresa agora",
+     "ir": "emboscada_surpresa"
+    },
+    {
+     "t": "Deixá-los e ir pelos fundos do moinho, longe das janelas",
+     "ir": "moinho_fundos"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "espionar os acólitos",
+    "tipo": "narrativa"
+   }
+  },
+  "rendidos": {
+   "t": "Sua voz e sua arma fazem o trabalho. Um dos acólitos larga a faca e cai de joelhos; o outro foge mata adentro sem olhar para trás.\n\nO que ficou treme. — Não me mate! O mestre Varek está no subsolo do moinho, com a ruiva. Tem um cão de brasa na porta e um diabinho nas velas que avisa de tudo. Entre pelos fundos, pela roda!",
+   "o": [
+    {
+     "t": "Amarrar o acólito e seguir para os fundos do moinho",
+     "ir": "moinho_fundos"
+    }
+   ],
+   "xp": {
+    "q": 50,
+    "m": "render os acólitos sem luta",
+    "tipo": "narrativa"
+   }
+  },
+  "emboscada": {
+   "t": "Duas figuras de manto saltam de trás de um tronco caído, facas curvas brilhando.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Acólito",
+      "n": 2
+     }
+    ],
+    "ambiente": "Entre os pinheiros, duas figuras de manto escuro saltam de trás de um tronco caído, facas curvas na mão, rezando numa língua áspera.",
+    "vitoria": "pos_emboscada",
+    "fuga": "fuga_estrada"
+   }
+  },
+  "emboscada_surpresa": {
+   "t": "Você cai sobre eles antes que terminem a reza.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Acólito",
+      "n": 2
+     }
+    ],
+    "ambiente": "Dois acólitos agachados atrás de um tronco caído nem têm tempo de levantar.",
+    "vitoria": "pos_emboscada",
+    "fuga": "fuga_estrada",
+    "surpresa": true
+   }
+  },
+  "pos_emboscada": {
+   "t": "Os acólitos caem. Um deles ainda respira, com a marca do trono queimada no pulso. Nos bolsos, você acha um pedaço de pergaminho com um desenho do moinho: uma seta aponta para a roda d'água, e embaixo está escrito \"entrada dos irmãos\".",
+   "o": [
+    {
+     "t": "Interrogar o acólito ferido (Intimidação CD 12)",
+     "ok": "interrogatorio",
+     "falha": "moinho"
+    },
+    {
+     "t": "Seguir o mapa e entrar pela roda d'água",
+     "ir": "moinho_fundos"
+    },
+    {
+     "t": "Ir direto para a porta da frente do moinho",
+     "ir": "moinho"
+    }
+   ],
+   "ouro": 5
+  },
+  "interrogatorio": {
+   "t": "— A ruiva… está no altar de pedra negra — geme o acólito. — O mestre Varek fala com a voz do rei quando entra em transe. Ele vai marcar a menina à meia-noite… e então a porta… a porta…\n\nOs olhos dele se enchem de cinza, literalmente, e ele para de respirar.",
+   "o": [
+    {
+     "t": "Seguir para os fundos do moinho, pela roda d'água",
+     "ir": "moinho_fundos"
+    },
+    {
+     "t": "Ir direto para a porta da frente",
+     "ir": "moinho"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "arrancar a verdade de um acólito",
+    "tipo": "narrativa"
+   }
+  },
+  "fuga_estrada": {
+   "t": "Você se joga mata adentro e corre até o fôlego acabar. Quando os gritos ficam para trás, já é noite fechada. Entre as árvores, a silhueta do Moinho Queimado aparece, com três velas acesas em três janelas.\n\nEles sabem que alguém está vindo.",
+   "o": [
+    {
+     "t": "Ir até o moinho mesmo assim",
+     "ir": "moinho"
+    }
+   ]
+  },
+  "moinho": {
+   "t": "O Moinho Queimado é uma torre de pedra enegrecida, com a roda d'água partida ao meio. Três velas acesas brilham em três janelas altas — e uma delas parece se mexer sozinha, como se a chama tivesse olhos.\n\nNa porta da frente, deitado sobre as cinzas, está um cão do tamanho de um bezerro. O pelo negro solta fumaça, e entre os dentes brilham brasas. Ele ainda não te viu.",
+   "o": [
+    {
+     "t": "Enfrentar o cão de brasa na porta",
+     "ir": "luta_cao"
+    },
+    {
+     "t": "Distrair o cão para passar (Lidar com Animais CD 13)",
+     "ok": "moinho_dentro",
+     "falha": "luta_cao"
+    },
+    {
+     "t": "Observar a vela que se mexe na janela (Percepção CD 12)",
+     "ok": "diabrete_visto",
+     "falha": "diabrete_alarme"
+    },
+    {
+     "t": "Dar a volta até a roda d'água quebrada",
+     "ir": "moinho_fundos"
+    }
+   ],
+   "local": {
+    "nome": "Moinho Queimado",
+    "cat": "ruina",
+    "desc": "Moinho incendiado onde o culto se reúne."
+   }
+  },
+  "moinho_fundos": {
+   "t": "Nos fundos, a roda d'água quebrada se apoia na parede como um esqueleto de madeira. Entre as pás podres há uma abertura escura que leva para dentro da casa das engrenagens. A pedra está escorregadia de limo.\n\nLá em cima, numa janela, uma vela tremula — e se vira na sua direção.",
+   "o": [
+    {
+     "t": "Escalar a roda até a abertura (Atletismo CD 12)",
+     "ok": "moinho_dentro",
+     "falha": "queda"
+    },
+    {
+     "t": "Apagar a vela com uma pedra antes que ela te veja (Destreza CD 13)",
+     "ok": "diabrete_morto",
+     "falha": "diabrete_alarme"
+    },
+    {
+     "t": "Voltar e encarar a porta da frente",
+     "ir": "moinho"
+    }
+   ]
+  },
+  "queda": {
+   "t": "Uma pá podre se parte sob o seu peso e você despenca na água rasa e gelada, batendo o ombro numa pedra. Dói — mas a queda te leva direto para dentro, pela comporta aberta da casa das engrenagens.",
+   "o": [
+    {
+     "t": "Levantar e seguir para dentro do moinho",
+     "ir": "moinho_dentro"
+    }
+   ],
+   "vida": -3,
+   "vidaMotivo": "queda da roda d'água"
+  },
+  "diabrete_visto": {
+   "t": "Não é uma vela comum. Dentro da chama há uma criaturinha de chifres e asas de morcego, do tamanho de um dedo, que observa a estrada e cochicha para dentro do moinho. É o vigia do culto.",
+   "o": [
+    {
+     "t": "Esmagar a vela antes que o diabrete avise alguém (Destreza CD 13)",
+     "ok": "diabrete_morto",
+     "falha": "diabrete_alarme"
+    },
+    {
+     "t": "Atrair o diabrete para fora e lutar com ele",
+     "ir": "luta_diabrete"
+    },
+    {
+     "t": "Ignorar o diabrete e passar pela roda d'água (Furtividade CD 14)",
+     "ok": "moinho_dentro",
+     "falha": "diabrete_alarme"
+    }
+   ]
+  },
+  "diabrete_alarme": {
+   "t": "A chama da janela solta um guincho agudo como um apito de chaleira. O cão da porta se levanta de um salto, sacudindo brasas, e o diabrete sai voando da vela, rindo.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cão-de-brasa-do-pacto",
+      "n": 1
+     },
+     {
+      "b": "Diabrete-de-vela",
+      "n": 1
+     }
+    ],
+    "ambiente": "Diante do moinho queimado, um cão negro do tamanho de um bezerro avança soltando fumaça, enquanto uma criaturinha de fogo voa em círculos rindo.",
+    "vitoria": "moinho_dentro",
+    "fuga": "fuga_moinho"
+   }
+  },
+  "luta_diabrete": {
+   "t": "Você joga uma pedra na janela; a chama sai voando atrás de você, guinchando.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Diabrete-de-vela",
+      "n": 1
+     }
+    ],
+    "ambiente": "Uma criaturinha de chifres feita de chama de vela sai voando da janela, rindo e soltando fagulhas.",
+    "vitoria": "diabrete_morto",
+    "fuga": "fuga_moinho"
+   }
+  },
+  "diabrete_morto": {
+   "t": "A chama se apaga com um chiado e um cheiro de cera queimada. Sem o vigia, o moinho fica cego. Só falta o cão da porta.",
+   "o": [
+    {
+     "t": "Enfrentar o cão de brasa na porta",
+     "ir": "luta_cao"
+    },
+    {
+     "t": "Distrair o cão para passar (Lidar com Animais CD 12)",
+     "ok": "moinho_dentro",
+     "falha": "luta_cao"
+    },
+    {
+     "t": "Entrar pela roda d'água quebrada (Atletismo CD 12)",
+     "ok": "moinho_dentro",
+     "falha": "queda"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "cegar o vigia do culto",
+    "tipo": "narrativa"
+   }
+  },
+  "luta_cao": {
+   "t": "O cão levanta a cabeça, e os olhos dele acendem como carvão soprado.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cão-de-brasa-do-pacto",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na porta do moinho, um cão negro do tamanho de um bezerro se levanta das cinzas, soltando fumaça pela boca, com brasas entre os dentes.",
+    "vitoria": "moinho_dentro",
+    "fuga": "fuga_moinho"
+   }
+  },
+  "fuga_moinho": {
+   "t": "Você recua para as árvores, o coração disparado. Do moinho vem um canto grave, cada vez mais alto. Não há tempo para buscar ajuda: a meia-noite está chegando.",
+   "o": [
+    {
+     "t": "Voltar pelos fundos e entrar pela roda d'água (Atletismo CD 12)",
+     "ok": "moinho_dentro",
+     "falha": "queda"
+    }
+   ]
+  },
+  "moinho_dentro": {
+   "t": "Dentro, o moinho é um salão de pedra escurecida pela fumaça. A grande mó de pedra foi entalhada com o símbolo do trono, e atrás dela uma escada estreita desce para o escuro. De lá de baixo sobe um canto grave e um calor de forno.\n\nSacos de farinha velha se empilham num canto, cobertos de teias.",
+   "o": [
+    {
+     "t": "Descer pela escada atrás da mó",
+     "ir": "santuario"
+    },
+    {
+     "t": "Estudar o símbolo entalhado na mó (Arcanismo CD 13)",
+     "ok": "mo_ok",
+     "falha": "santuario"
+    },
+    {
+     "t": "Revirar os sacos de farinha (Investigação CD 11)",
+     "ok": "sacos_ok",
+     "falha": "sanguessuga"
+    },
+    {
+     "t": "Tomar fôlego antes de descer",
+     "ir": "folego"
+    }
+   ],
+   "xp": {
+    "q": 25,
+    "m": "entrar no Moinho Queimado",
+    "tipo": "narrativa"
+   }
+  },
+  "mo_ok": {
+   "t": "O símbolo não é só um desenho: é um selo de chamada. Os traços indicam que algo do outro lado está sendo \"convidado\" a passar, um degrau de cada vez — e que precisa de corpos jovens e fortes como degraus. Os \"portadores\".\n\nVocê também nota o ponto fraco do selo: ele se apoia em velas acesas. Sem elas, o ritual vacila.",
+   "o": [
+    {
+     "t": "Descer pela escada atrás da mó",
+     "ir": "santuario"
+    }
+   ],
+   "xp": {
+    "q": 50,
+    "m": "decifrar o selo do culto",
+    "tipo": "narrativa"
+   }
+  },
+  "sacos_ok": {
+   "t": "Entre os sacos você acha um embrulho escondido por algum acólito: uma bolsinha com moedas e um frasco de cura, guardados para depois do ritual.",
+   "o": [
+    {
+     "t": "Descer pela escada atrás da mó",
+     "ir": "santuario"
+    }
+   ],
+   "ouro": 10,
+   "item": {
+    "nome": "Poção de cura",
+    "q": 1,
+    "desc": "Escondida pelos acólitos no moinho.",
+    "peso": 0.25
+   }
+  },
+  "sanguessuga": {
+   "t": "Quando você enfia a mão nos sacos, algo frio e gordo se agarra ao seu pulso.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Sanguessuga-de-promessas",
+      "n": 1
+     }
+    ],
+    "ambiente": "De dentro dos sacos de farinha sai uma sanguessuga vermelha e inchada, do tamanho de um braço, com uma boca redonda cheia de dentes.",
+    "vitoria": "sanguessuga_fim",
+    "fuga": "santuario"
+   }
+  },
+  "sanguessuga_fim": {
+   "t": "A sanguessuga murcha como um odre furado. Dentro dela há anéis de cobre e uma aliança com um nome gravado: \"Tomas e Hesna\". O marido da curandeira nunca foi para a guerra: veio parar aqui.",
+   "o": [
+    {
+     "t": "Guardar a aliança e descer pela escada",
+     "ir": "santuario"
+    }
+   ],
+   "item": {
+    "nome": "Aliança de Tomas",
+    "q": 1,
+    "desc": "Aliança do marido da curandeira Hesna.",
+    "peso": 0.01
+   }
+  },
+  "folego": {
+   "t": "Você se encosta na parede, respira fundo e enfaixa o que dói. O canto lá embaixo fica mais alto. É hora.",
+   "o": [
+    {
+     "t": "Descer pela escada atrás da mó",
+     "ir": "santuario"
+    }
+   ],
+   "vida": 4,
+   "vidaMotivo": "fôlego recuperado"
+  },
+  "santuario": {
+   "t": "A escada termina num túnel escavado na rocha, quente como a boca de um forno. Nas paredes, celas de grades enferrujadas: lá dentro, aldeões sentados de olhos vazios desenham o trono no chão com os dedos.\n\nMais à frente, figuras arrastam os pés pelo túnel — gente do vilarejo que não sobreviveu ao ritual e foi posta para vigiar. Ao lado delas, uma criança feita de cera derretida, com um pavio aceso na cabeça, canta baixinho. Do fundo vem o canto do culto.",
+   "o": [
+    {
+     "t": "Forçar as grades e libertar os aldeões (Atletismo CD 13)",
+     "ok": "presos_livres",
+     "falha": "mortos"
+    },
+    {
+     "t": "Passar pelas sombras até o salão do fundo (Furtividade CD 13)",
+     "ok": "altar_escondido",
+     "falha": "mortos"
+    },
+    {
+     "t": "Enfrentar os mortos que vigiam o túnel",
+     "ir": "mortos"
+    }
+   ],
+   "local": {
+    "nome": "Santuário do Culto",
+    "cat": "masmorra",
+    "desc": "Túnel quente sob o Moinho Queimado, com celas e um altar."
+   }
+  },
+  "mortos": {
+   "t": "As cabeças se viram para você ao mesmo tempo. A criança de cera para de cantar.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Zumbi",
+      "n": 2
+     },
+     {
+      "b": "Criança-de-cera",
+      "n": 1
+     }
+    ],
+    "ambiente": "No túnel quente, dois aldeões mortos de olhos leitosos arrastam os pés na sua direção, e uma figura pequena de cera derretida, com um pavio aceso na cabeça, abre a boca num grito sem som.",
+    "vitoria": "pos_mortos",
+    "fuga": "altar"
+   }
+  },
+  "pos_mortos": {
+   "t": "Quando o último deles cai, você reconhece as roupas: um avental de ferreiro, um lenço bordado. Gente de Cinzarrão. A criança de cera derrete numa poça que ainda cheira a velório.\n\nAs celas estão ao alcance, e o canto do fundo ficou mais rápido.",
+   "o": [
+    {
+     "t": "Abrir as celas e libertar os aldeões",
+     "ir": "presos_livres"
+    },
+    {
+     "t": "Correr para o salão do fundo",
+     "ir": "altar"
+    }
+   ]
+  },
+  "presos_livres": {
+   "t": "Os aldeões saem das celas como sonâmbulos, mas a voz de um deles te alcança:\n\n— A menina ruiva… levaram para o altar de pedra negra. O homem das duas vozes disse que ela é a primeira porta.",
+   "o": [
+    {
+     "t": "Mandar os aldeões fugirem pela escada e seguir sozinho",
+     "ir": "altar"
+    },
+    {
+     "t": "Pedir que um deles te guie por outro caminho (Persuasão CD 12)",
+     "ok": "altar_escondido",
+     "falha": "altar"
+    }
+   ],
+   "xp": {
+    "q": 50,
+    "m": "libertar os aldeões presos",
+    "tipo": "narrativa"
+   }
+  },
+  "altar_escondido": {
+   "t": "Escondido atrás de uma coluna, você vê o salão do altar. Sobre uma laje de pedra negra está Mira, os cabelos cor de cobre espalhados, os olhos fechados. Ao redor, velas em círculo.\n\nO mestre Varek, um homem magro de manto vermelho, desenha com uma faca em brasa um símbolo no ar sobre o pulso dela. Dois acólitos cantam. Quando Varek fala, sai uma segunda voz da boca dele, grave e funda como uma caverna:\n\n— Falta pouco.",
+   "o": [
+    {
+     "t": "Atacar de surpresa enquanto Varek está em transe",
+     "ir": "luta_final_surpresa"
+    },
+    {
+     "t": "Derrubar as velas do círculo para quebrar o ritual (Destreza CD 13)",
+     "ok": "velas_ok",
+     "falha": "luta_final"
+    },
+    {
+     "t": "Escutar a voz que fala pela boca de Varek (Religião CD 13)",
+     "ok": "voz",
+     "falha": "luta_final"
+    }
+   ]
+  },
+  "voz": {
+   "t": "Você reconhece a língua: é antiga, de antes dos reinos. A voz diz que os portadores são \"as chaves de carne\", que cada um abre um dos portões, e que o primeiro precisa ser marcado na lua nova. E diz um nome que faz as velas tremerem: o Rei Demônio, que espera num trono de lava \"do outro lado\".\n\nVarek ergue a faca para a última linha do símbolo.",
+   "o": [
+    {
+     "t": "Atacar agora, de surpresa",
+     "ir": "luta_final_surpresa"
+    },
+    {
+     "t": "Derrubar as velas do círculo (Destreza CD 12)",
+     "ok": "velas_ok",
+     "falha": "luta_final"
+    }
+   ],
+   "xp": {
+    "q": 50,
+    "m": "ouvir o nome do Rei Demônio",
+    "tipo": "narrativa"
+   }
+  },
+  "velas_ok": {
+   "t": "Você chuta as velas do círculo, uma, duas, três. O símbolo no ar se desfaz em faíscas e a segunda voz grita de dentro de Varek — um grito que não é humano. Ele cambaleia, sangrando pelo nariz, e os acólitos se viram para você, desorientados.",
+   "o": [
+    {
+     "t": "Atacar enquanto eles estão confusos",
+     "ir": "luta_final_surpresa"
+    }
+   ],
+   "xp": {
+    "q": 50,
+    "m": "quebrar o círculo do ritual",
+    "tipo": "narrativa"
+   }
+  },
+  "altar": {
+   "t": "Você entra no salão do altar sem se esconder. Sobre uma laje de pedra negra está Mira, os cabelos cor de cobre espalhados. O mestre Varek, de manto vermelho, para com a faca em brasa erguida e sorri. Quando ele fala, sai uma segunda voz da boca dele:\n\n— Mais um portador veio por conta própria. Que gentil.\n\nDois acólitos se colocam entre vocês.",
+   "o": [
+    {
+     "t": "Atacar Varek antes que ele termine a marca",
+     "ir": "luta_final"
+    },
+    {
+     "t": "Convencer os acólitos a largarem o culto (Persuasão CD 15)",
+     "ok": "luta_final_menos",
+     "falha": "luta_final"
+    },
+    {
+     "t": "Ameaçar quebrar o altar com a sua arma (Intimidação CD 14)",
+     "ok": "luta_final_surpresa",
+     "falha": "luta_final"
+    }
+   ]
+  },
+  "luta_final": {
+   "t": "Varek ergue a faca e a segunda voz ruge uma ordem.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cultista do Caos",
+      "n": 1
+     },
+     {
+      "b": "Acólito",
+      "n": 2
+     }
+    ],
+    "ambiente": "No salão quente do altar de pedra negra, um homem magro de manto vermelho ergue uma faca em brasa, e dois acólitos avançam rezando. Velas acesas formam um círculo em volta da laje.",
+    "vitoria": "vitoria_final",
+    "fuga": "fuga_final"
+   }
+  },
+  "luta_final_surpresa": {
+   "t": "Você ataca antes que eles reajam.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cultista do Caos",
+      "n": 1
+     },
+     {
+      "b": "Acólito",
+      "n": 2
+     }
+    ],
+    "ambiente": "No salão do altar, o homem de manto vermelho e seus dois acólitos são pegos de surpresa, ainda presos ao canto do ritual.",
+    "vitoria": "vitoria_final",
+    "fuga": "fuga_final",
+    "surpresa": true
+   }
+  },
+  "luta_final_menos": {
+   "t": "Um dos acólitos olha para Mira, depois para você, e larga a faca. — Ela brincava com a minha irmã — murmura, e foge pela escada. Só sobram Varek e o outro.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cultista do Caos",
+      "n": 1
+     },
+     {
+      "b": "Acólito",
+      "n": 1
+     }
+    ],
+    "ambiente": "No salão do altar, o homem de manto vermelho rosna com duas vozes enquanto o último acólito, trêmulo, se põe à frente dele.",
+    "vitoria": "vitoria_final",
+    "fuga": "fuga_final"
+   }
+  },
+  "vitoria_final": {
+   "t": "Varek cai de joelhos. A segunda voz sai dele como fumaça e, antes de sumir, sussurra só para você: — Falta pouco, {nome}. Eu lembro do seu cheiro.\n\nMira abre os olhos. No pulso dela brilha, fraco, um símbolo de trono — incompleto, mas ali. No pescoço de Varek você encontra um amuleto de obsidiana com o mesmo trono. Quando você o segura, ele está morno, e esquenta mais quando você o aproxima da laje negra.",
+   "o": [
+    {
+     "t": "Levar Mira de volta para Cinzarrão",
+     "ir": "retorno"
+    }
+   ],
+   "xp": {
+    "q": 200,
+    "m": "deter o primeiro ritual do culto",
+    "tipo": "missao"
+   },
+   "item": {
+    "nome": "Amuleto de obsidiana",
+    "q": 1,
+    "desc": "Tem o símbolo do trono; esquenta perto de demônios.",
+    "peso": 0.1
+   }
+  },
+  "fuga_final": {
+   "t": "Você foge pela escada com o canto do culto nas costas. Quando volta com o capitão Dorvan e os milicianos ao amanhecer, o santuário está vazio: o altar frio, as velas apagadas, nenhum sinal de Varek.\n\nNo chão, escrito com cinza, uma única frase: \"A primeira porta já tem dona.\" Mira sumiu.",
+   "o": [
+    {
+     "t": "Voltar a Cinzarrão com a notícia",
+     "ir": "retorno_ruim"
+    }
+   ],
+   "xp": {
+    "q": 50,
+    "m": "sobreviver ao santuário do culto",
+    "tipo": "narrativa"
+   }
+  },
+  "retorno": {
+   "t": "O vilarejo inteiro está na estrada quando você chega com Mira nos braços. Hesna corre, cai de joelhos e abraça a neta por um longo tempo. O capitão Dorvan aperta a sua mão sem dizer nada; não precisa.\n\nÀ noite, no Caneco Torto, todos querem pagar a sua bebida. Mas Mira esconde o pulso sob a manga, e o amuleto de obsidiana na sua bolsa continua morno. Naquela noite você sonha com um trono negro vazio numa caverna de lava, e uma voz grave diz: \"falta pouco\".\n\n— Fim do Capítulo 1: Os Sussurros do Culto —",
+   "o": [
+    {
+     "t": "Ficar uns dias em Cinzarrão e seguir a pista do amuleto",
+     "ir": "fim1"
+    }
+   ],
+   "ouro": 50
+  },
+  "retorno_ruim": {
+   "t": "Hesna não chora quando você conta. Ela só se senta e fica olhando para o fogo. O capitão Dorvan reúne os milicianos: agora eles sabem onde o culto estava e que dá para feri-lo.\n\nO amuleto de obsidiana… você não chegou a vê-lo. Mas naquela noite sonha com um trono negro vazio numa caverna de lava, e com Mira de pé ao lado dele, de olhos fechados. Uma voz grave diz: \"falta pouco\".\n\n— Fim do Capítulo 1: Os Sussurros do Culto —",
+   "o": [
+    {
+     "t": "Jurar encontrar Mira e seguir os rastros do culto",
+     "ir": "fim1"
+    }
+   ]
+  },
+  "fim1": {
+   "t": "O culto foi ferido, mas não morreu. Os rastros de cinza levam para longe de Cinzarrão, rumo às terras onde a Lua Sangrenta vai subir. A sua jornada contra os Portões do Abismo está só começando.\n\n📜 Fim da parte gravada da campanha (os próximos capítulos estão sendo escritos). Se você tiver uma chave de IA, o Mestre IA continua a história daqui, com tudo o que aconteceu até agora.",
+   "fim": true
+  }
+ }
+}
