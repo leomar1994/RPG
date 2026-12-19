@@ -1,4 +1,19 @@
 {
+ "prologos": {
+  "padrao": "Uma carta sem assinatura chegou até você há uma semana, com um único desenho feito a carvão: um trono cercado de chamas. Embaixo, uma linha tremida: \"Cinzarrão. Eles levam os nossos à noite.\" Você não sabe quem escreveu — mas o desenho é o mesmo que aparece nos seus pesadelos desde criança.",
+  "Acólito": "No mosteiro onde você serviu, os velhos livros falam de um trono cercado de chamas e de um rei que espera do outro lado. Quando chegou a notícia de que em Cinzarrão os aldeões desenham esse trono nas portas, o abade te chamou e disse apenas: \"Vá. E volte para contar o que viu.\"",
+  "Artesão de Guilda": "A sua guilda comprava lã e madeira de Cinzarrão havia vinte anos. Há três semanas, as carroças pararam de chegar. O mestre da guilda pagou a sua viagem com uma condição: descobrir o que está acontecendo com os fornecedores — e trazer o contrato de volta, se ainda houver alguém para assinar.",
+  "Artista": "Você cantava em feiras quando ouviu uma balada nova, que ninguém sabia quem tinha composto: falava de um vilarejo de fronteira onde as pessoas somem e voltam desenhando um trono de fogo. Toda canção tem um começo de verdade. A sua curiosidade te trouxe até o começo desta.",
+  "Charlatão": "Você vendia amuletos falsos \"contra o mal\" de vila em vila, até que um homem de capuz comprou o estoque inteiro e pagou em moedas quentes, que queimavam a palma da mão. Na bolsa dele havia um mapa com um nome circulado: Cinzarrão. Dinheiro fácil assim nunca é só dinheiro.",
+  "Criminoso": "O seu antigo bando aceitou um serviço estranho: levar caixas fechadas até a estrada do norte de Cinzarrão e não perguntar nada. Dois dos seus companheiros foram fazer a entrega e não voltaram. O último recado deles foi um desenho rabiscado num guardanapo: um trono cercado de chamas.",
+  "Eremita": "Anos de silêncio na sua cabana te ensinaram a ouvir o mundo. E, há um mês, o mundo começou a gritar: toda noite, nos seus sonhos, uma voz grave repete \"falta pouco\", e o vento traz cheiro de enxofre do norte, do lado de Cinzarrão. Você deixou a cabana pela primeira vez em muito tempo.",
+  "Forasteiro": "Você conhece as trilhas de fronteira melhor que ninguém. Foi por isso que os caçadores das colinas te pediram ajuda: as caças fugiram para o sul, as árvores perto de Cinzarrão amanhecem queimadas em círculo e, à noite, algo uiva como lenha estalando no fogo.",
+  "Herói do Povo": "Na sua aldeia, todos sabem que você nunca recusa um pedido de quem precisa. Por isso foi a você que uma velha curandeira de Cinzarrão mandou recado por um tropeiro: \"Os nossos estão sumindo. A milícia não dá conta. Venha.\"",
+  "Nobre": "A sua família tem terras na fronteira, e Cinzarrão paga tributo a ela há gerações. Este ano, o tributo não veio — veio só um mensageiro apavorado, falando de sumiços e de um culto. O seu pai mandou você resolver, \"como convém ao nosso nome\".",
+  "Órfão": "Você cresceu nas ruas sem saber de onde veio. A única coisa que trazia ao ser deixado no orfanato era uma medalhinha com um nome gravado: Cinzarrão. Quando ouviu dizer que lá as pessoas estão sumindo, sentiu que, se não fosse agora, nunca descobriria quem você é.",
+  "Sábio": "Nos arquivos da academia, você achou um manuscrito queimado sobre um \"culto do trono de chamas\" que tentou abrir portões para outro mundo há trezentos anos — e falhou numa vila chamada Cinzarrão. Agora, os mesmos símbolos voltaram a aparecer lá. Um estudioso não perderia isso por nada.",
+  "Soldado": "O capitão Dorvan, de Cinzarrão, serviu com você na guerra de fronteira. Ele não é homem de pedir ajuda. Por isso a carta dele, com a letra tremida e uma mancha de sangue, te fez pegar a estrada no mesmo dia: \"Perdi dois homens para gente de capuz. Preciso de alguém que saiba lutar.\""
+ },
  "id": "portoes",
  "titulo": "Os Portões do Abismo",
  "capitulos": [
@@ -13,7 +28,7 @@
  "inicio": "inicio",
  "nos": {
   "inicio": {
-   "t": "A estrada de terra termina em Cinzarrão, um vilarejo de fronteira encolhido entre colinas secas e um bosque de pinheiros escuros. As casas têm as portas fechadas antes do pôr do sol e, em quase todas, alguém desenhou com cinza o mesmo símbolo: um trono cercado de chamas.\n\nHá três semanas, aldeões começaram a sumir à noite. Alguns voltaram dias depois, sem lembrar de nada, e agora só desenham aquele trono. Você, {nome}, chegou atrás de trabalho, e o vilarejo inteiro olha para a sua arma como quem olha para uma esperança.",
+   "t": "A estrada de terra termina em Cinzarrão, um vilarejo de fronteira encolhido entre colinas secas e um bosque de pinheiros escuros. As casas têm as portas fechadas antes do pôr do sol e, em quase todas, alguém desenhou com cinza o mesmo símbolo: um trono cercado de chamas.\n\nHá três semanas, aldeões começaram a sumir à noite. Alguns voltaram dias depois, sem lembrar de nada, e agora só desenham aquele trono. Você, {nome}, chegou até aqui por um motivo seu — e o vilarejo inteiro olha para a sua arma como quem olha para uma esperança.",
    "o": [
     {
      "t": "Falar com a curandeira Hesna sobre os sumiços",
