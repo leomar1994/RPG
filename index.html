@@ -618,6 +618,7 @@
   .m-frases .x { margin-left: 6px; opacity: .7; }
   body.sem-ia-mestre .so-ia { display: none !important; }
   .ch-local { border: 1px dashed var(--latao); border-radius: 12px; padding: 10px 14px; margin: 14px 0; } .ch-local legend { color: var(--latao); font-weight: 700; padding: 0 6px; } .ch-local select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--painel); color: var(--texto); font: inherit; }
+  .msg.mestre .cena-img { margin: 0 0 10px; } .msg.mestre .cena-img img { width: 100%; max-height: 340px; object-fit: cover; border-radius: 8px; display: block; } .msg.mestre .cena-img figcaption { font-size: .8em; opacity: .7; margin-top: 4px; font-style: italic; }
 </style>
 </head>
 <body>
@@ -2792,6 +2793,7 @@ function addMsg(texto, tipo) {
   if (!caixaAtual) document.querySelectorAll(".opcoes").forEach(e => e.remove());   // só as opções da última narração ficam ativas
   if (caixaAtual) $("chat").insertBefore(d, caixaAtual); else $("chat").appendChild(d);
   if (armadilha) try { const f = ARMADILHAS.figura(armadilha); if (f) d.append(f); } catch (e) {}
+  if (tipo === "mestre" && !restaurando) try { const im = ROTEIRO.tomarImagem(); if (im) { const f = document.createElement("figure"); f.className = "cena-img"; f.append(Object.assign(document.createElement("img"), { src: im.src, alt: im.legenda, loading: "lazy" })); if (im.legenda) f.append(Object.assign(document.createElement("figcaption"), { textContent: im.legenda })); d.prepend(f); } } catch (e) {}
   // a IA mandou menos de 4 opções: pede à IA (tarefa leve) as que faltam, tiradas desta narração; as genéricas só se a IA falhar
   const faltam = tipo === "mestre" && !SEM_OPCOES && !restaurando && !(typeof EH_MESTRE !== "undefined" && EH_MESTRE) && !(typeof MESTRE_HUMANO !== "undefined" && MESTRE_HUMANO) && !salaAguardando() && !chatLivre() && !cb?.ativo
     && !(typeof SEM_IA_MESA !== "undefined" && SEM_IA_MESA) && typeof texto === "string" && texto.length > 40 && !(opcoes.length && ROTEIRO.noRoteiro()) ? Math.max(0, 4 - opcoes.length) : 0;
@@ -2873,7 +2875,7 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
    ===================================================================== */
 const ROTEIRO = (() => {
   const cache = {};
-  let ultimoTeste = null;
+  let ultimoTeste = null, imagem = null;
   const carregar = id => cache[id] ||= fetch(`assets/campanhas/${id}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
   const est = () => (typeof ficha !== "undefined" && ficha?.roteiro) || null;
   const VOLTAR = "📜 Voltar à história";
@@ -2888,7 +2890,10 @@ const ROTEIRO = (() => {
   const sub = t => String(t || "").replace(/\{nome\}/g, ficha?.nome || "aventureiro").replace(/\{classe\}/g, norm(ficha?.classe || "aventureiro")).replace(/\{raca\}/g, norm(ficha?.raca || ""));
   const chave = o => norm(String(o).replace(/\s*\([^()]*\)\s*$/, "")).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   const resp = parts => ({ candidates: [{ content: { role: "model", parts } }], _roteiro: true });
-  const textoOpcoes = n => (n.o || []).length ? "\n\nOPÇÕES:\n" + n.o.map((o, k) => `${k + 1}) ${sub(o.t)}`).join("\n") : "";
+  const marcas = () => new Set(est()?.marcas || []);
+  const visivel = o => { const m = marcas(); return (!o.se || [].concat(o.se).every(x => m.has(x))) && (!o.nao || ![].concat(o.nao).some(x => m.has(x))) && (!o.min || o.min.de.filter(x => m.has(x)).length >= o.min.n); };
+  const opcoesDe = n => (n.o || []).filter(visivel);
+  const textoOpcoes = n => opcoesDe(n).length ? "\n\nOPÇÕES:\n" + opcoesDe(n).map((o, k) => `${k + 1}) ${sub(o.t)}`).join("\n") : "";
   function fichaCriatura(b, i, n) {
     const c = CAT_MONSTROS.find(m => norm(m.nome) === norm(b)); const st = c ? statsCat(c) : {};
     return { nome: c?.nome || b, bestiario: c?.nome || b, rotulo: n > 1 ? `${c?.nome || b} ${i + 1}` : (c?.nome || b), ca: st.ca || c?.ca || 12, vida: st.vida || 10, ataque_bonus: st.ataque_bonus ?? 3, dano: st.dano || "1d6", tipo: c?.tipo || "" };
@@ -2896,6 +2901,8 @@ const ROTEIRO = (() => {
   function cena(dados, id) {
     const e = est(), n = dados.nos[id];
     if (!n) { console.warn("roteiro: cena inexistente", id); e.fim = true; return null; }
+    imagem = n.img ? { src: n.img, legenda: n.legenda || "" } : null;   // imagem da cena: aparece junto da narração
+    if (n.marca) e.marcas = [...new Set([...(e.marcas || []), ...[].concat(n.marca)])];
     e.no = id; e.desvio = false; e.vistos = [...new Set([...(e.vistos || []), id])].slice(-400);
     const parts = [], calls = [];
     if (n.local) calls.push({ name: "mudar_local", args: { nome: n.local.nome, categoria: n.local.cat || "outro", descricao: n.local.desc || "" } });
@@ -2948,7 +2955,8 @@ const ROTEIRO = (() => {
     addMsg(t, "mestre");
   }
   const emDesvio = () => ativo() && !!est().desvio;
-  return { ativo, noRoteiro, iniciar, responder, registrarTeste, voltar, emDesvio, VOLTAR, carregar };
+  const tomarImagem = () => { const i = imagem; imagem = null; return i; };
+  return { tomarImagem, ativo, noRoteiro, iniciar, responder, registrarTeste, voltar, emDesvio, VOLTAR, carregar };
 })();
 
 /* =====================================================================
