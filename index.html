@@ -309,6 +309,8 @@
   #aj-passo .aj-tela { margin-top: 10px; padding: 10px; border: 1px dashed var(--borda); border-radius: 8px; font-size: .9rem; opacity: .95; }
   #aj-passo code { background: #0006; padding: 1px 5px; border-radius: 4px; }
   .aj-nav { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
+  .cg-gratis { padding: 10px 12px; border: 1px solid var(--latao); border-radius: 10px; background: #d8b04a14; margin-bottom: 8px; }
+  .link-btn { background: none !important; border: 0; color: var(--latao) !important; text-decoration: underline; cursor: pointer; padding: 0 !important; font: inherit; min-width: 0 !important; }
   .camp-card.especial { background: linear-gradient(90deg, #3a1e1e, var(--painel)); }
   #modo-jogo { position: fixed; inset: 0; z-index: 1000; background: #0009; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
   #modo-jogo { background: #000c; }
@@ -832,6 +834,7 @@
 <div id="chave-guia" role="dialog" aria-modal="true" aria-label="Criar chave de IA grátis" hidden>
   <div class="caixa-sala"><h2>🔑 Criar minha chave grátis <button type="button" class="btn-ajuda" data-ajuda-chave title="Passo a passo com explicação">?</button></h2>
     <p class="dica">Para a IA responder, o jogo precisa de uma chave sua (é grátis e leva ~1 minuto). Por segurança, nenhum site pode criá-la por você sem você entrar na conta: o login com Google é feito no site oficial do OpenRouter, numa aba nova — o jogo continua aberto aqui. Se você entrou na conta (☁), a chave fica salva nela e vale em qualquer aparelho.</p>
+    <div id="cg-gratis" class="cg-gratis" hidden><b>🎁 Jogue grátis sem chave</b><p class="dica">Entre na sua conta do jogo (Google ou e-mail) e jogue com a IA do jogo: algumas jogadas grátis por dia, sem criar chave. Quando acabarem, é só criar a sua chave grátis aqui embaixo.</p><div class="linha-botoes"><button type="button" id="cg-entrar">☁ Entrar e jogar grátis</button></div><hr></div>
     <div id="cg-auto" hidden><button type="button" id="cg-oauth">⚡ Conectar com o OpenRouter (automático, sem copiar)</button><p class="dica">Você entra com o Google, aprova, e volta para o jogo já com a chave salva.</p><hr></div>
     <ol class="cg-passos"><li>Toque em <b>Abrir o OpenRouter</b> e entre com a sua conta Google.</li><li>Clique em <b>Create Key</b> (qualquer nome; não precisa pôr dinheiro).</li><li>Copie a chave (começa com <code>sk-or-v1-</code>), volte aqui e cole abaixo.</li></ol>
     <div class="linha-botoes"><button type="button" id="cg-abrir">🌐 Abrir o OpenRouter (nova aba)</button></div>
@@ -3233,6 +3236,7 @@ async function chamarAPI(corpo, container) {
       if ((status === 400 || status === 422) && temFuncoes && !achatado && /function|tool|signature|thought|role|turn|content/i.test(dados.error?.message || "")) { achatado = true; ultimoErro = erro; continue; }   // recusou o histórico com funções: tenta de novo com ele em texto
       if (![400, 402, 404, 408, 413, 422, 429, 500, 502, 503, 504, 529].includes(status)) throw Object.assign(erro, { definitivo: true });   // chave do OpenRouter inválida etc.
       ultimoErro = erro;
+      if (x.srv && status === 429 && /cota_gratis/.test(dados.error?.motivo || dados.error?.message || "")) { try { NUVEM.cotaAcabou(); } catch (e) {} for (const y of fila) if (y.srv) bloqueados.set(y.id, Date.now() + 12 * 3600000); ultimoErro = new Error("As jogadas grátis de hoje acabaram. Crie a sua chave de IA grátis (❓ no menu) ou volte amanhã."); continue; }
       if (!x.orc && (status === 404 || status === 400) && /does not exist|not found|no access|model/i.test(dados.error?.message || "")) { const pv = PROVEDORES.find(q => q.id === x.prov); if (pv) { try { localStorage.removeItem("modelos_" + pv.id); } catch (e) {} descobrirModelos(pv, true).then(() => { fila = montarFila(); }); } }
       // limite diário/por minuto, sem crédito ou modelo fora do ar: pausa só este modelo e tenta o próximo na hora
       const reset = Number(dados.error?.metadata?.headers?.["X-RateLimit-Reset"]);
@@ -3293,6 +3297,7 @@ function campoChave(inp) {
 function montarChaves() {
   mostrarLocal();
   try { const logou = NUVEM.logado(); $("ch-conta").textContent = logou ? `☁ Conta ${NUVEM.email()}: as chaves salvas aqui valem em qualquer aparelho.` : "⚠ Você não entrou na conta: as chaves ficam só neste aparelho. Entre (☁ no menu inicial) para usá-las em qualquer aparelho."; } catch (e) {}
+  try { const ct = NUVEM.cotaTexto(); if (ct) $("ch-conta").textContent += " " + ct; } catch (e) {}
   $("ch-lista").replaceChildren(...CHAVES.map(c => {
     const d = document.createElement("div"); d.className = "ch-linha";
     const tem = !!lerLS(c.ls), lb = document.createElement("label"); lb.htmlFor = "ch-" + c.ls; lb.innerHTML = `<b>${esc(c.nome)}</b> ${tem ? '<span class="ch-ok">✓ chave salva</span>' : ""}`;
@@ -3812,7 +3817,7 @@ const ajudaChave = (() => { let aba = "or", i = 0;
   document.addEventListener("click", e => { if (e.target.closest("[data-ajuda-chave]")) { e.preventDefault(); e.stopPropagation(); aba = "or"; i = 0; desenhar(); $("ajuda-chave").hidden = false; } }, true);
   return { abrir: (a = "or") => { aba = a; i = 0; desenhar(); $("ajuda-chave").hidden = false; } };
 })();
-function abrirGuiaChave() { campoChave($("cg-chave")); $("cg-status").textContent = ""; montarGuiasExtras(); $("cg-chave").value = ""; $("cg-auto").hidden = !/^https?:$/.test(location.protocol); $("chave-guia").hidden = false; $("chave-guia").scrollTop = 0; }
+function abrirGuiaChave() { try { $("cg-gratis").hidden = !(NUVEM.configurado() && !NUVEM.logado()); } catch (e) {} campoChave($("cg-chave")); $("cg-status").textContent = ""; montarGuiasExtras(); $("cg-chave").value = ""; $("cg-auto").hidden = !/^https?:$/.test(location.protocol); $("chave-guia").hidden = false; $("chave-guia").scrollTop = 0; }
 async function testarChave(tipo, chave) {                // confirma com o próprio provedor antes de salvar
   try {
     const pv = PROVEDORES.find(p => p.id === tipo);
@@ -3854,6 +3859,16 @@ $("cg-salvar").addEventListener("click", async () => {
 });
 $("cg-chave").addEventListener("paste", () => setTimeout(() => { if (/^sk-or-/i.test($("cg-chave").value.trim())) $("cg-salvar").click(); }, 50));   // colou? já testa e salva
 $("ch-guia").addEventListener("click", () => { $("chaves-ia").hidden = true; abrirGuiaChave(); });
+$("cg-entrar").addEventListener("click", async () => {      // entra na conta e, se houver jogadas grátis, libera quem estava esperando a chave
+  try { await NUVEM.entrar(); } catch (e) {}
+  const espera = Date.now(); const t = setInterval(async () => {
+    if (Date.now() - espera > 180000) return clearInterval(t);
+    if (!NUVEM.logado()) return; clearInterval(t);
+    await NUVEM.infoServidor(true);
+    if (NUVEM.temGratis()) { $("chave-guia").hidden = true; try { addMsg(NUVEM.cotaTexto() + " Bom jogo!", "sistema"); } catch (e) {} chaveResolvida(true); }
+    else $("cg-status").textContent = "Você entrou, mas as jogadas grátis não estão disponíveis agora. Crie a sua chave grátis aqui embaixo.";
+  }, 1000);
+});
 function textoDiag() {
   const hora = t => new Date(t).toLocaleTimeString("pt-BR"), agora = Date.now(), fila = montarFila();
   const linhas = ["CHAVES SALVAS (só o começo e o tamanho):"];
@@ -13156,8 +13171,8 @@ const NUVEM = (() => {
   // ---------- IA do jogo (chaves do dono no servidor) ----------
   async function infoServidor(forcar) {
     if (!logado()) return null;
-    try { const c = JSON.parse(lerLS("nuvem_ia_info") || "null"); if (!forcar && c && "dono" in (c.d || {}) && c.d.v === 2 && Date.now() - c.t < 6 * 3600000) return (srvInfo = c.d); } catch (e) {}
-    try { const r = await fetch(cfg().url + "/functions/v1/ia?info=1", { headers: { Authorization: "Bearer " + sessao.access_token, apikey: cfg().anon } }); if (!r.ok) return null; srvInfo = { ...(await r.json()), v: 2 }; localStorage.setItem("nuvem_ia_info", JSON.stringify({ t: Date.now(), d: srvInfo })); return srvInfo; } catch (e) { return null; }
+    try { const c = JSON.parse(lerLS("nuvem_ia_info") || "null"); if (!forcar && c && "dono" in (c.d || {}) && c.d.v === 3 && Date.now() - c.t < 3600000) return (srvInfo = c.d); } catch (e) {}
+    try { const r = await fetch(cfg().url + "/functions/v1/ia?info=1", { headers: { Authorization: "Bearer " + sessao.access_token, apikey: cfg().anon } }); if (!r.ok) return null; srvInfo = { ...(await r.json()), v: 3 }; localStorage.setItem("nuvem_ia_info", JSON.stringify({ t: Date.now(), d: srvInfo })); return srvInfo; } catch (e) { return null; }
   }
   async function chavesParaServidor() {                  // dono do jogo: as chaves coladas no 🔑 viram a IA do jogo para todos (gravadas no servidor)
     if (!logado()) return null;
@@ -13229,16 +13244,24 @@ const NUVEM = (() => {
       } catch (e) { v("ct-excluir").disabled = false; v("ct-msg").textContent = "Não deu para excluir: " + e.message; }
     };
   }
+  // ----- jogar sem chave: jogadas grátis por dia com a IA do jogo -----
+  let cotaFim = Number(lerLS("cota_gratis_fim")) || 0, avisouCota = false;
+  function cotaAcabou() {
+    const amanha = new Date(); amanha.setHours(24, 5, 0, 0); cotaFim = amanha.getTime(); try { localStorage.setItem("cota_gratis_fim", String(cotaFim)); } catch (e) {}
+    if (avisouCota) return; avisouCota = true;
+    try { addMsg("🎁 As suas jogadas grátis de hoje acabaram e voltam amanhã. Para continuar agora, crie a sua chave de IA grátis (leva ~1 minuto) em 🔑 Chaves de IA; o ❓ no menu mostra o passo a passo.", "sistema"); } catch (e) {}
+  }
+  const cotaTexto = () => { if (!srvInfo || srvInfo.dono || !(srvInfo.gratis > 0)) return ""; const rest = Math.max(0, srvInfo.gratis - (srvInfo.usados || 0)); return cotaFim > Date.now() ? "🎁 Jogadas grátis de hoje: acabaram (voltam amanhã)." : `🎁 Jogadas grátis de hoje: ${rest} de ${srvInfo.gratis}.`; };
   function filaServidor() {                               // entradas da fila de IAs que passam pelo servidor do jogo
     if (!logado() || !configurado()) return [];
-    if (!srvInfo) { try { const d = JSON.parse(lerLS("nuvem_ia_info") || "null")?.d || null; srvInfo = d?.v === 2 ? d : null; } catch (e) {} if (!srvInfo) { infoServidor(); return []; } }
-    if (!srvInfo.dono) return [];                         // só o dono usa as chaves do servidor (no solo e nas mesas em que ele é o Mestre/anfitrião)
+    if (!srvInfo) { try { const d = JSON.parse(lerLS("nuvem_ia_info") || "null")?.d || null; srvInfo = d?.v === 3 ? d : null; } catch (e) {} if (!srvInfo) { infoServidor(); return []; } }
+    if (!srvInfo.dono && (!(srvInfo.gratis > 0) || cotaFim > Date.now())) return [];   // o dono sempre; os outros, nas jogadas grátis do dia
     const out = [];
     for (const [p, ms] of Object.entries(srvInfo.provedores || {})) for (const m of ms.slice(0, 3)) out.push({ id: `srv|${p}|${m}`, modelo: m, url: `${cfg().url}/functions/v1/ia?p=${encodeURIComponent(p)}`, chave: sessao.access_token, nome: `IA do jogo (${p})`, prov: "srv_" + p, srv: true });
     return out;
   }
   const pronto = cliente().catch(e => { console.warn("nuvem:", e); });   // na abertura: se já havia sessão, entra sozinho
-  return { cliente, userId: () => sessao?.user?.id || "", bancoStatus, bancoEmprestar, bancoRetirar, chavesParaServidor, removerChave, entrar, enviar, logado, email, filaServidor, infoServidor, configurado, botao, pronto, aplicar, pacote };
+  return { cotaAcabou, cotaTexto, temGratis: () => !!(srvInfo && !srvInfo.dono && srvInfo.gratis > 0 && cotaFim <= Date.now()), cliente, userId: () => sessao?.user?.id || "", bancoStatus, bancoEmprestar, bancoRetirar, chavesParaServidor, removerChave, entrar, enviar, logado, email, filaServidor, infoServidor, configurado, botao, pronto, aplicar, pacote };
 })();
 $("nuvem-btn").addEventListener("click", () => NUVEM.entrar());
 $("ch-banco-emprestar").addEventListener("click", () => NUVEM.bancoEmprestar(false));

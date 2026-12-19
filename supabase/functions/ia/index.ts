@@ -1,7 +1,8 @@
 // Função "ia" (Supabase Edge Function): repassa o pedido do jogo para a IA usando as chaves do DONO e o BANCO DE CHAVES.
 // As chaves ficam no servidor (segredos *_KEY, tabela rpg_chaves_dono e tabela rpg_banco_chaves) e nunca vão para o navegador.
-// Só o DONO usa as chaves do servidor (no solo dele e nas mesas em que ele é o Mestre/anfitrião: os pedidos saem do navegador dele).
-//   GET  ?info=1               -> { provedores: { groq: [modelos], ... }, limite, dono }   (provedores só para o dono)
+// O DONO usa as chaves do servidor sem limite prático (LIMITE_DIA). Os outros jogadores logados jogam GRÁTIS sem chave própria,
+// até GRATIS_DIA pedidos de IA por dia (depois disso, usam a própria chave ou voltam no dia seguinte).
+//   GET  ?info=1               -> { provedores: { groq: [modelos], ... }, limite, dono, gratis, usados }
 //   POST ?p=groq               -> corpo no formato OpenAI (chat/completions); devolve a resposta do provedor
 //   POST ?p=gemini&nativo=1&modelo=gemini-2.5-flash -> corpo no formato NATIVO do Gemini (generateContent): as chaves novas "AQ." só funcionam assim
 //   POST ?salvar_chaves=1      -> só o dono: { chaves: { gemini_key: "...", ... } }
@@ -20,7 +21,8 @@ const PROV: Record<string, { url: string; env: string; ls: string; modelos: stri
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", env: "OPENROUTER_KEY", ls: "openrouter_key", modelos: ["openrouter/free"] },
 };
 const DONO = (Deno.env.get("DONO_EMAIL") || "leomarbaseggio@gmail.com").toLowerCase();
-const LIMITE_DIA = Number(Deno.env.get("LIMITE_DIA") || "400");   // pedidos por dia
+const LIMITE_DIA = Number(Deno.env.get("LIMITE_DIA") || "400");   // pedidos por dia (dono)
+const GRATIS_DIA = Number(Deno.env.get("GRATIS_DIA") || "40");    // pedidos grátis por dia para quem joga sem chave (0 desliga)
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-title", "Access-Control-Expose-Headers": "retry-after", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -49,7 +51,10 @@ Deno.serve(async (req) => {
 
   if (url.searchParams.get("info")) {
     const k = await chaves();
-    return json({ provedores: ehDono ? Object.fromEntries(Object.entries(PROV).filter(([p]) => k[p]?.length).map(([p, pv]) => [p, pv.modelos])) : {}, limite: LIMITE_DIA, dono: ehDono });
+    const libera = ehDono || (!!uid && GRATIS_DIA > 0);
+    let usados = 0;
+    if (uid) { try { const { data } = await admin.from("rpg_uso_ia").select("n").eq("user_id", uid).eq("dia", new Date().toISOString().slice(0, 10)).maybeSingle(); usados = Number(data?.n) || 0; } catch { /* sem tabela */ } }
+    return json({ provedores: libera ? Object.fromEntries(Object.entries(PROV).filter(([p]) => k[p]?.length).map(([p, pv]) => [p, pv.modelos])) : {}, limite: LIMITE_DIA, dono: ehDono, gratis: ehDono ? 0 : GRATIS_DIA, usados });
   }
   if (!uid) return json({ error: { code: 401, message: "Entre com a sua conta para usar a IA do jogo." } }, 401);
 
@@ -98,13 +103,14 @@ Deno.serve(async (req) => {
     return json({ ok: true, salvos, apagados: [] });
   }
 
-  // ---------- pedido de IA: só o dono ----------
-  if (!ehDono) return json({ error: { code: 403, message: "A IA do jogo é só do dono e das mesas dele. Use a sua própria chave de IA." } }, 403);
+  // ---------- pedido de IA: o dono (sem limite prático) ou qualquer jogador logado, nas jogadas grátis do dia ----------
+  if (!ehDono && GRATIS_DIA <= 0) return json({ error: { code: 403, message: "A IA do jogo é só do dono e das mesas dele. Use a sua própria chave de IA." } }, 403);
   const p = url.searchParams.get("p") || "", pv = PROV[p], lista = pv ? (await chaves())[p] || [] : [];
   if (!pv || !lista.length) return json({ error: { code: 404, message: `Provedor ${p} indisponível no servidor.` } }, 404);
 
   const { data: n } = await admin.rpc("rpg_conta_uso", { uid });
-  if (Number(n) > LIMITE_DIA) return json({ error: { code: 429, message: `Limite diário da IA do jogo atingido (${LIMITE_DIA} pedidos).` } }, 429);
+  if (ehDono && Number(n) > LIMITE_DIA) return json({ error: { code: 429, message: `Limite diário da IA do jogo atingido (${LIMITE_DIA} pedidos).` } }, 429);
+  if (!ehDono && Number(n) > GRATIS_DIA) return json({ error: { code: 429, motivo: "cota_gratis", message: `cota_gratis: as jogadas grátis de hoje acabaram (${GRATIS_DIA}). Volte amanhã ou use a sua própria chave de IA.` } }, 429);
 
   const corpo = await lerCorpo(req); if (!corpo) return json({ error: { code: 400, message: "Pedido inválido." } }, 400);
   const nativo = p === "gemini" && !!url.searchParams.get("nativo");
