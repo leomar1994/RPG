@@ -2893,12 +2893,15 @@ const ROTEIRO = (() => {
   const chave = o => norm(String(o).replace(/\s*\([^()]*\)\s*$/, "")).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   const resp = parts => ({ candidates: [{ content: { role: "model", parts } }], _roteiro: true });
   const marcas = () => new Set(est()?.marcas || []);
-  const visivel = o => { const m = marcas(); return (!o.se || [].concat(o.se).every(x => m.has(x))) && (!o.nao || ![].concat(o.nao).some(x => m.has(x))) && (!o.min || o.min.de.filter(x => m.has(x)).length >= o.min.n); };
+  const nivelOk = o => !o.nivel || (Number(ficha?.nivel) || 1) >= o.nivel;
+  const visivel = o => { const m = marcas(); return nivelOk(o) && (!o.se || [].concat(o.se).every(x => m.has(x))) && (!o.nao || ![].concat(o.nao).some(x => m.has(x))) && (!o.min || o.min.de.filter(x => m.has(x)).length >= o.min.n); };
   const opcoesDe = n => (n.o || []).filter(visivel);
-  const textoOpcoes = n => opcoesDe(n).length ? "\n\nOPÇÕES:\n" + opcoesDe(n).map((o, k) => `${k + 1}) ${sub(o.t)}`).join("\n") : "";
-  function fichaCriatura(b, i, n) {
+ const trancadas = n => { const m = marcas(); return (n.o || []).filter(o => !nivelOk(o) && (!o.se || [].concat(o.se).every(x => m.has(x))) && (!o.nao || ![].concat(o.nao).some(x => m.has(x)))).map(o => `🔒 ${sub(o.trancado || o.t.replace(/\s*\([^()]*\)\s*$/, ""))} — no nível ${o.nivel}.`).join("\n"); };
+  const textoOpcoes = n => (trancadas(n) ? "\n\n" + trancadas(n) : "") + (opcoesDe(n).length ? "\n\nOPÇÕES:\n" + opcoesDe(n).map((o, k) => `${k + 1}) ${sub(o.t)}`).join("\n") : "");
+  function fichaCriatura(b, i, n, x = {}) {
     const c = CAT_MONSTROS.find(m => norm(m.nome) === norm(b)); const st = c ? statsCat(c) : {};
-    return { nome: c?.nome || b, bestiario: c?.nome || b, rotulo: n > 1 ? `${c?.nome || b} ${i + 1}` : (c?.nome || b), ca: st.ca || c?.ca || 12, vida: st.vida || 10, ataque_bonus: st.ataque_bonus ?? 3, dano: st.dano || "1d6", tipo: c?.tipo || "" };
+    const nm = x.nome || c?.nome || b;
+    return { ...(x.arte ? { arte: x.arte } : {}), ...(x.nome ? { chefe: true } : {}), nome: nm, bestiario: c?.nome || b, rotulo: n > 1 ? `${nm} ${i + 1}` : nm, ca: st.ca || c?.ca || 12, vida: st.vida || 10, ataque_bonus: st.ataque_bonus ?? 3, dano: st.dano || "1d6", tipo: c?.tipo || "" };
   }
   function cena(dados, id) {
     const e = est(), n = dados.nos[id];
@@ -2909,7 +2912,7 @@ const ROTEIRO = (() => {
     const parts = [], calls = [];
     if (n.local) calls.push({ name: "mudar_local", args: { nome: n.local.nome, categoria: n.local.cat || "outro", descricao: n.local.desc || "" } });
     if (n.combate) {
-      const inimigos = n.combate.inimigos.flatMap(x => Array.from({ length: x.n || 1 }, (_, i) => fichaCriatura(x.b, i, x.n || 1)));
+      const inimigos = n.combate.inimigos.flatMap(x => Array.from({ length: x.n || 1 }, (_, i) => fichaCriatura(x.b, i, x.n || 1, x)));
       calls.push({ name: "iniciar_combate", args: { ambiente: sub(n.combate.ambiente || n.t), inimigos, aliados: [], ...(n.combate.surpresa ? { surpresa: "jogador" } : {}) } });
       parts.push({ text: sub(n.t) });
     } else {
@@ -2949,7 +2952,14 @@ const ROTEIRO = (() => {
       return resp([{ text: "📜 Essa ação não faz parte desta história. Escolha um dos caminhos dela:" + textoOpcoes(n) }]);
     }
     if (op.ok || op.falha) { const ok = ultimoTeste && chave(ultimoTeste.o) === chave(txt) ? ultimoTeste.ok : true; ultimoTeste = null; return cena(dados, ok ? op.ok : (op.falha || op.ok)); }
+    if (String(op.ir).startsWith("@")) return cena(dados, sortear(dados, op.ir.slice(1)));
     return cena(dados, op.ir);
+  }
+  // encontros repetíveis (patrulhas): sorteia um da lista que caiba no nível e não seja o último
+  function sortear(dados, nome) {
+    const e = est(), nv = Number(ficha?.nivel) || 1, l = (dados.sorteios?.[nome] || []).filter(x => nv >= (x.min || 1) && nv <= (x.max || 20));
+    const pool = l.filter(x => x.id !== e.ultSorteio) ; const pick = (pool.length ? pool : l)[Math.floor(Math.random() * (pool.length || l.length))];
+    e.ultSorteio = pick?.id; return pick?.id;
   }
   function registrarTeste(o, r) { ultimoTeste = { o, ok: /^sucesso/.test(String(r?.grau || r?.resultado || "")) }; }
   async function voltar() {                                         // volta do desvio da IA para a cena gravada
@@ -9177,11 +9187,11 @@ const DIFIC = (() => {
   function ndDeQ(q0) { const c = catMonstro(q0.bestiario) || catMonstro(q0.nome); return c ? ndDe(c) : Math.max(0.125, (Number(q0.vida) || 7) / 16); }
   // devolve a lista ajustada e a escala de vida do inimigo que sobrar forte demais
   function ajustar(lista, nAliados, pedeDesvio) {
-    const lim = (MORTAL[(ficha.nivel || 1) - 1] || 12700) * 1.5 * (1 + Math.min(4, nAliados || 0));
+    const lim = (MORTAL[(ficha.nivel || 1) - 1] || 12700) * 1.5 * (1 + Math.min(4, nAliados || 0)) * (lista.some(q => q.chefe) ? 2 : 1);   // luta de chefe da história: mais dura
     let l = lista.map(q => ({ q, xp: xpDe(ndDeQ(q)) })), tirados = [];
     const total = () => l.reduce((t, x) => t + x.xp, 0) * mult(l.length);
     if (ativo() && (pedeDesvio || total() > lim)) { armado = null; return { lista, desvio: true }; }   // só depois do aviso (ameaca_de_desvio)
-    while (l.length > 1 && total() > lim) { const forte = l.reduce((a, b) => b.xp > a.xp ? b : a); l = l.filter(x => x !== forte); tirados.push(forte.q.nome || forte.q.bestiario); }
+    while (l.length > 1 && total() > lim && l.some(x => !x.q.chefe)) { const forte = l.filter(x => !x.q.chefe).reduce((a, b) => b.xp > a.xp ? b : a);   /* o chefe da história nunca sai: saem os capangas */ l = l.filter(x => x !== forte); tirados.push(forte.q.nome || forte.q.bestiario); }
     let escala = 1; if (total() > lim) escala = Math.max(0.35, lim / total());
     return { lista: l.map(x => x.q), tirados, escala, desvio: false };
   }
@@ -9200,7 +9210,7 @@ async function executarCombateSolo({ inimigos, aliados, mapa, ambiente, surpresa
   for (const [k, q0] of lista.entries()) {
     const cat = catMonstro(q0.bestiario) || catMonstro(q0.nome), q = cat ? { ...q0, ...statsCat(cat), tipo: q0.tipo || String(cat.tipo).replace(/\s*\(.*/, ""), fraqueza: q0.fraqueza } : q0;
     const ref = norm(q.retrato || cat?.retrato || ""), ret = ref ? RETRATOS.find(r => norm(r.id) === ref || norm(r.nome) === ref) : null;
-    ents.push({ nome: String(q.nome || "Criatura").slice(0, 40), rotulo: String(q.rotulo || "Criatura").slice(0, 30), letra: "ABCDEF"[k], x: 0, y: 0, retrato: ret || null,
+    ents.push({ arte: q0.arte || cat?.nome || "", nome: String(q.nome || "Criatura").slice(0, 40), rotulo: String(q.rotulo || "Criatura").slice(0, 30), letra: "ABCDEF"[k], x: 0, y: 0, retrato: ret || null,
       img: ret ? await miniatura(ret.img) : "",
       tipo: String(q.tipo || inferirTipo(q.nome)).slice(0, 30), fraqueza: String(q.fraqueza || "").slice(0, 120), ca: num(q.ca, 5, 25, 12), hp: num(q.vida, 1, 300, 7), max: num(q.vida, 1, 300, 7), atq: num(q.ataque_bonus, -2, 15, 3), dano: String(q.dano || "1d6"),
       alc: Math.min(36, Math.max(1.5, Number(q.alcance_m) || 1.5)), mov: Math.round(Math.min(18, Math.max(0, Number(q.deslocamento_m ?? 9))) / 1.5),
