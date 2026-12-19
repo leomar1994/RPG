@@ -121,6 +121,88 @@
     "min": 8,
     "max": 9
    }
+  ],
+  "patrulha_c3": [
+   {
+    "id": "q_trolls",
+    "min": 8,
+    "max": 10
+   },
+   {
+    "id": "q_elementais",
+    "min": 8,
+    "max": 10
+   },
+   {
+    "id": "q_ferreiros",
+    "min": 8,
+    "max": 11
+   },
+   {
+    "id": "q_wyvern",
+    "min": 9,
+    "max": 11
+   },
+   {
+    "id": "q_quimera",
+    "min": 9,
+    "max": 12
+   },
+   {
+    "id": "q_medusa",
+    "min": 9,
+    "max": 12
+   },
+   {
+    "id": "q_minotauro",
+    "min": 10,
+    "max": 12
+   },
+   {
+    "id": "q_rei_esqueleto",
+    "min": 10,
+    "max": 13
+   },
+   {
+    "id": "q_bruxo",
+    "min": 10,
+    "max": 13
+   },
+   {
+    "id": "q_golem",
+    "min": 11,
+    "max": 13
+   },
+   {
+    "id": "q_mente",
+    "min": 11,
+    "max": 14
+   },
+   {
+    "id": "q_anjo",
+    "min": 12,
+    "max": 14
+   },
+   {
+    "id": "q_fenix",
+    "min": 12,
+    "max": 14
+   },
+   {
+    "id": "q_hidra",
+    "min": 12,
+    "max": 14
+   },
+   {
+    "id": "q_dragoa",
+    "min": 13,
+    "max": 14
+   },
+   {
+    "id": "q_torre_carne",
+    "min": 13,
+    "max": 14
+   }
   ]
  },
  "id": "portoes",
@@ -138,6 +220,13 @@
    "nv": [
     4,
     9
+   ]
+  },
+  {
+   "t": "Capítulo 3 — O Portal para o Abismo",
+   "nv": [
+    9,
+    14
    ]
   }
  ],
@@ -3727,7 +3816,1652 @@
    ]
   },
   "fim2": {
-   "t": "O culto perdeu a sacerdotisa e a Lua Sangrenta, mas o Portal para o Abismo continua lá, nas montanhas de obsidiana. E Baal-Zhurat, o general do Rei Demônio, espera do outro lado.\n\n📜 Fim da parte gravada da campanha (o Capítulo 3, O Portal para o Abismo, está sendo escrito). Se você tiver uma chave de IA, o Mestre IA continua a história daqui, com tudo o que aconteceu até agora.",
+   "t": "O culto perdeu a sacerdotisa e a Lua Sangrenta, mas o Portal para o Abismo continua lá, nas montanhas de obsidiana. E Baal-Zhurat, o general do Rei Demônio, espera do outro lado.\n\nVocê se despede de Valrubra. A Irmã Tessaly te abençoa na porta da catedral, e Pip, de casaco novo, se recusa a ficar para trás.",
+   "o": [
+    {
+     "t": "Seguir para o norte, até as Montanhas de Obsidiana",
+     "ir": "c3_inicio"
+    }
+   ]
+  },
+  "c3_inicio": {
+   "t": "As Montanhas de Obsidiana sobem do norte como dentes negros. A neve que cai nelas é cinzenta, e à noite o pico mais alto brilha por dentro com uma luz vermelha que pulsa feito um coração: é ali que fica o Portal para o Abismo.\n\nNo pé da serra, na última passagem antes das montanhas, está o Forte Vigília-Negra, uma fortaleza anã que guarda a estrada há trezentos anos. As bandeiras estão rasgadas, metade das torres caiu, e os poucos guardas que restam têm olhos de quem não dorme há semanas.",
+   "o": [
+    {
+     "t": "Procurar quem comanda o forte",
+     "ir": "c3_hilde"
+    },
+    {
+     "t": "Entrar e procurar um lugar para descansar",
+     "ir": "c3_hub"
+    }
+   ],
+   "local": {
+    "nome": "Forte Vigília-Negra",
+    "cat": "vila",
+    "desc": "Fortaleza anã meio destruída no pé das Montanhas de Obsidiana."
+   }
+  },
+  "c3_hilde": {
+   "t": "A Comandante Hilde Ferro-Cinza é uma anã de barba trançada com fios de prata e um olho de vidro. Ela te leva até a muralha e aponta a montanha.\n\n— Faz quarenta dias que aquilo acendeu. Desde então, tudo que mora nessas montanhas enlouqueceu. Os homens-carneiro fecharam a Passagem do Chifre, a velha forja dos meus avós voltou a bater sozinha, um dragão vermelho acordou no Pico da Brasa, e do Lago de Piche sobem coisas que eu não sei nomear.\n\n— E lá em cima, no Portal, está ele. Baal-Zhurat. O general do Rei Demônio. Ele não precisa de lua nem de ritual: está abrindo o Portal com as próprias mãos, um pouco a cada noite.\n\nEla te entrega uma insígnia de ferro. — Você é o primeiro que chega aqui de pé desde o outono. Fique. Precisamos de você.",
+   "o": [
+    {
+     "t": "Aceitar a insígnia e ficar no forte",
+     "ir": "c3_hub"
+    }
+   ],
+   "xp": {
+    "q": 300,
+    "m": "ganhar a confiança da Comandante Hilde",
+    "tipo": "narrativa"
+   },
+   "marca": "c3_hilde",
+   "item": {
+    "nome": "Insígnia de Vigília-Negra",
+    "q": 1,
+    "desc": "Ferro anão gravado com uma torre: abre os portões do forte.",
+    "peso": 0.1
+   }
+  },
+  "c3_hub": {
+   "t": "O salão de guarda do Forte Vigília-Negra é quente, cheio de fumaça de lareira e de anões consertando armaduras. Pip, que te seguiu até aqui, já fez amizade com o cozinheiro e traz as notícias da muralha.\n\nLá fora, a montanha pulsa em vermelho. A cada noite, o brilho desce um pouco mais pela encosta.",
+   "o": [
+    {
+     "t": "Sair em patrulha pelas trilhas da serra",
+     "ir": "@patrulha_c3"
+    },
+    {
+     "t": "Abrir a Passagem do Chifre, tomada pelos homens-carneiro",
+     "nivel": 9,
+     "nao": "c3_chifre",
+     "ir": "h_inicio"
+    },
+    {
+     "t": "Calar a Forja dos Avós, que bate sozinha à noite",
+     "nivel": 10,
+     "se": "c3_chifre",
+     "nao": "c3_forja",
+     "ir": "f_inicio"
+    },
+    {
+     "t": "Subir ao Pico da Brasa, onde o dragão vermelho acordou",
+     "nivel": 11,
+     "se": "c3_chifre",
+     "nao": "c3_dragao",
+     "ir": "d_inicio"
+    },
+    {
+     "t": "Defender a muralha do forte no Cerco da Carne",
+     "nivel": 11,
+     "se": "c3_forja",
+     "nao": "c3_cerco",
+     "ir": "s_inicio"
+    },
+    {
+     "t": "Entrar no Salão do Rei da Montanha, onde alguém ri sozinho",
+     "nivel": 12,
+     "nao": "c3_bufao",
+     "min": {
+      "n": 2,
+      "de": [
+       "c3_forja",
+       "c3_dragao",
+       "c3_cerco"
+      ]
+     },
+     "ir": "r_inicio"
+    },
+    {
+     "t": "Atravessar o Lago de Piche, o único caminho até o Portal",
+     "nivel": 13,
+     "se": "c3_bufao",
+     "nao": "c3_piche",
+     "ir": "l_inicio"
+    },
+    {
+     "t": "Subir ao Portal para o Abismo e enfrentar Baal-Zhurat",
+     "nivel": 14,
+     "se": "c3_piche",
+     "ir": "z_inicio"
+    }
+   ],
+   "local": {
+    "nome": "Forte Vigília-Negra",
+    "cat": "vila"
+   }
+  },
+  "c3_volta": {
+   "t": "Você volta ao Forte Vigília-Negra. Os guardas abrem o portão sem perguntar, e a Comandante Hilde manda servir cerveja escura e cozido de cabra. Pip dorme encostado na lareira. Pela janela, a montanha pulsa em vermelho.",
+   "o": [
+    {
+     "t": "Ver o que fazer em seguida",
+     "ir": "c3_hub"
+    }
+   ],
+   "vida": 12,
+   "vidaMotivo": "noite de sono no forte"
+  },
+  "c3_fuga": {
+   "t": "Você desce a serra correndo, com o vento cinzento cortando o rosto, e só para quando vê as tochas do Forte Vigília-Negra. Os anões te puxam para dentro e fecham o portão. — Amanhã — diz Hilde. — Hoje você respira.",
+   "o": [
+    {
+     "t": "Ver o que fazer em seguida",
+     "ir": "c3_hub"
+    }
+   ]
+  },
+  "q_trolls": {
+   "t": "Os pastores anões perderam o rebanho inteiro na Ravina dos Ecos. As pegadas são grandes demais para lobos, e as carcaças foram roídas até o osso.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Troll",
+      "n": 3
+     }
+    ],
+    "ambiente": "Na ravina estreita, três trolls de pele verde e braços longos largam as carcaças das cabras e avançam babando.",
+    "vitoria": "q_trolls_fim",
+    "fuga": "c3_fuga",
+    "mapa": "desfiladeiro"
+   }
+  },
+  "q_trolls_fim": {
+   "t": "Você queima os trolls até que parem de se regenerar. Na toca deles, entre os ossos, há o soldo perdido de uma patrulha anã.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 150
+  },
+  "q_elementais": {
+   "t": "Uma fenda nova se abriu na encosta sul, e dela saem colunas de fogo que andam. Os anões chamam de 'a fenda que respira'.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Elemental do Fogo",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na fenda fumegante, duas colunas de fogo com forma de gente se erguem da rocha derretida.",
+    "vitoria": "q_elementais_fim",
+    "fuga": "c3_fuga",
+    "mapa": "covil_vulcao"
+   }
+  },
+  "q_elementais_fim": {
+   "t": "Os elementais se apagam em fumaça. A fenda esfria e vira vidro negro; nela os anões vão cavar obsidiana boa por anos.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 150
+  },
+  "q_ferreiros": {
+   "t": "Mineiros viram figuras de pele de brasa carregando correntes recém-forjadas montanha acima. Ninguém sabe de onde elas vêm.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Ferreiro-do-inferno",
+      "n": 2
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na trilha da mina, dois ferreiros de pele em brasa e martelos fumegantes guiam cultistas que carregam correntes novas.",
+    "vitoria": "q_ferreiros_fim",
+    "fuga": "c3_fuga",
+    "mapa": "desfiladeiro"
+   }
+  },
+  "q_ferreiros_fim": {
+   "t": "Os ferreiros caem e as correntes se esfriam. Cada elo tem gravado o mesmo trono de chamas: alguém está acorrentando algo muito grande.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 200
+  },
+  "q_wyvern": {
+   "t": "Uma wyvern fez ninho na Torre do Vigia Velho e já levou dois guardas da muralha.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Wyvern",
+      "n": 1
+     },
+     {
+      "b": "Harpia",
+      "n": 2
+     }
+    ],
+    "ambiente": "No alto da torre em ruínas, uma wyvern de cauda venenosa abre as asas, e duas harpias que comem os restos dela gritam em volta.",
+    "vitoria": "q_wyvern_fim",
+    "fuga": "c3_fuga",
+    "mapa": "torre_neve"
+   }
+  },
+  "q_wyvern_fim": {
+   "t": "A wyvern cai do alto da torre. No ninho, entre ossos de cabra, brilham as insígnias dos dois guardas perdidos — e um ovo, que você entrega aos anões.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 220
+  },
+  "q_quimera": {
+   "t": "Viajantes falam de uma fera de três cabeças que caça na Garganta do Vento. Uma das cabeças cospe fogo.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Quimera",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na garganta de pedra, duas quimeras descem dos rochedos: leão, cabra e dragão rugindo ao mesmo tempo.",
+    "vitoria": "q_quimera_fim",
+    "fuga": "c3_fuga",
+    "mapa": "colina_orbes"
+   }
+  },
+  "q_quimera_fim": {
+   "t": "As quimeras caem. Os viajantes, que se escondiam numa gruta, te dão o que carregam de mais valioso: ouro anão e uma garrafa de aguardente de pinho.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 250
+  },
+  "q_medusa": {
+   "t": "No velho santuário de Morn, há estátuas novas todo dia. São de gente que os anões conheciam.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Medusa",
+      "n": 1
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     }
+    ],
+    "ambiente": "No santuário cheio de estátuas, uma mulher de cabelo de serpentes se esconde atrás de um pilar, e dois cultistas de olhos vendados a protegem.",
+    "vitoria": "q_medusa_fim",
+    "fuga": "c3_fuga",
+    "mapa": "altar"
+   }
+  },
+  "q_medusa_fim": {
+   "t": "A medusa cai, e os cultistas vendados fogem tropeçando. Os anões que viraram pedra não voltam — mas agora o santuário para de crescer.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 250
+  },
+  "q_minotauro": {
+   "t": "Os túneis da velha mina viraram um labirinto: alguém derrubou paredes e ergueu outras. No fundo, ouve-se um mugido.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Minotauro Guerreiro",
+      "n": 1
+     },
+     {
+      "b": "Bárbaro Sanguinário",
+      "n": 2
+     }
+    ],
+    "ambiente": "No fim do labirinto da mina, um minotauro de armadura e machado duplo bufa, e dois bárbaros pintados de vermelho guardam os flancos dele.",
+    "vitoria": "q_minotauro_fim",
+    "fuga": "c3_fuga",
+    "mapa": "caverna_cristal"
+   }
+  },
+  "q_minotauro_fim": {
+   "t": "O minotauro cai de joelhos. Nas paredes do labirinto você encontra veios de prata que os anões nem sabiam que existiam.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 300
+  },
+  "q_rei_esqueleto": {
+   "t": "Os mortos do Vale das Lanças, onde anões e orcs lutaram há cem anos, se levantaram em formação.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Rei Esqueleto",
+      "n": 1
+     },
+     {
+      "b": "Esqueleto",
+      "n": 3
+     }
+    ],
+    "ambiente": "No vale coberto de lanças quebradas, um esqueleto de coroa de ferro ergue a espada, e três soldados de ossos entram em formação.",
+    "vitoria": "q_rei_esqueleto_fim",
+    "fuga": "c3_fuga",
+    "mapa": "arena_esqueletos"
+   }
+  },
+  "q_rei_esqueleto_fim": {
+   "t": "O Rei Esqueleto desaba, e com ele o exército morto volta ao chão. Na coroa de ferro está gravado o nome de um rei anão que Hilde conhece de canções.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 350
+  },
+  "q_bruxo": {
+   "t": "Um bruxo de sombras se instalou na Torre Partida e está ensinando os cultistas a abrir pequenas portas no ar.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Bruxo das Sombras",
+      "n": 1
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 3
+     }
+    ],
+    "ambiente": "Na Torre Partida, um bruxo de manto negro desenha portas de sombra no ar, e três cultistas atravessam por elas ao seu redor.",
+    "vitoria": "q_bruxo_fim",
+    "fuga": "c3_fuga",
+    "mapa": "neve_trevas"
+   }
+  },
+  "q_bruxo_fim": {
+   "t": "O bruxo some numa das próprias portas, que se fecha cortando o manto dele ao meio. Entre os papéis da torre há anotações sobre o Portal: 'a cada noite, um dedo a mais'.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 350
+  },
+  "q_golem": {
+   "t": "O Guardião do Portão Velho, uma estátua anã que nunca se mexeu, começou a andar e esmagou uma caravana.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Golem de Pedra",
+      "n": 1
+     },
+     {
+      "b": "Gárgula",
+      "n": 2
+     }
+    ],
+    "ambiente": "No portão velho da serra, uma estátua anã de pedra do tamanho de uma casa dá o primeiro passo, e duas gárgulas descem do arco.",
+    "vitoria": "q_golem_fim",
+    "fuga": "c3_fuga",
+    "mapa": "cavaleiro"
+   }
+  },
+  "q_golem_fim": {
+   "t": "O golem se parte. No peito dele, uma runa anã foi raspada e trocada pelo trono de chamas: o culto está corrompendo até a pedra.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 400
+  },
+  "q_mente": {
+   "t": "Mineiros voltam da Mina Funda sem lembrar o próprio nome. Um deles só repete: 'ele está ouvindo'.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Devorador de Mentes",
+      "n": 1
+     },
+     {
+      "b": "Bárbaro Sanguinário",
+      "n": 2
+     }
+    ],
+    "ambiente": "No fundo da mina, uma criatura de pele roxa e tentáculos no rosto flutua no escuro, e dois mineiros de olhos vazios atacam por ela.",
+    "vitoria": "q_mente_fim",
+    "fuga": "c3_fuga",
+    "mapa": "caverna_cristal"
+   }
+  },
+  "q_mente_fim": {
+   "t": "O devorador de mentes cai, e os mineiros acordam chorando. Eles se lembram de uma coisa: a criatura estava vendendo o que ouvia para alguém 'do outro lado da porta'.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 450
+  },
+  "q_anjo": {
+   "t": "No Mosteiro do Cume, os monges dizem que um anjo desceu. Desde então, metade deles cegou.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Anjo-errado",
+      "n": 1
+     }
+    ],
+    "ambiente": "No pátio do mosteiro, uma figura alta de asas demais e rosto liso, sem olhos, ergue as mãos, e a luz que sai delas queima.",
+    "vitoria": "q_anjo_fim",
+    "fuga": "c3_fuga",
+    "mapa": "templo_luz"
+   }
+  },
+  "q_anjo_fim": {
+   "t": "O anjo errado se desfaz em penas pretas. Os monges que ainda enxergam te dão a bênção do Cume e uma relíquia do mosteiro.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 500
+  },
+  "q_fenix": {
+   "t": "Uma ave enorme de cinzas voa sobre o Pico Morto, e onde ela pousa a neve vira lama quente.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Fênix-cinzenta",
+      "n": 1
+     },
+     {
+      "b": "Elemental do Fogo",
+      "n": 1
+     }
+    ],
+    "ambiente": "No pico morto, uma ave de cinzas cinzentas abre as asas, e do rastro de fogo que ela deixa nasce uma coluna de chamas.",
+    "vitoria": "q_fenix_fim",
+    "fuga": "c3_fuga",
+    "mapa": "colina_orbes"
+   }
+  },
+  "q_fenix_fim": {
+   "t": "A fênix cai em cinzas, e das cinzas não nasce nada: a montanha matou até o renascimento dela. No ninho há penas que os anões pagam caro.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 500
+  },
+  "q_hidra": {
+   "t": "O degelo encheu o Poço Fundo, e algo de muitas cabeças mora nele agora.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Hidra",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na beira do poço inundado, cinco cabeças de serpente sobem da água negra ao mesmo tempo.",
+    "vitoria": "q_hidra_fim",
+    "fuga": "c3_fuga",
+    "mapa": "poco"
+   }
+  },
+  "q_hidra_fim": {
+   "t": "A hidra afunda sem mais cabeças para crescer. No fundo do poço, a água revela um cofre anão esquecido.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 450
+  },
+  "q_dragoa": {
+   "t": "A velha Dragoa da Ferrugem, que dormia sob o campo de batalha de Kar-Duhm, acordou com o brilho do Portal.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Dragoa-da-ferrugem",
+      "n": 1
+     }
+    ],
+    "ambiente": "No campo de armaduras enferrujadas, uma dragoa de escamas de ferro velho se ergue, e o próprio ar começa a corroer o metal.",
+    "vitoria": "q_dragoa_fim",
+    "fuga": "c3_fuga",
+    "mapa": "ponte_esqueleto"
+   }
+  },
+  "q_dragoa_fim": {
+   "t": "A dragoa da ferrugem cai, e o campo inteiro de armaduras velhas vira pó. Só o tesouro dela, guardado em ouro e não em ferro, fica inteiro.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 700
+  },
+  "q_torre_carne": {
+   "t": "Uma coisa feita de corpos costurados uns nos outros caminha pela estrada do sul, com a altura de uma torre.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Torre-de-carne",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na estrada do sul, uma torre de carne costurada, com braços saindo de todos os lados, se arrasta na sua direção.",
+    "vitoria": "q_torre_carne_fim",
+    "fuga": "c3_fuga",
+    "mapa": "estrada_emboscada"
+   }
+  },
+  "q_torre_carne_fim": {
+   "t": "A torre de carne desaba. Os anões queimam o que sobra e rezam pelos mortos que foram usados para montá-la.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "ouro": 800
+  },
+  "h_inicio": {
+   "t": "A Passagem do Chifre é o único caminho largo para dentro da serra. Os homens-carneiro, que sempre viveram em paz com os anões, ergueram uma muralha de pedras empilhadas atravessada na estrada e penduraram nela os escudos dos guardas mortos.\n\nPip aponta a fumaça de um acampamento no alto. — O chefe deles se chama Grom Chifre-Partido. Dizem que um homem de manto vermelho deu a ele um machado que fala.",
+   "o": [
+    {
+     "t": "Subir pela encosta e espionar o acampamento (Furtividade CD 16)",
+     "ok": "h_espia",
+     "falha": "h_muralha"
+    },
+    {
+     "t": "Ir até a muralha e pedir para falar com o chefe (Persuasão CD 16)",
+     "ok": "h_conversa",
+     "falha": "h_muralha"
+    },
+    {
+     "t": "Atacar a muralha de frente",
+     "ir": "h_muralha"
+    }
+   ],
+   "local": {
+    "nome": "Passagem do Chifre",
+    "cat": "masmorra",
+    "desc": "Passagem larga na serra, fechada pelos homens-carneiro."
+   }
+  },
+  "h_espia": {
+   "t": "Do alto da encosta você vê o acampamento inteiro. Os guerreiros carneiro estão magros e assustados; as mulheres e os velhos ficam numa tenda cercada por cultistas armados. Grom, enorme, de um chifre quebrado, senta sozinho com um machado negro no colo — e o machado sussurra.\n\nO culto não comprou os homens-carneiro. Está segurando as famílias deles como reféns.",
+   "o": [
+    {
+     "t": "Libertar as famílias da tenda antes de qualquer coisa (Furtividade CD 16)",
+     "ok": "h_familias",
+     "falha": "h_muralha"
+    },
+    {
+     "t": "Descer direto até Grom e desafiá-lo",
+     "ir": "h_chefe"
+    }
+   ],
+   "xp": {
+    "q": 400,
+    "m": "descobrir os reféns dos homens-carneiro",
+    "tipo": "narrativa"
+   }
+  },
+  "h_familias": {
+   "t": "Você corta a lona da tenda por trás e tira as famílias pela encosta, uma a uma, enquanto os cultistas jogam dados na fogueira. Quando o último velho passa, alguém grita no acampamento.\n\nOs guerreiros carneiro veem as famílias livres e baixam as armas. Só Grom continua de pé, com o machado negro gritando na mão dele.",
+   "o": [
+    {
+     "t": "Enfrentar Grom e o machado",
+     "ir": "h_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 600,
+    "m": "libertar as famílias dos homens-carneiro",
+    "tipo": "narrativa"
+   },
+   "marca": "h_familias"
+  },
+  "h_conversa": {
+   "t": "Grom aparece no alto da muralha. Ele te ouve, e nos olhos amarelos dele há cansaço. — Eu não queria isso — diz, com voz de trovão. — Mas eles têm os meus filhotes. E o machado… o machado não me deixa parar.\n\nAntes que ele termine, o machado negro brilha, e a mão de Grom se fecha nele sozinha.",
+   "o": [
+    {
+     "t": "Gritar para os guerreiros que você vai libertar as famílias (Intimidação CD 16)",
+     "ok": "h_familias",
+     "falha": "h_chefe"
+    },
+    {
+     "t": "Arrancar o machado da mão de Grom",
+     "ir": "h_chefe"
+    }
+   ]
+  },
+  "h_muralha": {
+   "t": "Os homens-carneiro te veem e soam uma trompa de chifre. Da muralha descem guerreiros pintados, e um cultista grita ordens de trás deles.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Bárbaro Sanguinário",
+      "n": 2
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     }
+    ],
+    "ambiente": "Na muralha de pedras empilhadas da passagem, dois guerreiros carneiro pintados de vermelho descem pulando, e dois cultistas gritam ordens atrás deles.",
+    "vitoria": "h_depois_muralha",
+    "fuga": "c3_fuga",
+    "mapa": "desfiladeiro"
+   }
+  },
+  "h_depois_muralha": {
+   "t": "A muralha cai. Os guerreiros que sobraram recuam até o acampamento, e lá no alto, ao lado da fogueira, Grom se levanta com o machado negro na mão.",
+   "o": [
+    {
+     "t": "Subir até Grom",
+     "ir": "h_chefe"
+    }
+   ]
+  },
+  "h_chefe": {
+   "t": "Grom Chifre-Partido é duas vezes mais alto que você. O machado negro na mão dele tem um olho no meio da lâmina, e o olho pisca.\n\n— Desculpe — diz Grom. E ataca.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Chefe-dos-homens-carneiro",
+      "n": 1,
+      "nome": "Grom Chifre-Partido",
+      "titulo": "Chefe dos homens-carneiro · prisioneiro do machado",
+      "lore": "Um chefe que nunca quis guerra. O culto prendeu as famílias da tribo dele e pôs na mão dele um machado com um olho na lâmina, que não deixa a mão abrir."
+     },
+     {
+      "b": "Bárbaro Sanguinário",
+      "n": 1
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     }
+    ],
+    "ambiente": "No acampamento dos homens-carneiro, um chefe enorme de chifre quebrado ergue um machado negro com um olho na lâmina; um guerreiro carneiro e dois cultistas fecham o círculo.",
+    "vitoria": "h_vitoria",
+    "fuga": "c3_fuga",
+    "mapa": "acampamento_neve"
+   }
+  },
+  "h_chefe_fraco": {
+   "t": "Sem os guerreiros ao lado dele, Grom luta sozinho — e o machado luta por ele.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Chefe-dos-homens-carneiro",
+      "n": 1,
+      "nome": "Grom Chifre-Partido",
+      "titulo": "Chefe dos homens-carneiro · prisioneiro do machado",
+      "lore": "Um chefe que nunca quis guerra. O culto prendeu as famílias da tribo dele e pôs na mão dele um machado com um olho na lâmina, que não deixa a mão abrir."
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 1
+     }
+    ],
+    "ambiente": "Ao lado da fogueira, o chefe carneiro de chifre quebrado se move como uma marionete do machado negro, e um último cultista se esconde atrás dele.",
+    "vitoria": "h_vitoria",
+    "fuga": "c3_fuga",
+    "surpresa": true,
+    "mapa": "acampamento_neve"
+   }
+  },
+  "h_vitoria": {
+   "t": "Você acerta o machado negro, e a lâmina se parte. O olho dentro dela grita e se apaga. Grom cai de joelhos, vivo, livre, e chora como uma criança.\n\n— Os homens-carneiro te devem a vida — diz ele. — A passagem é sua. E quando você subir para o Portal, nós vamos subir junto.\n\nEntre os pedaços do machado há um bilhete escrito em vermelho: \"A forja dos anões vai forjar as correntes. O dragão vai guardar a estrada. O bobo vai guardar a chave. — B.Z.\"",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "xp": {
+    "q": 3000,
+    "m": "libertar os homens-carneiro e abrir a Passagem do Chifre",
+    "tipo": "missao"
+   },
+   "marca": "c3_chifre",
+   "ouro": 300,
+   "item": {
+    "nome": "Chifre de guerra de Grom",
+    "q": 1,
+    "desc": "Soprado uma vez, chama os homens-carneiro para lutar ao seu lado no Portal.",
+    "peso": 1
+   }
+  },
+  "f_inicio": {
+   "t": "A Forja dos Avós fica dentro da montanha, num salão que os anões fecharam há cem anos. Agora, toda noite, o martelo volta a bater lá dentro, e a fumaça sai pelas chaminés antigas.\n\nHilde te dá uma chave de bronze do tamanho do seu braço. — Meu bisavô fechou essa porta. Ele dizia que a forja tinha ficado viva demais. Agora parece que alguém acordou ela.",
+   "o": [
+    {
+     "t": "Estudar as runas da porta antes de entrar (História CD 16)",
+     "ok": "f_runas",
+     "falha": "f_entrada"
+    },
+    {
+     "t": "Abrir a porta e entrar",
+     "ir": "f_entrada"
+    }
+   ],
+   "local": {
+    "nome": "Forja dos Avós",
+    "cat": "masmorra",
+    "desc": "Forja anã antiga dentro da montanha, que voltou a bater sozinha."
+   }
+  },
+  "f_runas": {
+   "t": "As runas contam a história: a forja foi feita com o coração de um elemental de fogo, e um dia o fogo aprendeu a andar. Os anões a acorrentaram ao chão com sete correntes de prata. Se alguém soltou as correntes, a forja agora anda — e ela só para se o coração esfriar.\n\nEmbaixo das runas, alguém escreveu com giz: \"água do Poço Fundo apaga o coração\". Você enche dois cantis.",
+   "o": [
+    {
+     "t": "Entrar na forja",
+     "ir": "f_entrada"
+    }
+   ],
+   "xp": {
+    "q": 400,
+    "m": "ler as runas da Forja dos Avós",
+    "tipo": "enigma"
+   },
+   "marca": "f_agua",
+   "item": {
+    "nome": "Cantil com água do Poço Fundo",
+    "q": 2,
+    "desc": "Água gelada da montanha, que apaga fogo de elemental.",
+    "peso": 1
+   }
+  },
+  "f_entrada": {
+   "t": "O salão da forja é enorme e quente como um forno. Em fileiras de bigornas, ferreiros de pele em brasa martelam correntes sem parar, sem dormir. Montanhas de elos prontos se acumulam nos cantos.\n\nNo fundo, entre as chaminés, algo do tamanho de uma casa se mexe: uma forja de pedra e ferro com braços de martelo e um coração de fogo aberto no peito.",
+   "o": [
+    {
+     "t": "Derrubar as pilhas de correntes nos ferreiros (Atletismo CD 16)",
+     "ok": "f_correntes",
+     "falha": "f_ferreiros"
+    },
+    {
+     "t": "Passar entre as bigornas sem ser visto até o fundo (Furtividade CD 17)",
+     "ok": "f_chefe_surpresa",
+     "falha": "f_ferreiros"
+    },
+    {
+     "t": "Atacar os ferreiros",
+     "ir": "f_ferreiros"
+    }
+   ]
+  },
+  "f_correntes": {
+   "t": "As pilhas de correntes desabam com um estrondo de sino e soterram metade dos ferreiros. Os que sobram largam os martelos e correm para a forja-mãe, como filhos para a mãe.",
+   "o": [
+    {
+     "t": "Ir atrás deles até o fundo do salão",
+     "ir": "f_chefe"
+    }
+   ],
+   "xp": {
+    "q": 400,
+    "m": "soterrar os ferreiros do inferno",
+    "tipo": "narrativa"
+   }
+  },
+  "f_ferreiros": {
+   "t": "Os ferreiros param de martelar ao mesmo tempo, e todos os olhos de brasa se viram para você.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Ferreiro-do-inferno",
+      "n": 3
+     }
+    ],
+    "ambiente": "Entre as bigornas da forja anã, três ferreiros de pele em brasa erguem os martelos ainda vermelhos do fogo.",
+    "vitoria": "f_depois",
+    "fuga": "c3_fuga",
+    "mapa": "forja_infernal"
+   }
+  },
+  "f_depois": {
+   "t": "O último ferreiro cai sobre a bigorna. No fundo do salão, a forja-mãe ruge, e as chaminés cospem fogo.",
+   "o": [
+    {
+     "t": "Enfrentar a forja que anda",
+     "ir": "f_chefe"
+    }
+   ]
+  },
+  "f_chefe": {
+   "t": "A Forja que Anda se levanta. O coração de fogo no peito dela bate como um tambor, e os braços de martelo batem no chão, rachando a pedra.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Forja-ambulante",
+      "n": 1,
+      "nome": "A Forja que Anda",
+      "titulo": "O coração de fogo da Forja dos Avós",
+      "lore": "Os anões fizeram a forja com o coração de um elemental de fogo e a acorrentaram ao chão. Alguém cortou as correntes: agora ela anda, e forja as correntes do exército do Abismo."
+     },
+     {
+      "b": "Ferreiro-do-inferno",
+      "n": 2
+     }
+    ],
+    "ambiente": "No fundo do salão, uma forja de pedra e ferro do tamanho de uma casa se ergue sobre pernas de bigorna, com um coração de fogo aberto no peito; dois ferreiros de brasa a protegem.",
+    "vitoria": "f_vitoria",
+    "fuga": "c3_fuga",
+    "mapa": "forja_infernal"
+   }
+  },
+  "f_chefe_surpresa": {
+   "t": "Você chega ao fundo do salão antes que a forja perceba. O coração de fogo está bem na sua frente, aberto.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Forja-ambulante",
+      "n": 1,
+      "nome": "A Forja que Anda",
+      "titulo": "O coração de fogo da Forja dos Avós",
+      "lore": "Os anões fizeram a forja com o coração de um elemental de fogo e a acorrentaram ao chão. Alguém cortou as correntes: agora ela anda, e forja as correntes do exército do Abismo."
+     },
+     {
+      "b": "Ferreiro-do-inferno",
+      "n": 1
+     }
+    ],
+    "ambiente": "Entre as chaminés, a forja que anda ainda está de costas, alimentando o próprio coração de fogo, e só um ferreiro de brasa a vigia.",
+    "vitoria": "f_vitoria",
+    "fuga": "c3_fuga",
+    "surpresa": true,
+    "mapa": "forja_infernal"
+   }
+  },
+  "f_vitoria": {
+   "t": "O coração de fogo da forja chia, fica laranja, depois cinza. A Forja que Anda cai de joelhos e para, para sempre. Os martelos param de bater em toda a montanha, e o silêncio é tão grande que você ouve a neve cair lá fora.\n\nHilde chora quando você conta. — Você acordou o meu bisavô de vergonha e o pôs para dormir de orgulho — diz ela. Com o ferro da forja, os anões fazem uma arma só para você.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "xp": {
+    "q": 4000,
+    "m": "silenciar a Forja dos Avós",
+    "tipo": "missao"
+   },
+   "marca": "c3_forja",
+   "ouro": 400,
+   "item": {
+    "nome": "Lâmina da Forja Fria",
+    "q": 1,
+    "desc": "Arma anã feita com o coração apagado da forja: corta fogo de demônio.",
+    "peso": 2
+   }
+  },
+  "d_inicio": {
+   "t": "O Pico da Brasa fuma o tempo todo. A trilha sobe entre rios de pedra derretida e esqueletos de quem tentou antes. Lá no alto, numa caverna que brilha como boca de forno, dorme Ignavar, um jovem dragão vermelho.\n\nGrom te espera no começo da trilha. — Ele acordou quando o Portal acendeu. O general prometeu a ele o ouro de todos os reinos, se ele guardar a estrada. Dragões gostam de ouro mais do que de qualquer guerra.",
+   "o": [
+    {
+     "t": "Subir pela trilha dos rios de lava (Sobrevivência CD 17)",
+     "ok": "d_caverna",
+     "falha": "d_queda"
+    },
+    {
+     "t": "Subir pela face norte, escalando a rocha (Atletismo CD 17)",
+     "ok": "d_caverna_surpresa",
+     "falha": "d_queda"
+    }
+   ],
+   "local": {
+    "nome": "Pico da Brasa",
+    "cat": "masmorra",
+    "desc": "Pico vulcânico onde dorme o dragão vermelho Ignavar."
+   }
+  },
+  "d_queda": {
+   "t": "A pedra cede sob os seus pés, e você escorrega até a beira de um rio de lava. O calor queima a sua pele antes que você consiga se agarrar numa raiz de obsidiana e subir de novo.",
+   "o": [
+    {
+     "t": "Continuar subindo até a caverna",
+     "ir": "d_caverna"
+    }
+   ],
+   "vida": -12,
+   "vidaMotivo": "queda perto do rio de lava"
+  },
+  "d_caverna": {
+   "t": "A caverna do dragão é uma montanha de moedas, taças e coroas derretidas umas nas outras. Ignavar abre um olho do tamanho de um escudo.\n\n— Um ladrãozinho — diz ele, com voz de fogo. — Ou um mensageiro. Se é mensageiro, fale rápido. Se é ladrão, fale ainda mais rápido.",
+   "o": [
+    {
+     "t": "Convencer Ignavar de que Baal-Zhurat vai traí-lo (Persuasão CD 18)",
+     "ok": "d_acordo",
+     "falha": "d_chefe"
+    },
+    {
+     "t": "Oferecer ao dragão o ouro do forte em troca da estrada (Enganação CD 17)",
+     "ok": "d_enganado",
+     "falha": "d_chefe"
+    },
+    {
+     "t": "Desafiar o dragão para a luta",
+     "ir": "d_chefe"
+    }
+   ]
+  },
+  "d_caverna_surpresa": {
+   "t": "Você chega pela face norte, por uma fenda no teto da caverna. Lá embaixo, Ignavar dorme enrolado no tesouro, soltando fumaça pelas narinas. Um demônio pequeno de asas de morcego, de olho no ouro, vigia de cima de uma coroa.",
+   "o": [
+    {
+     "t": "Saltar sobre o dragão adormecido",
+     "ir": "d_chefe_surpresa"
+    },
+    {
+     "t": "Descer em silêncio e acordar o dragão para conversar",
+     "ir": "d_caverna"
+    }
+   ]
+  },
+  "d_acordo": {
+   "t": "Você mostra o bilhete de Baal-Zhurat: \"o dragão vai guardar a estrada\". — Ele não escreveu \"o dragão vai ser pago\" — você diz. — Ele escreveu \"guardar\". Como um cão.\n\nIgnavar fica muito tempo em silêncio. Depois ri, e o riso derrete o teto. — Cão. Ele me chamou de cão. Pois bem: o cão vai morder o dono. Saia da minha montanha, pequeno. A estrada está aberta. E quando você chegar ao Portal, olhe para o céu.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "d_vitoria_paz"
+    }
+   ],
+   "xp": {
+    "q": 3500,
+    "m": "virar o dragão Ignavar contra Baal-Zhurat",
+    "tipo": "missao"
+   },
+   "marca": "ignavar_aliado"
+  },
+  "d_vitoria_paz": {
+   "t": "Você desce o Pico da Brasa sem tirar a espada da bainha. Na base da trilha, Grom e os homens-carneiro te esperam, e quando ouvem a história, batem os chifres no chão em sinal de respeito.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "marca": "c3_dragao",
+   "ouro": 200
+  },
+  "d_enganado": {
+   "t": "Ignavar ouve a sua oferta e os olhos dele brilham. Ele se estica para farejar se você mente — e fareja. — Mentira com cheiro de verdade — diz. — Gosto disso. Mas gosto mais de jantar.",
+   "o": [
+    {
+     "t": "Lutar com o dragão, que já se levanta",
+     "ir": "d_chefe"
+    }
+   ]
+  },
+  "d_chefe": {
+   "t": "Ignavar se levanta sobre o tesouro, e as moedas escorrem das escamas dele como água. Ele abre a boca, e lá no fundo da garganta, o fogo acende.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Jovem Dragão Vermelho",
+      "n": 1,
+      "nome": "Ignavar, o Dragão de Brasa",
+      "titulo": "Senhor do Pico da Brasa",
+      "lore": "Jovem dragão vermelho que acordou com a luz do Portal. Baal-Zhurat prometeu a ele o ouro de todos os reinos para guardar a estrada — e dragões gostam de ouro mais do que de qualquer guerra."
+     }
+    ],
+    "ambiente": "Na caverna de tesouro derretido, um jovem dragão vermelho de escamas cor de brasa se ergue sobre montanhas de moedas, com fogo acendendo no fundo da garganta.",
+    "vitoria": "d_vitoria",
+    "fuga": "c3_fuga",
+    "mapa": "ninho_dragao"
+   }
+  },
+  "d_chefe_surpresa": {
+   "t": "Você cai sobre o dragão antes que ele termine de abrir os olhos.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Jovem Dragão Vermelho",
+      "n": 1,
+      "nome": "Ignavar, o Dragão de Brasa",
+      "titulo": "Senhor do Pico da Brasa",
+      "lore": "Jovem dragão vermelho que acordou com a luz do Portal. Baal-Zhurat prometeu a ele o ouro de todos os reinos para guardar a estrada — e dragões gostam de ouro mais do que de qualquer guerra."
+     },
+     {
+      "b": "Diabrete-de-vela",
+      "n": 1
+     }
+    ],
+    "ambiente": "Na caverna do tesouro, o dragão vermelho acorda com você já em cima dele, e um diabrete de vela que vigiava o ouro guincha de susto.",
+    "vitoria": "d_vitoria",
+    "fuga": "c3_fuga",
+    "surpresa": true,
+    "mapa": "ninho_dragao"
+   }
+  },
+  "d_vitoria": {
+   "t": "Ignavar cai sobre o próprio tesouro, e as moedas derretidas esfriam em volta dele como uma armadura de ouro. A estrada para o Portal está livre de guardas.\n\nNo fundo da caverna, entre as coroas, você acha o contrato de Baal-Zhurat, escrito em pele: \"Guarde a estrada e terá o ouro de todos os reinos.\" Abaixo, em letras menores, que o dragão nunca leu: \"…depois que todos os reinos forem meus.\"",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "xp": {
+    "q": 4000,
+    "m": "derrotar o dragão Ignavar",
+    "tipo": "missao"
+   },
+   "marca": "c3_dragao",
+   "ouro": 1200,
+   "item": {
+    "nome": "Escama de Ignavar",
+    "q": 1,
+    "desc": "Escama de dragão vermelho: protege do fogo quem a carrega.",
+    "peso": 1
+   }
+  },
+  "s_inicio": {
+   "t": "O sino da muralha toca no meio da noite. Pela estrada do sul, à luz das tochas, vem uma coisa da altura das torres: corpos costurados uns nos outros, braços e pernas saindo de todos os lados, arrastando-se até o portão do forte. Atrás dela, cultistas carregam escadas.\n\n— Muralha! — grita Hilde. — Todos para a muralha!",
+   "o": [
+    {
+     "t": "Correr para o portão e segurar a entrada",
+     "ir": "s_portao"
+    },
+    {
+     "t": "Organizar os besteiros anões na muralha (Intimidação CD 17)",
+     "ok": "s_besteiros",
+     "falha": "s_portao"
+    }
+   ],
+   "local": {
+    "nome": "Forte Vigília-Negra",
+    "cat": "vila"
+   }
+  },
+  "s_besteiros": {
+   "t": "Você corre pela muralha gritando ordens, e os anões obedecem. Uma chuva de virotes cai sobre os cultistas das escadas, que despencam. A torre de carne chega ao portão sozinha, crivada de flechas e ainda de pé.",
+   "o": [
+    {
+     "t": "Descer e enfrentar a torre de carne no portão",
+     "ir": "s_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 500,
+    "m": "comandar a defesa da muralha",
+    "tipo": "narrativa"
+   }
+  },
+  "s_portao": {
+   "t": "Você chega ao portão no instante em que a torre de carne bate nele. A madeira estala. Pelas escadas, os cultistas já pulam para dentro do pátio.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Torre-de-carne",
+      "n": 1
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     }
+    ],
+    "ambiente": "No pátio do forte, o portão estoura e uma torre de corpos costurados entra se arrastando, enquanto dois cultistas pulam das escadas da muralha.",
+    "vitoria": "s_vitoria",
+    "fuga": "s_derrota",
+    "mapa": "patio_forte"
+   }
+  },
+  "s_chefe_fraco": {
+   "t": "A torre de carne arromba o portão e entra cambaleando, sem ninguém para ajudá-la.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Torre-de-carne",
+      "n": 1
+     }
+    ],
+    "ambiente": "No portão do forte, uma torre de corpos costurados, crivada de virotes, arrebenta a madeira e entra sozinha no pátio.",
+    "vitoria": "s_vitoria",
+    "fuga": "s_derrota",
+    "mapa": "patio_forte"
+   }
+  },
+  "s_derrota": {
+   "t": "Você recua para dentro da torre de vigia, e de lá vê a coisa de carne destruir metade do pátio antes que os anões a derrubem com óleo fervente. O forte sobrevive — mas com menos gente.",
+   "o": [
+    {
+     "t": "Ajudar a reconstruir o forte",
+     "ir": "c3_volta"
+    }
+   ],
+   "marca": "c3_cerco"
+  },
+  "s_vitoria": {
+   "t": "A torre de carne desaba no pátio. Os anões batem os escudos e gritam o seu nome na língua deles. Hilde manda queimar o que sobrou, e reza pelos mortos que foram usados para montá-la.\n\nNum dos cultistas mortos há uma carta: \"O bobo ainda guarda a chave no Salão do Rei. Sem ela, ninguém atravessa o Lago de Piche.\"",
+   "o": [
+    {
+     "t": "Voltar ao salão de guarda",
+     "ir": "c3_volta"
+    }
+   ],
+   "xp": {
+    "q": 3500,
+    "m": "defender o Forte Vigília-Negra no Cerco da Carne",
+    "tipo": "missao"
+   },
+   "marca": "c3_cerco",
+   "ouro": 300
+  },
+  "r_inicio": {
+   "t": "O Salão do Rei da Montanha era o palácio dos reis anões antes de Vigília-Negra existir. Ninguém entra lá há duzentos anos. Mas agora, pelas frestas da porta de pedra, sai uma música de alaúde e uma risada que não para nunca.\n\n— Ele está lá dentro — diz Hilde, pálida. — O bobo. Riso-Torto. Ele guarda a Chave do Lago, a única coisa que acalma o piche.",
+   "o": [
+    {
+     "t": "Entrar pela porta principal",
+     "ir": "r_salao"
+    },
+    {
+     "t": "Procurar a passagem secreta dos reis (Investigação CD 17)",
+     "ok": "r_secreta",
+     "falha": "r_salao"
+    }
+   ],
+   "local": {
+    "nome": "Salão do Rei da Montanha",
+    "cat": "masmorra",
+    "desc": "Palácio antigo dos reis anões, tomado por um bobo do abismo."
+   }
+  },
+  "r_secreta": {
+   "t": "Atrás de uma estátua de rei, a parede tem uma porta que só um anão acharia. Você entra por ela e sai atrás do trono — e vê o salão inteiro.\n\nO Bufão do Abismo, magro e comprido, de chapéu de guizos e sorriso costurado, dança em cima da mesa do banquete. Em volta, os fantasmas da corte anã comem pratos vazios e riem sem parar, presos numa festa que nunca acaba. No pescoço do bufão balança uma chave de cristal negro.",
+   "o": [
+    {
+     "t": "Arrancar a chave do pescoço dele enquanto ele dança (Prestidigitação CD 18)",
+     "ok": "r_chave",
+     "falha": "r_chefe"
+    },
+    {
+     "t": "Atacar o bufão pelas costas",
+     "ir": "r_chefe_surpresa"
+    }
+   ],
+   "xp": {
+    "q": 400,
+    "m": "achar a passagem secreta dos reis",
+    "tipo": "narrativa"
+   }
+  },
+  "r_salao": {
+   "t": "A porta de pedra se abre sozinha. O salão está iluminado por mil velas, e a mesa do banquete está posta. Em volta dela, os fantasmas da corte anã riem sem parar, com lágrimas escorrendo.\n\nEm cima da mesa, um homem magro de chapéu de guizos e sorriso costurado faz uma reverência. — Um convidado! — grita Riso-Torto. — Que bom. Vamos brincar de um jogo. Se você rir, você fica. Para sempre.",
+   "o": [
+    {
+     "t": "Não rir, por mais que ele tente (Resistência de Sabedoria CD 17)",
+     "ok": "r_jogo",
+     "falha": "r_riso"
+    },
+    {
+     "t": "Atacar o bufão no meio da piada",
+     "ir": "r_chefe"
+    }
+   ]
+  },
+  "r_riso": {
+   "t": "Ele conta uma piada tão horrível e tão engraçada que você ri antes de perceber. O riso dói. Os fantasmas da corte riem com você, e por um instante você sente vontade de sentar à mesa e nunca mais levantar. Você morde a língua até sangrar e volta a si.",
+   "o": [
+    {
+     "t": "Atacar o bufão antes que ele conte outra",
+     "ir": "r_chefe"
+    }
+   ],
+   "vida": -15,
+   "vidaMotivo": "riso do abismo"
+  },
+  "r_jogo": {
+   "t": "Você não ri. O sorriso costurado de Riso-Torto treme. Ele conta outra piada, e outra, e outra, cada vez mais desesperado, e você só olha. Os fantasmas, um a um, param de rir também.\n\n— Isso não tem graça — diz o bufão, com a voz pela primeira vez séria. E puxa uma adaga de dentro do chapéu.",
+   "o": [
+    {
+     "t": "Enfrentar o bufão",
+     "ir": "r_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 600,
+    "m": "vencer o jogo do riso",
+    "tipo": "enigma"
+   },
+   "marca": "r_fantasmas"
+  },
+  "r_chave": {
+   "t": "Os seus dedos pegam a chave no meio de uma pirueta dele. Quando Riso-Torto percebe, o sorriso costurado dele se rasga num grito. Os fantasmas param de rir e olham para ele — pela primeira vez em duzentos anos, com raiva.",
+   "o": [
+    {
+     "t": "Enfrentar o bufão, agora sem a chave",
+     "ir": "r_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 600,
+    "m": "roubar a Chave do Lago",
+    "tipo": "narrativa"
+   },
+   "marca": "r_fantasmas",
+   "item": {
+    "nome": "Chave do Lago",
+    "q": 1,
+    "desc": "Chave de cristal negro que acalma o Lago de Piche.",
+    "peso": 0.2
+   }
+  },
+  "r_chefe": {
+   "t": "Riso-Torto bate palmas, e a festa vira uma guerra. Os fantasmas da corte se levantam com facas de banquete na mão.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Bufão-do-abismo",
+      "n": 1,
+      "nome": "Riso-Torto, o Bufão do Abismo",
+      "titulo": "O bobo que guarda a Chave do Lago",
+      "lore": "Prende a corte morta dos reis anões numa festa que nunca termina. Quem ri das piadas dele senta à mesa para sempre."
+     },
+     {
+      "b": "Fantasma",
+      "n": 2
+     }
+    ],
+    "ambiente": "No salão de banquete dos reis anões, um bufão de chapéu de guizos e sorriso costurado salta da mesa com uma adaga, e dois fantasmas da corte se erguem com facas de prata.",
+    "vitoria": "r_vitoria",
+    "fuga": "c3_fuga",
+    "mapa": "salao_rei_anao"
+   }
+  },
+  "r_chefe_surpresa": {
+   "t": "Você salta de trás do trono antes que ele termine a dança.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Bufão-do-abismo",
+      "n": 1,
+      "nome": "Riso-Torto, o Bufão do Abismo",
+      "titulo": "O bobo que guarda a Chave do Lago",
+      "lore": "Prende a corte morta dos reis anões numa festa que nunca termina. Quem ri das piadas dele senta à mesa para sempre."
+     },
+     {
+      "b": "Fantasma",
+      "n": 1
+     }
+    ],
+    "ambiente": "No salão de banquete, o bufão ainda dança em cima da mesa quando você ataca, e só um fantasma da corte tem tempo de se levantar.",
+    "vitoria": "r_vitoria",
+    "fuga": "c3_fuga",
+    "surpresa": true,
+    "mapa": "salao_rei_anao"
+   }
+  },
+  "r_chefe_fraco": {
+   "t": "Sem a corte para rir com ele, Riso-Torto luta sozinho, e cada golpe dele é uma piada sem graça.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Bufão-do-abismo",
+      "n": 1,
+      "nome": "Riso-Torto, o Bufão do Abismo",
+      "titulo": "O bobo que guarda a Chave do Lago",
+      "lore": "Prende a corte morta dos reis anões numa festa que nunca termina. Quem ri das piadas dele senta à mesa para sempre."
+     }
+    ],
+    "ambiente": "No salão silencioso, os fantasmas da corte assistem calados enquanto o bufão de sorriso costurado ataca sozinho, com uma adaga em cada mão.",
+    "vitoria": "r_vitoria",
+    "fuga": "c3_fuga",
+    "mapa": "salao_rei_anao"
+   }
+  },
+  "r_vitoria": {
+   "t": "Riso-Torto cai sobre a mesa do banquete, e o sorriso costurado se solta da cara dele. Embaixo, não há boca nenhuma. As velas se apagam todas de uma vez.\n\nOs fantasmas da corte anã se levantam. O mais velho deles, de coroa, te olha nos olhos e faz uma reverência. — Duzentos anos de festa — diz. — Obrigado pelo silêncio. — E somem, todos juntos, como fumaça.\n\nA Chave do Lago brilha no chão, entre os guizos.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra",
+     "ir": "c3_volta"
+    }
+   ],
+   "xp": {
+    "q": 4500,
+    "m": "derrotar Riso-Torto e libertar a corte anã",
+    "tipo": "missao"
+   },
+   "marca": "c3_bufao",
+   "ouro": 800,
+   "item": {
+    "nome": "Coroa do último rei anão",
+    "q": 1,
+    "desc": "Coroa de ferro e rubi que o rei fantasma deixou para trás.",
+    "peso": 1
+   }
+  },
+  "l_inicio": {
+   "t": "O Lago de Piche fica numa caverna enorme sob o pico do Portal. É um lago de piche quente, negro, que borbulha devagar. Do outro lado, uma escada de obsidiana sobe para o Portal. Não há ponte, não há barco: só ilhas de pedra espalhadas sobre o piche.\n\nQuando você põe a Chave do Lago na fechadura de pedra da margem, o piche se acalma e endurece em volta das ilhas. Mas, no meio do lago, algo enorme se mexe embaixo da superfície.",
+   "o": [
+    {
+     "t": "Pular de ilha em ilha até o outro lado (Acrobacia CD 17)",
+     "ok": "l_meio",
+     "falha": "l_queda"
+    },
+    {
+     "t": "Ler as marcas antigas nas ilhas para achar o caminho firme (Investigação CD 17)",
+     "ok": "l_meio",
+     "falha": "l_queda"
+    }
+   ],
+   "local": {
+    "nome": "Lago de Piche",
+    "cat": "masmorra",
+    "desc": "Lago de piche quente numa caverna sob o pico do Portal."
+   }
+  },
+  "l_queda": {
+   "t": "A ilha em que você pisa afunda meio palmo, e as suas pernas entram no piche quente até os joelhos. Você se arrasta para fora com a pele queimando e as botas pesadas como chumbo.",
+   "o": [
+    {
+     "t": "Seguir até o meio do lago",
+     "ir": "l_meio"
+    }
+   ],
+   "vida": -15,
+   "vidaMotivo": "piche quente"
+  },
+  "l_meio": {
+   "t": "No meio do lago, a superfície se abre. Uma serpente enorme feita de piche sobe da superfície, e a boca dela é do tamanho de um portão. O cheiro é de tudo que já morreu ali dentro.\n\nEm volta dela, cultistas em barcos de osso cantam um hino, e a Boca Negra responde com um ronco que faz a caverna tremer.",
+   "o": [
+    {
+     "t": "Afundar os barcos de osso dos cultistas (Atletismo CD 17)",
+     "ok": "l_chefe_fraco",
+     "falha": "l_chefe"
+    },
+    {
+     "t": "Usar a Chave do Lago para endurecer o piche em volta da boca (Arcanismo CD 18)",
+     "ok": "l_chefe_fraco",
+     "falha": "l_chefe"
+    },
+    {
+     "t": "Atacar a Boca Negra",
+     "ir": "l_chefe"
+    }
+   ]
+  },
+  "l_chefe": {
+   "t": "A Boca Negra se ergue do piche, e o hino dos cultistas vira um grito de guerra.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Leviatã-de-piche",
+      "n": 1,
+      "nome": "A Boca Negra",
+      "titulo": "O que mora no Lago de Piche",
+      "lore": "Uma serpente feita de piche, de boca do tamanho de um portão, que dorme sob o lago quente e engole tudo o que tenta chegar ao Portal."
+     },
+     {
+      "b": "Cultista do Caos",
+      "n": 2
+     }
+    ],
+    "ambiente": "No meio do lago de piche, uma serpente enorme de piche, de boca do tamanho de um portão, sobe da superfície negra, e dois cultistas em barcos de osso cantam em volta dela.",
+    "vitoria": "l_vitoria",
+    "fuga": "c3_fuga",
+    "mapa": "lago_piche"
+   }
+  },
+  "l_chefe_fraco": {
+   "t": "Sem o hino dos cultistas, a Boca Negra luta presa no piche endurecido, mexendo-se devagar.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Leviatã-de-piche",
+      "n": 1,
+      "nome": "A Boca Negra",
+      "titulo": "O que mora no Lago de Piche",
+      "lore": "Uma serpente feita de piche, de boca do tamanho de um portão, que dorme sob o lago quente e engole tudo o que tenta chegar ao Portal."
+     }
+    ],
+    "ambiente": "No meio do lago, a serpente de piche se debate presa no lago que endureceu em volta dela, cuspindo jatos negros e quentes.",
+    "vitoria": "l_vitoria",
+    "fuga": "c3_fuga",
+    "surpresa": true,
+    "mapa": "lago_piche"
+   }
+  },
+  "l_vitoria": {
+   "t": "A Boca Negra afunda no piche com um último ronco, e o lago inteiro fica parado, liso e negro como um espelho. No reflexo dele, você vê a escada de obsidiana do outro lado — e, no topo dela, uma luz vermelha que pulsa.\n\nNa margem, Pip te espera com uma tocha. Ele não diz nada. Só aponta para cima.",
+   "o": [
+    {
+     "t": "Voltar ao Forte Vigília-Negra para se preparar",
+     "ir": "c3_volta"
+    }
+   ],
+   "xp": {
+    "q": 4500,
+    "m": "derrotar a Boca Negra e atravessar o Lago de Piche",
+    "tipo": "missao"
+   },
+   "marca": "c3_piche",
+   "ouro": 600
+  },
+  "z_inicio": {
+   "t": "Na véspera da subida, a Comandante Hilde reúne todos no pátio do forte: os anões, os homens-carneiro de Grom, os viajantes que você salvou nas trilhas. Ninguém fala muito. Todos sabem o que está lá em cima.\n\n— Você não sobe sozinho — diz Hilde, e põe o elmo. — Nós seguramos a escada. Você segura o general.",
+   "o": [
+    {
+     "t": "Subir a escada de obsidiana até o Portal",
+     "ir": "z_escada"
+    }
+   ]
+  },
+  "z_escada": {
+   "t": "A escada de obsidiana sobe por dentro do pico, e cada degrau é mais quente que o anterior. No meio dela, você ouve o barulho da batalha lá embaixo: os anões e os homens-carneiro seguram os demônios que sobem do lago.\n\nNo topo, a escada termina num platô aberto ao céu. No centro, um arco de pedra negra do tamanho de uma catedral, cheio de uma luz vermelha que gira como água num redemoinho. O Portal para o Abismo. Na frente dele, dois cães de fogo guardam a passagem.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Cão Infernal",
+      "n": 2
+     },
+     {
+      "b": "Abutre-de-almas",
+      "n": 1
+     }
+    ],
+    "ambiente": "No platô do Portal, sob o céu negro, dois cães de pelo em chamas uivam diante do arco de luz vermelha, e um abutre de almas desce em círculos.",
+    "vitoria": "z_portal",
+    "fuga": "c3_fuga",
+    "mapa": "portal_abismo"
+   }
+  },
+  "z_portal": {
+   "t": "Os guardas caem, e o Portal se abre um pouco mais. Do outro lado da luz vermelha você vê, por um instante, um lugar que não devia existir: uma caverna de lava sem fim, e no meio dela um trono negro. Sentado no trono, uma figura enorme de chifres observa — sem pressa, sem raiva, como quem olha uma partida de xadrez.\n\nE então Baal-Zhurat sai do Portal. Ele é alto como três homens, tem a pele de brasa rachada e asas de couro rasgado. Na mão dele, um chicote de fogo; na outra, uma espada de obsidiana.\n\n— Você fechou a porta de Moravia — diz ele, com uma voz que faz a montanha tremer. — Eu não sou Moravia.",
+   "o": [
+    {
+     "t": "Soprar o chifre de guerra de Grom",
+     "se": "c3_chifre",
+     "ir": "z_chifre"
+    },
+    {
+     "t": "Gritar para o céu, chamando o dragão",
+     "se": "ignavar_aliado",
+     "ir": "z_dragao"
+    },
+    {
+     "t": "Chamar o demônio que você libertou no Templo da Lua",
+     "se": "demonio_livre",
+     "ir": "z_demonio"
+    },
+    {
+     "t": "Enfrentar Baal-Zhurat",
+     "ir": "z_chefe"
+    }
+   ]
+  },
+  "z_chifre": {
+   "t": "O som do chifre ecoa pela montanha, e lá embaixo os homens-carneiro respondem com um grito que sobe pela escada. Grom chega ao platô com dez guerreiros, e eles se jogam sobre os demônios menores que saem do Portal atrás do general. Baal-Zhurat fica sozinho na sua frente.",
+   "o": [
+    {
+     "t": "Gritar para o céu, chamando o dragão",
+     "se": "ignavar_aliado",
+     "ir": "z_dragao"
+    },
+    {
+     "t": "Chamar o demônio que você libertou no Templo da Lua",
+     "se": "demonio_livre",
+     "ir": "z_demonio"
+    },
+    {
+     "t": "Enfrentar Baal-Zhurat",
+     "ir": "z_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 500,
+    "m": "chamar os homens-carneiro para a batalha",
+    "tipo": "narrativa"
+   },
+   "marca": "z_ajuda"
+  },
+  "z_dragao": {
+   "t": "Uma sombra enorme cobre o platô. Ignavar desce do céu cuspindo fogo — não em você, mas em Baal-Zhurat. — CÃO? — ruge o dragão. — Quem é o cão agora?\n\nO general é jogado contra o arco do Portal, com metade das asas em chamas. Ignavar dá uma volta no céu e some, rindo. Dragão não luta a guerra dos outros até o fim.",
+   "o": [
+    {
+     "t": "Enfrentar o general ferido",
+     "ir": "z_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 500,
+    "m": "trazer o dragão para a batalha",
+    "tipo": "narrativa"
+   },
+   "marca": "z_ajuda"
+  },
+  "z_demonio": {
+   "t": "Você chama, e o chão do platô se abre. A forma escura de olhos amarelos que você libertou no Templo da Lua sobe do fogo, olha para Baal-Zhurat e se curva — não para ele, para você.\n\n\"Eu disse que lembrava de quem fecha portas\", diz a voz na sua cabeça. A forma se agarra às pernas do general e o segura por um instante longo demais para ele.",
+   "o": [
+    {
+     "t": "Enfrentar o general preso",
+     "ir": "z_chefe_fraco"
+    }
+   ],
+   "xp": {
+    "q": 500,
+    "m": "receber a ajuda do demônio libertado",
+    "tipo": "narrativa"
+   },
+   "marca": "z_ajuda"
+  },
+  "z_chefe": {
+   "t": "Baal-Zhurat abre as asas rasgadas, e o chicote de fogo estala. Atrás dele, do Portal, saem os últimos servos do general.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Demônio Abissal",
+      "n": 1,
+      "nome": "Baal-Zhurat, General do Abismo",
+      "titulo": "Chefe do Capítulo 3 · general do Rei Demônio",
+      "lore": "Alto como três homens, de pele de brasa rachada e asas de couro rasgado. Não precisa de lua nem de ritual: está abrindo o Portal com as próprias mãos, um pouco a cada noite."
+     },
+     {
+      "b": "Cão Infernal",
+      "n": 1
+     },
+     {
+      "b": "Sacerdote das Trevas",
+      "n": 1
+     }
+    ],
+    "ambiente": "Diante do Portal de luz vermelha, um demônio alto como três homens, de pele de brasa rachada e asas de couro rasgado, ergue um chicote de fogo e uma espada de obsidiana; um cão infernal e um sacerdote das trevas saem do Portal atrás dele.",
+    "vitoria": "z_vitoria",
+    "fuga": "z_fuga",
+    "mapa": "portal_abismo"
+   }
+  },
+  "z_chefe_fraco": {
+   "t": "Ferido, sozinho, Baal-Zhurat ainda é a coisa mais perigosa que você já enfrentou.",
+   "combate": {
+    "inimigos": [
+     {
+      "b": "Demônio Abissal",
+      "n": 1,
+      "nome": "Baal-Zhurat, General do Abismo",
+      "titulo": "Chefe do Capítulo 3 · general do Rei Demônio",
+      "lore": "Alto como três homens, de pele de brasa rachada e asas de couro rasgado. Não precisa de lua nem de ritual: está abrindo o Portal com as próprias mãos, um pouco a cada noite."
+     },
+     {
+      "b": "Cão Infernal",
+      "n": 1
+     }
+    ],
+    "ambiente": "Diante do Portal, o general demônio, ferido e cercado, ergue a espada de obsidiana; só um cão infernal ainda luta ao lado dele.",
+    "vitoria": "z_vitoria",
+    "fuga": "z_fuga",
+    "mapa": "portal_abismo"
+   }
+  },
+  "z_fuga": {
+   "t": "Você recua pela escada, e Baal-Zhurat não te segue: ele volta para o Portal e continua abrindo, com as próprias mãos. Lá embaixo, Hilde te segura pelo braço. — Amanhã — diz ela. — Ainda temos amanhã. Ele também está cansado.",
+   "o": [
+    {
+     "t": "Voltar ao forte e tentar de novo",
+     "ir": "c3_volta"
+    }
+   ]
+  },
+  "z_vitoria": {
+   "t": "Baal-Zhurat cai de joelhos diante do Portal. A espada de obsidiana se parte, e o chicote de fogo se apaga. Ele olha para trás, para o trono do outro lado da luz, e diz uma única palavra, numa língua que faz o seu ouvido sangrar. Depois tomba, e o corpo dele vira cinza e é sugado pelo Portal.\n\nO Portal treme. A luz vermelha diminui, encolhe, quase se apaga… e então para. Não fecha. Fica ali, do tamanho de uma porta comum, pulsando devagar. Do outro lado, o Rei Demônio continua sentado no trono. Ele se inclina para a frente, pela primeira vez. E sorri.",
+   "o": [
+    {
+     "t": "Descer a montanha",
+     "ir": "z_fim"
+    }
+   ],
+   "xp": {
+    "q": 6000,
+    "m": "derrotar Baal-Zhurat, General do Abismo",
+    "tipo": "missao"
+   },
+   "marca": "baal_morto",
+   "ouro": 2500,
+   "item": {
+    "nome": "Coração de Obsidiana",
+    "q": 1,
+    "desc": "O que sobrou da espada de Baal-Zhurat: uma pedra negra que ainda está quente.",
+    "peso": 1
+   }
+  },
+  "z_fim": {
+   "t": "O Forte Vigília-Negra faz a maior festa em trezentos anos. Anões e homens-carneiro dançam juntos no pátio, Hilde canta uma canção de guerra que ninguém ouvia desde a avó dela, e Pip dorme em cima de uma mesa, com um prato de bolo de mel no colo.\n\nMas, de madrugada, a montanha volta a pulsar. Mais fraco, mais devagar — mas pulsa. O general morreu, e o Portal continua aberto, do tamanho de uma porta. O Rei Demônio não precisa mais de generais.\n\nEle mesmo vai atravessar.\n\n— Fim do Capítulo 3: O Portal para o Abismo —",
+   "o": [
+    {
+     "t": "Preparar-se para o que vem",
+     "ir": "fim3"
+    }
+   ]
+  },
+  "fim3": {
+   "t": "Os portões estão quase abertos, e o Rei Demônio espera do outro lado, no trono de lava. O que vier a seguir vai decidir o destino de todos os reinos.\n\n📜 Fim da parte gravada da campanha (o Capítulo 4, Os Portões se Abrem, está sendo escrito). Se você tiver uma chave de IA, o Mestre IA continua a história daqui, com tudo o que aconteceu até agora.",
    "fim": true
   }
  }
